@@ -16,11 +16,21 @@ pub fn run() {
             tauri_plugin_global_shortcut::Builder::new().build(),
         )
         .plugin(tauri_plugin_notification::init())
+        .plugin(tauri_plugin_autostart::init(
+            tauri_plugin_autostart::MacosLauncher::AppleScript,
+            None,
+        ))
         .manage(RecorderState(Mutex::new(None)))
         .manage(TrayStateHolder(Mutex::new(tray::TrayState::default())))
         .setup(|app| {
             tray::create_tray(&app.handle())?;
             Ok(())
+        })
+        .on_window_event(|window, event| {
+            if let tauri::WindowEvent::CloseRequested { api, .. } = event {
+                api.prevent_close();
+                let _ = window.hide();
+            }
         })
         .invoke_handler(tauri::generate_handler![
             commands::list_audio_devices,

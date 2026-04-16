@@ -6,6 +6,7 @@ import { ProcessingScreen } from "./components/ProcessingScreen";
 import { NotesListScreen } from "./components/NotesListScreen";
 import { NoteDetailScreen } from "./components/NoteDetailScreen";
 import { SettingsScreen } from "./components/SettingsScreen";
+import { OnboardingScreen } from "./components/OnboardingScreen";
 import type { AppConfig, SavedNote, MeetingType } from "./types";
 import "./App.css";
 
@@ -36,6 +37,7 @@ export default function App() {
   const [selectedNote, setSelectedNote] = useState<SavedNote | null>(null);
   const [zoomRunning, setZoomRunning] = useState(false);
   const [isProcessing, setIsProcessing] = useState(false);
+  const [showOnboarding, setShowOnboarding] = useState(false);
 
   useEffect(() => {
     loadConfig();
@@ -86,6 +88,7 @@ export default function App() {
   }
 
   async function loadConfig() {
+    let isFirstLaunch = false;
     try {
       const { homeDir } = await import("@tauri-apps/api/path");
       const { readTextFile } = await import("@tauri-apps/plugin-fs");
@@ -95,6 +98,7 @@ export default function App() {
       const raw = await readTextFile(configPath);
       setConfig({ ...DEFAULT_CONFIG, ...JSON.parse(raw) });
     } catch {
+      isFirstLaunch = true;
       try {
         const { homeDir } = await import("@tauri-apps/api/path");
         const home = await homeDir();
@@ -111,6 +115,9 @@ export default function App() {
           recordingsDir: "/tmp/zoomnotetaker/recordings",
         });
       }
+    }
+    if (isFirstLaunch) {
+      setShowOnboarding(true);
     }
   }
 
@@ -199,6 +206,14 @@ export default function App() {
       const msg = e instanceof Error ? e.message : String(e);
       showToast(`Silinemedi: ${msg}`);
     }
+  }
+
+  if (showOnboarding) {
+    return (
+      <div className="app">
+        <OnboardingScreen onComplete={() => setShowOnboarding(false)} />
+      </div>
+    );
   }
 
   return (

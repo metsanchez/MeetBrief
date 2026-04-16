@@ -47,15 +47,96 @@ export function SettingsScreen({ config, onSave }: Props) {
   const [draft, setDraft] = useState<AppConfig>({ ...config });
   const [saved, setSaved] = useState(false);
   const [vaults, setVaults] = useState<ObsidianVault[]>([]);
+  const [vaultsLoading, setVaultsLoading] = useState(false);
   const [audioDevices, setAudioDevices] = useState<AudioDevice[]>([]);
   const [errors, setErrors] = useState<Record<string, string>>({});
+  const [apiTestState, setApiTestState] = useState<"idle" | "testing" | "success" | "error">("idle");
+  const [apiTestMessage, setApiTestMessage] = useState("");
+  const [autostart, setAutostart] = useState(false);
+
+  const refreshVaults = () => {
+    setVaultsLoading(true);
+    detectObsidianVaults()
+      .then(setVaults)
+      .finally(() => setVaultsLoading(false));
+  };
 
   useEffect(() => {
-    detectObsidianVaults().then(setVaults);
+    refreshVaults();
     invoke<AudioDevice[]>("list_audio_devices")
       .then(setAudioDevices)
       .catch((e) => console.warn("Audio device listing failed:", e));
+    import("@tauri-apps/plugin-autostart").then(({ isEnabled }) =>
+      isEnabled().then(setAutostart).catch(() => {})
+    );
   }, []);
+
+  const toggleAutostart = async () => {
+    try {
+      const { enable, disable } = await import("@tauri-apps/plugin-autostart");
+      if (autostart) {
+        await disable();
+        setAutostart(false);
+      } else {
+        await enable();
+        setAutostart(true);
+      }
+    } catch (e) {
+      console.warn("Autostart toggle failed:", e);
+    }
+  };
+
+  const testApiConnection = async () => {
+    if (!draft.apiKey.trim() || !draft.apiBaseUrl.trim()) {
+      setApiTestState("error");
+      setApiTestMessage("API Key ve URL alanlarını doldurun");
+      return;
+    }
+
+    setApiTestState("testing");
+    setApiTestMessage("");
+
+    try {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 15_000);
+
+      const response = await fetch(draft.apiBaseUrl, {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${draft.apiKey}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          model: "anthropic/claude-sonnet-4-6",
+          messages: [{ role: "user", content: "Merhaba, bu bir test mesajıdır. Sadece 'OK' yaz." }],
+          max_tokens: 10,
+        }),
+        signal: controller.signal,
+      });
+
+      clearTimeout(timer);
+
+      if (response.ok) {
+        setApiTestState("success");
+        setApiTestMessage("Bağlantı başarılı");
+      } else if (response.status === 401 || response.status === 403) {
+        setApiTestState("error");
+        setApiTestMessage(`Yetkilendirme hatası (${response.status}) — API Key geçersiz`);
+      } else {
+        setApiTestState("error");
+        setApiTestMessage(`API hatası: ${response.status} ${response.statusText}`);
+      }
+    } catch (err) {
+      const error = err as Error;
+      if (error.name === "AbortError") {
+        setApiTestState("error");
+        setApiTestMessage("Bağlantı zaman aşımına uğradı (15s)");
+      } else {
+        setApiTestState("error");
+        setApiTestMessage("Bağlantı kurulamadı — URL'i kontrol edin");
+      }
+    }
+  };
 
   function validate(): boolean {
     const errs: Record<string, string> = {};
@@ -226,6 +307,29 @@ export function SettingsScreen({ config, onSave }: Props) {
           />
           {errors.apiBaseUrl && <p className="setting-error">{errors.apiBaseUrl}</p>}
         </div>
+
+        <div className="setting-group">
+          <button
+            onClick={testApiConnection}
+            disabled={apiTestState === "testing"}
+            className={`btn-api-test ${apiTestState !== "idle" ? `api-test-${apiTestState}` : ""}`}
+          >
+            {apiTestState === "testing" ? (
+              <><span className="spinner-small" /> Bağlantı test ediliyor…</>
+            ) : apiTestState === "success" ? (
+              "Bağlantı Başarılı"
+            ) : apiTestState === "error" ? (
+              "Tekrar Dene"
+            ) : (
+              "Bağlantıyı Test Et"
+            )}
+          </button>
+          {apiTestMessage && (
+            <p className={`setting-${apiTestState === "success" ? "success" : "error"}`}>
+              {apiTestMessage}
+            </p>
+          )}
+        </div>
       </div>
 
       <div className="setting-section">
@@ -259,7 +363,17 @@ export function SettingsScreen({ config, onSave }: Props) {
 
         {vaults.length > 0 ? (
           <div className="setting-group">
-            <label htmlFor="settings-obsidian-vault">Vault Seçin</label>
+            <div className="setting-label-row">
+              <label htmlFor="settings-obsidian-vault">Vault Seçin</label>
+              <button
+                className="btn-inline-action"
+                onClick={refreshVaults}
+                disabled={vaultsLoading}
+                title="Vault listesini yenile"
+              >
+                <span className={`refresh-icon ${vaultsLoading ? "spinning" : ""}`}>&#x21bb;</span>
+              </button>
+            </div>
             <select
               id="settings-obsidian-vault"
               value={draft.obsidianVaultPath || ""}
@@ -286,7 +400,17 @@ export function SettingsScreen({ config, onSave }: Props) {
           </div>
         ) : (
           <div className="setting-group">
-            <label htmlFor="settings-obsidian">Vault Yolu (opsiyonel)</label>
+            <div className="setting-label-row">
+              <label htmlFor="settings-obsidian">Vault Yolu (opsiyonel)</label>
+              <button
+                className="btn-inline-action"
+                onClick={refreshVaults}
+                disabled={vaultsLoading}
+                title="Vault listesini yenile"
+              >
+                <span className={`refresh-icon ${vaultsLoading ? "spinning" : ""}`}>&#x21bb;</span>
+              </button>
+            </div>
             <input
               id="settings-obsidian"
               type="text"
@@ -304,6 +428,29 @@ export function SettingsScreen({ config, onSave }: Props) {
             </p>
           </div>
         )}
+      </div>
+
+      <div className="setting-section">
+        <div className="setting-section-title">Sistem</div>
+
+        <div className="setting-group">
+          <div className="toggle-row">
+            <div>
+              <label>Giriş'te Otomatik Başlat</label>
+              <p className="setting-hint" style={{ marginTop: 2 }}>
+                macOS oturumu açıldığında ZoomInOut otomatik başlar.
+              </p>
+            </div>
+            <button
+              className={`toggle-switch ${autostart ? "active" : ""}`}
+              onClick={toggleAutostart}
+              role="switch"
+              aria-checked={autostart}
+            >
+              <span className="toggle-knob" />
+            </button>
+          </div>
+        </div>
       </div>
 
       <button
