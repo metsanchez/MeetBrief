@@ -49,6 +49,39 @@ describe("Provider Registry", () => {
     );
   });
 
+  it("GEL-14 tip sözleşmesi: zorunlu preset’ler ve alanlar", () => {
+    const requiredIds = [
+      "openai",
+      "anthropic",
+      "gemini",
+      "azure-openai",
+      "openrouter",
+      "custom-openai",
+    ] as const;
+
+    for (const id of requiredIds) {
+      const preset = getProviderPreset(id);
+      expect(preset, `preset eksik: ${id}`).toBeDefined();
+      expect(preset!.id).toBe(id);
+      expect(preset!.displayName.trim().length).toBeGreaterThan(0);
+      expect(typeof preset!.capabilities.chat).toBe("boolean");
+      expect(typeof preset!.capabilities.transcription).toBe("boolean");
+      expect(preset!.auth.style).toMatch(/^(bearer|api-key|azure-api-key)$/);
+      expect(typeof preset!.baseUrl).toBe("string");
+      expect(preset!.defaultModels.chat.trim().length).toBeGreaterThan(0);
+    }
+
+    expect(getProviderPreset("openai")!.baseUrl).toContain("api.openai.com");
+    expect(getProviderPreset("anthropic")!.auth.style).toBe("api-key");
+    expect(getProviderPreset("gemini")!.baseUrl).toContain(
+      "generativelanguage.googleapis.com"
+    );
+    expect(getProviderPreset("azure-openai")!.requiresApiVersion).toBe(true);
+    expect(getProviderPreset("azure-openai")!.baseUrl).toBe("");
+    expect(getProviderPreset("openrouter")!.baseUrl).toContain("openrouter.ai");
+    expect(getProviderPreset("custom-openai")!.baseUrl).toBe("");
+  });
+
   it("default provider is openai (not trendyol/legacy)", () => {
     expect(DEFAULT_PROVIDER_ID).toBe("openai");
     const preset = getProviderPreset(DEFAULT_PROVIDER_ID)!;
@@ -81,6 +114,44 @@ describe("Provider Registry", () => {
     expect(resolved.transcriptionUrl).toBeNull();
     expect(resolved.headers["x-api-key"]).toBe("ant-key");
     expect(resolved.headers["anthropic-version"]).toBe("2023-06-01");
+  });
+
+  it("resolves Gemini, OpenRouter, Azure and Custom presets", () => {
+    const gemini = resolveProviderEndpoints({
+      providerId: "gemini",
+      apiKey: "gem-key",
+    });
+    expect(gemini.chatUrl).toContain(
+      "generativelanguage.googleapis.com/v1beta/openai/chat/completions"
+    );
+    expect(gemini.headers.Authorization).toBe("Bearer gem-key");
+
+    const openrouter = resolveProviderEndpoints({
+      providerId: "openrouter",
+      apiKey: "or-key",
+    });
+    expect(openrouter.chatUrl).toBe(
+      "https://openrouter.ai/api/v1/chat/completions"
+    );
+
+    const azure = resolveProviderEndpoints({
+      providerId: "azure-openai",
+      apiKey: "az-key",
+      apiBaseUrl:
+        "https://example.openai.azure.com/openai/deployments/gpt-4o",
+      azureApiVersion: "2024-06-01",
+    });
+    expect(azure.chatUrl).toContain("api-version=2024-06-01");
+    expect(azure.headers["api-key"]).toBe("az-key");
+
+    const custom = resolveProviderEndpoints({
+      providerId: "custom-openai",
+      apiKey: "custom-key",
+      apiBaseUrl: "https://gateway.example.com/v1",
+    });
+    expect(custom.chatUrl).toBe(
+      "https://gateway.example.com/v1/chat/completions"
+    );
   });
 });
 
