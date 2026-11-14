@@ -124,7 +124,7 @@ export function NoteDetailScreen({ note, config, onBack, onDelete }: Props) {
   }
 
   return (
-    <div className="screen note-detail-screen">
+    <div className="screen note-detail-screen note-open">
       <div className="detail-header">
         <button onClick={onBack} className="btn-back" aria-label="Geri dön">
           &#8592; Geri

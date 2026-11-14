@@ -92,8 +92,18 @@ export function RecordingScreen({
   const barCount = 16;
 
   return (
-    <div className="screen recording-screen">
-      <h1>ZoomInOut</h1>
+    <div className={`screen recording-screen ${isRecording ? "is-recording" : "is-idle"}`}>
+      <div className="recording-atmosphere" aria-hidden="true">
+        <div className="aperture aperture-outer" />
+        <div className="aperture aperture-mid" />
+        <div className="aperture aperture-inner" />
+        <div className="atmosphere-glow" />
+      </div>
+
+      <header className="recording-hero">
+        <h1 className="brand-mark">ZoomInOut</h1>
+        <p className="hero-tagline">Toplantıyı yakala, notu netleştir.</p>
+      </header>
 
       {error && (
         <div className="error-message" role="alert">
@@ -118,7 +128,7 @@ export function RecordingScreen({
             aria-label="Toplantı adı"
           />
 
-          <div className="meeting-type-selector">
+          <div className="meeting-type-selector" role="group" aria-label="Toplantı türü">
             {MEETING_TYPES.map((mt) => (
               <button
                 key={mt.value}
@@ -131,14 +141,17 @@ export function RecordingScreen({
             ))}
           </div>
 
-          <button
-            onClick={startRecording}
-            className="btn-record"
-            aria-label="Kaydı başlat"
-          >
-            <span className="record-icon" aria-hidden="true" />
-            Kaydı Başlat
-          </button>
+          <div className="hero-cta">
+            <button
+              onClick={startRecording}
+              className="btn-record"
+              aria-label="Kaydı başlat"
+            >
+              <span className="record-pulse-ring" aria-hidden="true" />
+              <span className="record-icon" aria-hidden="true" />
+              Kaydı Başlat
+            </button>
+          </div>
         </div>
       ) : (
         <div className="recording-active">
