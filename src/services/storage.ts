@@ -1,4 +1,5 @@
 import type { MeetingNote, MeetingType, SavedNote } from "../types";
+import { pathBasename } from "./paths";
 
 const MEETING_TYPE_LABELS: Record<MeetingType, string> = {
   general: "Genel",
@@ -116,10 +117,11 @@ export class StorageService {
     tags?: string[]
   ): Promise<string> {
     const { mkdir, writeTextFile } = await import("@tauri-apps/plugin-fs");
+    const { join } = await import("@tauri-apps/api/path");
 
     await mkdir(notesDir, { recursive: true });
     const filename = StorageService.generateFilename(note);
-    const filePath = `${notesDir}/${filename}`;
+    const filePath = await join(notesDir, filename);
     const markdown = StorageService.noteToMarkdown(note, meetingType, tags);
 
     await writeTextFile(filePath, markdown);
@@ -131,15 +133,22 @@ export class StorageService {
     vaultPath: string
   ): Promise<void> {
     const { copyFile, mkdir } = await import("@tauri-apps/plugin-fs");
+    const { join, basename } = await import("@tauri-apps/api/path");
 
-    const targetDir = `${vaultPath}/ZoomInOut`;
+    const targetDir = await join(vaultPath, "ZoomInOut");
     await mkdir(targetDir, { recursive: true });
-    const filename = filePath.split("/").pop()!;
-    await copyFile(filePath, `${targetDir}/${filename}`);
+    let filename: string;
+    try {
+      filename = await basename(filePath);
+    } catch {
+      filename = pathBasename(filePath);
+    }
+    await copyFile(filePath, await join(targetDir, filename));
   }
 
   static async listNotes(notesDir: string): Promise<SavedNote[]> {
     const { readDir, readTextFile } = await import("@tauri-apps/plugin-fs");
+    const { join } = await import("@tauri-apps/api/path");
 
     try {
       const entries = await readDir(notesDir);
@@ -148,7 +157,7 @@ export class StorageService {
       for (const e of entries) {
         if (!e.name?.endsWith(".md")) continue;
 
-        const path = `${notesDir}/${e.name}`;
+        const path = await join(notesDir, e.name);
         let tags: string[] = [];
         let content = "";
 
