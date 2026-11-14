@@ -34,10 +34,13 @@ describe("NoteGeneratorService", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mockClient = new MLPlatformClient("http://test", "key");
+    Object.defineProperty(mockClient, "defaultChatModel", {
+      get: () => "gpt-4o",
+    });
     service = new NoteGeneratorService(mockClient);
   });
 
-  it("sends transcript to Claude and returns structured note", async () => {
+  it("sends transcript with configured chat model and returns structured note", async () => {
     vi.mocked(mockClient.chatCompletion).mockResolvedValueOnce(
       JSON.stringify(sampleNote)
     );
@@ -45,14 +48,15 @@ describe("NoteGeneratorService", () => {
     const result = await service.generateNotes("Transcript text here...");
 
     expect(vi.mocked(mockClient.chatCompletion)).toHaveBeenCalledWith(
-      "anthropic/claude-sonnet-4-6",
+      "gpt-4o",
       expect.arrayContaining([
         expect.objectContaining({ role: "system" }),
         expect.objectContaining({
           role: "user",
           content: expect.stringContaining("Transcript text here..."),
         }),
-      ])
+      ]),
+      undefined
     );
     expect(result.meeting_title).toBe("Sprint Planning");
     expect(result.topics).toHaveLength(1);

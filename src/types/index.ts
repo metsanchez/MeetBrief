@@ -46,6 +46,14 @@ export type MeetingType = "general" | "standup" | "retrospective" | "one-on-one"
 export interface AppConfig {
   apiKey: string;
   apiBaseUrl: string;
+  /** Provider Registry id — örn. openai, anthropic, openrouter, custom-openai */
+  providerId?: string;
+  /** Yapılandırılabilir chat modeli; boşsa preset defaultModels.chat */
+  chatModel?: string;
+  /** Yapılandırılabilir transkripsiyon modeli; boşsa preset default */
+  transcriptionModel?: string;
+  /** Azure OpenAI api-version */
+  azureApiVersion?: string;
   notesDir: string;
   recordingsDir: string;
   useLoopback: boolean;

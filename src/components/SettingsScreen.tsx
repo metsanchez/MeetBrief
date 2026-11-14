@@ -1,6 +1,12 @@
 import { useState, useEffect } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import type { AppConfig, MeetingType, AudioDevice } from "../types";
+import {
+  getProviderPreset,
+  listProviderPresets,
+  testProviderConnection,
+  runtimeConfigFromApp,
+} from "../services/providers";
 
 interface Props {
   config: AppConfig;
@@ -49,6 +55,12 @@ export function SettingsScreen({ config, onSave }: Props) {
   const [vaults, setVaults] = useState<ObsidianVault[]>([]);
   const [audioDevices, setAudioDevices] = useState<AudioDevice[]>([]);
   const [errors, setErrors] = useState<Record<string, string>>({});
+  const [connectionMsg, setConnectionMsg] = useState<string>("");
+  const [connectionOk, setConnectionOk] = useState<boolean | null>(null);
+  const [testing, setTesting] = useState(false);
+
+  const presets = listProviderPresets();
+  const activePreset = getProviderPreset(draft.providerId ?? "openai");
 
   useEffect(() => {
     detectObsidianVaults().then(setVaults);
@@ -57,14 +69,37 @@ export function SettingsScreen({ config, onSave }: Props) {
       .catch((e) => console.warn("Audio device listing failed:", e));
   }, []);
 
+  function applyProvider(providerId: string) {
+    const preset = getProviderPreset(providerId);
+    if (!preset) return;
+    setDraft((prev) => ({
+      ...prev,
+      providerId: preset.id,
+      apiBaseUrl: preset.baseUrl || prev.apiBaseUrl,
+      chatModel: preset.defaultModels.chat,
+      transcriptionModel: preset.defaultModels.transcription,
+      azureApiVersion:
+        preset.requiresApiVersion
+          ? prev.azureApiVersion || "2024-06-01"
+          : undefined,
+    }));
+    setConnectionMsg("");
+    setConnectionOk(null);
+  }
+
   function validate(): boolean {
     const errs: Record<string, string> = {};
     if (!draft.apiKey.trim()) {
       errs.apiKey = "API Key boş bırakılamaz";
     }
-    if (!draft.apiBaseUrl.trim()) {
+    const needsUrl =
+      !activePreset?.baseUrl ||
+      activePreset.id === "custom-openai" ||
+      activePreset.id === "azure-openai" ||
+      activePreset.id === "legacy-openai";
+    if (needsUrl && !draft.apiBaseUrl.trim()) {
       errs.apiBaseUrl = "API URL boş bırakılamaz";
-    } else {
+    } else if (draft.apiBaseUrl.trim()) {
       try {
         new URL(draft.apiBaseUrl);
       } catch {
@@ -73,6 +108,23 @@ export function SettingsScreen({ config, onSave }: Props) {
     }
     setErrors(errs);
     return Object.keys(errs).length === 0;
+  }
+
+  async function handleTestConnection() {
+    if (!validate()) return;
+    setTesting(true);
+    setConnectionMsg("");
+    setConnectionOk(null);
+    try {
+      const result = await testProviderConnection(runtimeConfigFromApp(draft));
+      setConnectionOk(result.ok);
+      setConnectionMsg(result.message);
+    } catch (e) {
+      setConnectionOk(false);
+      setConnectionMsg((e as Error).message);
+    } finally {
+      setTesting(false);
+    }
   }
 
   const handleSave = () => {
@@ -197,6 +249,26 @@ export function SettingsScreen({ config, onSave }: Props) {
         <div className="setting-section-title">API Yapılandırması</div>
 
         <div className="setting-group">
+          <label htmlFor="settings-provider">Sağlayıcı</label>
+          <select
+            id="settings-provider"
+            value={draft.providerId ?? "openai"}
+            onChange={(e) => applyProvider(e.target.value)}
+            className="setting-select"
+          >
+            {presets.map((p) => (
+              <option key={p.id} value={p.id}>
+                {p.displayName}
+                {!p.featured ? " (legacy)" : ""}
+              </option>
+            ))}
+          </select>
+          {activePreset?.notes && (
+            <p className="setting-hint">{activePreset.notes}</p>
+          )}
+        </div>
+
+        <div className="setting-group">
           <label htmlFor="settings-api-key">API Key</label>
           <input
             id="settings-api-key"
@@ -206,7 +278,7 @@ export function SettingsScreen({ config, onSave }: Props) {
               setDraft({ ...draft, apiKey: e.target.value });
               if (errors.apiKey) setErrors((p) => ({ ...p, apiKey: "" }));
             }}
-            placeholder="Bearer token"
+            placeholder="API anahtarı"
             className={errors.apiKey ? "input-error" : ""}
           />
           {errors.apiKey && <p className="setting-error">{errors.apiKey}</p>}
@@ -222,9 +294,77 @@ export function SettingsScreen({ config, onSave }: Props) {
               setDraft({ ...draft, apiBaseUrl: e.target.value });
               if (errors.apiBaseUrl) setErrors((p) => ({ ...p, apiBaseUrl: "" }));
             }}
+            placeholder={activePreset?.baseUrl || "https://..."}
             className={errors.apiBaseUrl ? "input-error" : ""}
           />
           {errors.apiBaseUrl && <p className="setting-error">{errors.apiBaseUrl}</p>}
+        </div>
+
+        <div className="setting-group">
+          <label htmlFor="settings-chat-model">Chat modeli</label>
+          <input
+            id="settings-chat-model"
+            type="text"
+            value={draft.chatModel ?? ""}
+            onChange={(e) =>
+              setDraft({ ...draft, chatModel: e.target.value || undefined })
+            }
+            placeholder={activePreset?.defaultModels.chat}
+          />
+        </div>
+
+        {activePreset?.capabilities.transcription !== false && (
+          <div className="setting-group">
+            <label htmlFor="settings-transcription-model">
+              Transkripsiyon modeli
+            </label>
+            <input
+              id="settings-transcription-model"
+              type="text"
+              value={draft.transcriptionModel ?? ""}
+              onChange={(e) =>
+                setDraft({
+                  ...draft,
+                  transcriptionModel: e.target.value || undefined,
+                })
+              }
+              placeholder={activePreset?.defaultModels.transcription}
+            />
+          </div>
+        )}
+
+        {activePreset?.requiresApiVersion && (
+          <div className="setting-group">
+            <label htmlFor="settings-azure-version">Azure API version</label>
+            <input
+              id="settings-azure-version"
+              type="text"
+              value={draft.azureApiVersion ?? "2024-06-01"}
+              onChange={(e) =>
+                setDraft({ ...draft, azureApiVersion: e.target.value })
+              }
+            />
+          </div>
+        )}
+
+        <div className="setting-group">
+          <button
+            type="button"
+            className="btn-save"
+            onClick={handleTestConnection}
+            disabled={testing}
+            aria-label="Bağlantıyı test et"
+          >
+            {testing ? "Test ediliyor…" : "Bağlantıyı test et"}
+          </button>
+          {connectionMsg && (
+            <p
+              className={connectionOk ? "setting-hint" : "setting-error"}
+              role="status"
+            >
+              {connectionMsg}
+            </p>
+          )}
         </div>
       </div>
 

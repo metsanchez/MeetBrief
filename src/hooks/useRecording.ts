@@ -97,15 +97,16 @@ export function useRecording(
 
   function getClient(): MLPlatformClient {
     const cfg = configRef.current;
-    if (
-      !clientRef.current ||
-      clientRef.current["baseUrl"] !== cfg?.apiBaseUrl ||
-      clientRef.current["apiKey"] !== cfg?.apiKey
-    ) {
-      clientRef.current = new MLPlatformClient(
-        cfg?.apiBaseUrl ?? "",
-        cfg?.apiKey ?? ""
-      );
+    const next = {
+      apiKey: cfg?.apiKey ?? "",
+      apiBaseUrl: cfg?.apiBaseUrl ?? "",
+      providerId: cfg?.providerId,
+      chatModel: cfg?.chatModel,
+      transcriptionModel: cfg?.transcriptionModel,
+      azureApiVersion: cfg?.azureApiVersion,
+    };
+    if (!clientRef.current || !clientRef.current.matchesAppConfig(next)) {
+      clientRef.current = MLPlatformClient.fromAppConfig(next);
     }
     return clientRef.current;
   }
