@@ -303,3 +303,203 @@ describe("Production path — no hardcoded Trendyol default", () => {
     expect(getProviderPreset("openai")!.baseUrl).not.toMatch(/trendyol/i);
   });
 });
+
+/**
+ * GEL-16 kabul matrisi: en az 2 cloud + 1 custom endpoint senaryosu.
+ * Mevcut smoke testlerini genişleten uçtan uca client doğrulamaları.
+ */
+describe("GEL-16 — provider/client suite", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it("cloud #1 OpenAI: chat SSE + models probe başarılı", async () => {
+    mockFetch
+      .mockResolvedValueOnce(sseResponse("openai-ok"))
+      .mockResolvedValueOnce({
+        ok: true,
+        status: 200,
+        text: async () => JSON.stringify({ data: [] }),
+      });
+
+    const client = new MLPlatformClient({
+      providerId: "openai",
+      baseUrl: "https://api.openai.com/v1",
+      apiKey: "sk-live",
+      fetchImpl: mockFetch as unknown as typeof fetch,
+    });
+
+    const chat = await client.chatCompletion(undefined, [
+      { role: "user", content: "ping" },
+    ]);
+    expect(chat).toBe("openai-ok");
+    expect(mockFetch.mock.calls[0][0]).toBe(
+      "https://api.openai.com/v1/chat/completions"
+    );
+    const chatBody = JSON.parse(mockFetch.mock.calls[0][1].body);
+    expect(chatBody).toMatchObject({
+      model: "gpt-4o",
+      stream: true,
+      messages: [{ role: "user", content: "ping" }],
+    });
+
+    const probe = await client.testConnection();
+    expect(probe.ok).toBe(true);
+    expect(probe.message).toMatch(/OpenAI/i);
+    expect(mockFetch.mock.calls[1][0]).toBe(
+      "https://api.openai.com/v1/models"
+    );
+  });
+
+  it("cloud #2 Anthropic: Messages adapter + kimlik başlıkları", async () => {
+    const payload = `data: ${JSON.stringify({
+      type: "content_block_delta",
+      delta: { type: "text_delta", text: "anthropic-ok" },
+    })}\n\ndata: ${JSON.stringify({ type: "message_stop" })}\n\n`;
+
+    mockFetch.mockResolvedValueOnce({
+      ok: true,
+      status: 200,
+      body: {
+        getReader() {
+          let done = false;
+          return {
+            read: async () => {
+              if (done) return { done: true, value: undefined };
+              done = true;
+              return {
+                done: false,
+                value: new TextEncoder().encode(payload),
+              };
+            },
+            releaseLock() {},
+          };
+        },
+      },
+    });
+
+    const client = new MLPlatformClient({
+      providerId: "anthropic",
+      baseUrl: "https://api.anthropic.com",
+      apiKey: "ant-live",
+      fetchImpl: mockFetch as unknown as typeof fetch,
+    });
+
+    expect(client.resolved.adapter).toBe("anthropic-messages");
+    expect(client.defaultTranscriptionModel).toBeNull();
+
+    const chat = await client.chatCompletion(undefined, [
+      { role: "system", content: "kurallar" },
+      { role: "user", content: "merhaba" },
+    ]);
+    expect(chat).toBe("anthropic-ok");
+
+    const [url, init] = mockFetch.mock.calls[0];
+    expect(url).toBe("https://api.anthropic.com/v1/messages");
+    expect(init.headers["x-api-key"]).toBe("ant-live");
+    expect(init.headers["anthropic-version"]).toBe("2023-06-01");
+    const body = JSON.parse(init.body);
+    expect(body.system).toBe("kurallar");
+    expect(body.messages).toEqual([{ role: "user", content: "merhaba" }]);
+
+    await expect(
+      client.transcribeAudio(new Uint8Array([1, 2, 3]))
+    ).rejects.toThrow(/Transkripsiyon|desteklemiyor/i);
+  });
+
+  it("custom endpoint: chat + soft 404 soft-success + transkripsiyon", async () => {
+    mockFetch
+      .mockResolvedValueOnce(sseResponse("gateway-ok"))
+      .mockResolvedValueOnce({
+        ok: false,
+        status: 404,
+        text: async () => "no models",
+      })
+      .mockResolvedValueOnce({
+        ok: true,
+        status: 200,
+        text: async () => "  transcript text  ",
+      });
+
+    const client = new MLPlatformClient({
+      providerId: "custom-openai",
+      baseUrl: "https://llm.corp.example/v1",
+      apiKey: "corp-key",
+      chatModel: "corp/chat-v1",
+      transcriptionModel: "corp/whisper",
+      fetchImpl: mockFetch as unknown as typeof fetch,
+    });
+
+    const chat = await client.chatCompletion(undefined, [
+      { role: "user", content: "status" },
+    ]);
+    expect(chat).toBe("gateway-ok");
+    expect(mockFetch.mock.calls[0][0]).toBe(
+      "https://llm.corp.example/v1/chat/completions"
+    );
+    expect(JSON.parse(mockFetch.mock.calls[0][1].body).model).toBe(
+      "corp/chat-v1"
+    );
+
+    const probe = await client.testConnection();
+    expect(probe.ok).toBe(true);
+    expect(probe.message).toMatch(/Özel gateway/i);
+    expect(mockFetch.mock.calls[1][0]).toBe(
+      "https://llm.corp.example/v1/models"
+    );
+
+    const text = await client.transcribeAudio(new Uint8Array([9, 9]));
+    expect(text).toBe("transcript text");
+    expect(mockFetch.mock.calls[2][0]).toBe(
+      "https://llm.corp.example/v1/audio/transcriptions"
+    );
+    expect(mockFetch.mock.calls[2][1].headers.Authorization).toBe(
+      "Bearer corp-key"
+    );
+  });
+
+  it("ek cloud: Gemini OpenAI-uyumlu chat", async () => {
+    mockFetch.mockResolvedValueOnce(sseResponse("gemini-ok"));
+
+    const client = new MLPlatformClient({
+      providerId: "gemini",
+      baseUrl:
+        "https://generativelanguage.googleapis.com/v1beta/openai",
+      apiKey: "gem-key",
+      fetchImpl: mockFetch as unknown as typeof fetch,
+    });
+
+    const chat = await client.chatCompletion(undefined, [
+      { role: "user", content: "hi" },
+    ]);
+    expect(chat).toBe("gemini-ok");
+    expect(mockFetch.mock.calls[0][0]).toContain(
+      "generativelanguage.googleapis.com/v1beta/openai/chat/completions"
+    );
+    expect(JSON.parse(mockFetch.mock.calls[0][1].body).model).toBe(
+      "gemini-2.0-flash"
+    );
+  });
+
+  it("ek cloud: Azure OpenAI api-key + api-version", async () => {
+    mockFetch.mockResolvedValueOnce(sseResponse("azure-ok"));
+
+    const client = new MLPlatformClient({
+      providerId: "azure-openai",
+      baseUrl:
+        "https://demo.openai.azure.com/openai/deployments/gpt-4o",
+      apiKey: "az-key",
+      azureApiVersion: "2024-06-01",
+      fetchImpl: mockFetch as unknown as typeof fetch,
+    });
+
+    const chat = await client.chatCompletion(undefined, [
+      { role: "user", content: "hi" },
+    ]);
+    expect(chat).toBe("azure-ok");
+    expect(String(mockFetch.mock.calls[0][0])).toContain(
+      "api-version=2024-06-01"
+    );
+    expect(mockFetch.mock.calls[0][1].headers["api-key"]).toBe("az-key");
+  });
+});
