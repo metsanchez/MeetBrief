@@ -4339,7 +4339,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "tauri-app"
+name = "zoominout"
 version = "0.1.0"
 dependencies = [
  "cpal",

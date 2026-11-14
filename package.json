@@ -1,14 +1,23 @@
 {
-  "name": "tauri-app",
+  "name": "zoominout",
   "private": true,
   "version": "0.1.0",
+  "description": "ZoomInOut — Zoom toplantı not asistanı (Tauri + React)",
+  "license": "MIT",
+  "author": "Metehan Yanık",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/metsanchez/zoominout.git"
+  },
   "type": "module",
   "scripts": {
     "dev": "vite",
     "build": "tsc && vite build",
     "preview": "vite preview",
-    "tauri": "tauri"
+    "tauri": "tauri",
+    "test": "vitest run"
   },
+
   "dependencies": {
     "@tauri-apps/api": "^2.10.1",
     "@tauri-apps/plugin-fs": "^2.5.0",
