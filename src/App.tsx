@@ -7,6 +7,10 @@ import { NotesListScreen } from "./components/NotesListScreen";
 import { NoteDetailScreen } from "./components/NoteDetailScreen";
 import { SettingsScreen } from "./components/SettingsScreen";
 import type { AppConfig, SavedNote, MeetingType } from "./types";
+import {
+  DEFAULT_PROVIDER_ID,
+  getProviderPreset,
+} from "./services/providers";
 import "./App.css";
 
 type Screen =
@@ -16,10 +20,14 @@ type Screen =
   | "note-detail"
   | "settings";
 
+const defaultPreset = getProviderPreset(DEFAULT_PROVIDER_ID)!;
+
 const DEFAULT_CONFIG: AppConfig = {
   apiKey: "",
-  apiBaseUrl:
-    "https://mlplatform.gcp.trendyol.com/piper/genai/chat/completions",
+  providerId: DEFAULT_PROVIDER_ID,
+  apiBaseUrl: defaultPreset.baseUrl,
+  chatModel: defaultPreset.defaultModels.chat,
+  transcriptionModel: defaultPreset.defaultModels.transcription,
   notesDir: "",
   recordingsDir: "",
   useLoopback: true,

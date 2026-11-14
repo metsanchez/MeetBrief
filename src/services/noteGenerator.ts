@@ -92,7 +92,7 @@ export class NoteGeneratorService {
     ];
 
     const response = await this.client.chatCompletion(
-      "anthropic/claude-sonnet-4-6",
+      this.client.defaultChatModel,
       messages,
       onStream
     );

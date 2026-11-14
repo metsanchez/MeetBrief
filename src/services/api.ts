@@ -1,59 +1,161 @@
+import { anthropicMessagesChat } from "./providers/anthropic";
+import {
+  openaiCompatibleChat,
+  openaiCompatibleTranscribe,
+} from "./providers/openaiCompatible";
+import {
+  formatProviderError,
+  normalizeProviderId,
+  resolveProviderEndpoints,
+  runtimeConfigFromApp,
+  testProviderConnection,
+} from "./providers";
+import type {
+  ConnectionTestResult,
+  ProviderId,
+  ProviderRuntimeConfig,
+  ResolvedProviderEndpoints,
+} from "./providers";
+
 export interface ChatMessage {
   role: "system" | "user" | "assistant";
   content: string;
 }
 
+export interface MLPlatformClientOptions {
+  providerId?: ProviderId | string;
+  baseUrl: string;
+  apiKey: string;
+  chatModel?: string;
+  transcriptionModel?: string;
+  azureApiVersion?: string;
+  fetchImpl?: typeof fetch;
+}
+
+/**
+ * Provider-agnostic AI client.
+ * Geriye dönük: `new MLPlatformClient(baseUrl, apiKey)` hâlâ çalışır (custom-openai).
+ */
 export class MLPlatformClient {
-  private baseUrl: string;
-  private apiKey: string;
+  private runtime: ProviderRuntimeConfig;
+  private fetchImpl: typeof fetch;
   private maxRetries = 3;
 
-  constructor(baseUrl: string, apiKey: string) {
-    this.baseUrl = baseUrl;
-    this.apiKey = apiKey;
+  constructor(
+    baseUrlOrOptions: string | MLPlatformClientOptions,
+    apiKey?: string
+  ) {
+    if (typeof baseUrlOrOptions === "string") {
+      this.runtime = {
+        providerId: "custom-openai",
+        apiKey: apiKey ?? "",
+        apiBaseUrl: baseUrlOrOptions,
+      };
+      this.fetchImpl = fetch;
+    } else {
+      const opts = baseUrlOrOptions;
+      this.runtime = {
+        providerId: normalizeProviderId(opts.providerId),
+        apiKey: opts.apiKey,
+        apiBaseUrl: opts.baseUrl,
+        chatModel: opts.chatModel,
+        transcriptionModel: opts.transcriptionModel,
+        azureApiVersion: opts.azureApiVersion,
+      };
+      this.fetchImpl = opts.fetchImpl ?? fetch;
+    }
   }
 
-  private get transcriptionUrl(): string {
-    return this.baseUrl.replace("/chat/completions", "/audio/transcriptions");
+  /** Client yeniden kurulum karşılaştırması için. */
+  matchesAppConfig(config: {
+    apiKey: string;
+    apiBaseUrl: string;
+    providerId?: string;
+    chatModel?: string;
+    transcriptionModel?: string;
+    azureApiVersion?: string;
+  }): boolean {
+    return (
+      this.runtime.apiKey === config.apiKey &&
+      (this.runtime.apiBaseUrl ?? "") === (config.apiBaseUrl ?? "") &&
+      normalizeProviderId(this.runtime.providerId) ===
+        normalizeProviderId(config.providerId) &&
+      (this.runtime.chatModel ?? "") === (config.chatModel ?? "") &&
+      (this.runtime.transcriptionModel ?? "") ===
+        (config.transcriptionModel ?? "") &&
+      (this.runtime.azureApiVersion ?? "") === (config.azureApiVersion ?? "")
+    );
+  }
+
+  static fromAppConfig(config: {
+    apiKey: string;
+    apiBaseUrl: string;
+    providerId?: string;
+    chatModel?: string;
+    transcriptionModel?: string;
+    azureApiVersion?: string;
+  }): MLPlatformClient {
+    const runtime = runtimeConfigFromApp(config);
+    return new MLPlatformClient({
+      providerId: runtime.providerId,
+      baseUrl: runtime.apiBaseUrl ?? config.apiBaseUrl,
+      apiKey: runtime.apiKey,
+      chatModel: runtime.chatModel,
+      transcriptionModel: runtime.transcriptionModel,
+      azureApiVersion: runtime.azureApiVersion,
+    });
+  }
+
+  get resolved(): ResolvedProviderEndpoints {
+    return resolveProviderEndpoints(this.runtime);
+  }
+
+  get defaultChatModel(): string {
+    return this.resolved.chatModel;
+  }
+
+  get defaultTranscriptionModel(): string | null {
+    return this.resolved.transcriptionModel;
+  }
+
+  async testConnection(): Promise<ConnectionTestResult> {
+    return testProviderConnection(this.runtime, this.fetchImpl);
   }
 
   async chatCompletion(
-    model: string,
+    model: string | undefined,
     messages: ChatMessage[],
     onChunk?: (partialContent: string) => void,
     timeoutMs = 300_000
   ): Promise<string> {
     let lastError: Error | null = null;
+    const endpoints = this.resolved;
+    const resolvedModel = model?.trim() || endpoints.chatModel;
 
     for (let attempt = 0; attempt < this.maxRetries; attempt++) {
       const controller = new AbortController();
       const timer = setTimeout(() => controller.abort(), timeoutMs);
 
       try {
-        const body = JSON.stringify({ model, messages, stream: true });
         console.log(
-          `[Chat] Attempt ${attempt + 1}/${this.maxRetries}, body size: ${(body.length / 1024).toFixed(1)}KB (streaming)`
+          `[Chat] ${endpoints.preset.id} attempt ${attempt + 1}/${this.maxRetries} model=${resolvedModel}`
         );
 
-        const response = await fetch(this.baseUrl, {
-          method: "POST",
-          headers: {
-            Authorization: `Bearer ${this.apiKey}`,
-            "Content-Type": "application/json",
-          },
-          body,
-          signal: controller.signal,
-        });
+        const content =
+          endpoints.adapter === "anthropic-messages"
+            ? await anthropicMessagesChat(endpoints, resolvedModel, messages, {
+                signal: controller.signal,
+                onChunk,
+                fetchImpl: this.fetchImpl,
+              })
+            : await openaiCompatibleChat(endpoints, resolvedModel, messages, {
+                signal: controller.signal,
+                onChunk,
+                fetchImpl: this.fetchImpl,
+              });
 
-        if (!response.ok) {
-          clearTimeout(timer);
-          const errorBody = await response.text().catch(() => "");
-          throw new Error(
-            `API error: ${response.status} ${response.statusText} - ${errorBody}`
-          );
-        }
+        clearTimeout(timer);
 
-        const content = await this.readSSEStream(response, timer, onChunk);
         if (!content) {
           throw new Error(
             "API beklenmeyen yanıt: streaming yanıtında içerik bulunamadı"
@@ -62,18 +164,7 @@ export class MLPlatformClient {
         return content;
       } catch (error) {
         clearTimeout(timer);
-        const err = error as Error;
-        if (err.name === "AbortError") {
-          lastError = new Error(
-            `Claude yanıt zaman aşımı (${timeoutMs / 1000}s). Transkript çok uzun olabilir.`
-          );
-        } else if (err.message === "Load failed" || err.message === "Failed to fetch") {
-          lastError = new Error(
-            `Ağ bağlantısı kesildi veya istek zaman aşımına uğradı. İnternet bağlantınızı kontrol edin.`
-          );
-        } else {
-          lastError = err;
-        }
+        lastError = this.mapRetryError(error, "Chat", timeoutMs);
         if (attempt < this.maxRetries - 1) {
           const wait = Math.pow(2, attempt) * 2000;
           console.log(`[Chat] Retrying in ${wait}ms...`);
@@ -85,62 +176,21 @@ export class MLPlatformClient {
     throw lastError;
   }
 
-  private async readSSEStream(
-    response: Response,
-    timer: ReturnType<typeof setTimeout>,
-    onChunk?: (partialContent: string) => void
+  async transcribeAudio(
+    audioBytes: Uint8Array,
+    timeoutMs = 180_000,
+    model?: string
   ): Promise<string> {
-    const reader = response.body?.getReader();
-    if (!reader) {
-      clearTimeout(timer);
-      throw new Error("Response body stream okunamıyor");
-    }
-
-    const decoder = new TextDecoder();
-    let content = "";
-    let buffer = "";
-
-    try {
-      while (true) {
-        const { done, value } = await reader.read();
-        if (done) break;
-
-        buffer += decoder.decode(value, { stream: true });
-        const lines = buffer.split("\n");
-        buffer = lines.pop() ?? "";
-
-        for (const line of lines) {
-          const trimmed = line.trim();
-          if (!trimmed || !trimmed.startsWith("data: ")) continue;
-
-          const data = trimmed.slice(6);
-          if (data === "[DONE]") {
-            clearTimeout(timer);
-            return content;
-          }
-
-          try {
-            const chunk = JSON.parse(data);
-            const delta = chunk?.choices?.[0]?.delta?.content;
-            if (typeof delta === "string") {
-              content += delta;
-              onChunk?.(content);
-            }
-          } catch {
-            // malformed SSE chunk, skip
-          }
-        }
-      }
-    } finally {
-      reader.releaseLock();
-    }
-
-    clearTimeout(timer);
-    return content;
-  }
-
-  async transcribeAudio(audioBytes: Uint8Array, timeoutMs = 180_000): Promise<string> {
     let lastError: Error | null = null;
+    const endpoints = this.resolved;
+    const resolvedModel =
+      model?.trim() || endpoints.transcriptionModel || null;
+
+    if (!endpoints.transcriptionUrl || !resolvedModel) {
+      throw new Error(
+        `${endpoints.preset.displayName}: Transkripsiyon için model seçilmedi veya sağlayıcı desteklemiyor. Ayarlardan chat/transkripsiyon sağlayıcısını ve modeli yapılandırın.`
+      );
+    }
 
     for (let attempt = 0; attempt < this.maxRetries; attempt++) {
       const controller = new AbortController();
@@ -149,50 +199,20 @@ export class MLPlatformClient {
       try {
         const sizeMB = (audioBytes.byteLength / (1024 * 1024)).toFixed(1);
         console.log(
-          `[Transcribe] Attempt ${attempt + 1}/${this.maxRetries}, file size: ${sizeMB}MB`
+          `[Transcribe] ${endpoints.preset.id} attempt ${attempt + 1}/${this.maxRetries}, file size: ${sizeMB}MB`
         );
 
-        const blob = new Blob([audioBytes], { type: "audio/wav" });
-        const formData = new FormData();
-        formData.append("file", blob, "audio.wav");
-        formData.append("model", "openai/gpt-4o-transcribe");
-        formData.append("language", "tr");
-        formData.append("response_format", "text");
-
-        const response = await fetch(this.transcriptionUrl, {
-          method: "POST",
-          headers: {
-            Authorization: `Bearer ${this.apiKey}`,
-          },
-          body: formData,
+        const text = await openaiCompatibleTranscribe(endpoints, audioBytes, {
           signal: controller.signal,
+          model: resolvedModel,
+          fetchImpl: this.fetchImpl,
         });
 
         clearTimeout(timer);
-
-        if (!response.ok) {
-          const errorBody = await response.text().catch(() => "");
-          throw new Error(
-            `API error: ${response.status} ${response.statusText} - ${errorBody}`
-          );
-        }
-
-        const text = await response.text();
-        return text.trim();
+        return text;
       } catch (error) {
         clearTimeout(timer);
-        const err = error as Error;
-        if (err.name === "AbortError") {
-          lastError = new Error(
-            `Transkripsiyon zaman aşımı (${timeoutMs / 1000}s). Ses dosyası çok büyük olabilir.`
-          );
-        } else if (err.message === "Load failed" || err.message === "Failed to fetch") {
-          lastError = new Error(
-            `Ağ bağlantısı kesildi veya istek zaman aşımına uğradı. İnternet bağlantınızı kontrol edin.`
-          );
-        } else {
-          lastError = err;
-        }
+        lastError = this.mapRetryError(error, "Transkripsiyon", timeoutMs);
         if (attempt < this.maxRetries - 1) {
           const wait = Math.pow(2, attempt) * 2000;
           console.log(`[Transcribe] Retrying in ${wait}ms...`);
@@ -204,7 +224,26 @@ export class MLPlatformClient {
     throw lastError;
   }
 
+  private mapRetryError(
+    error: unknown,
+    context: string,
+    timeoutMs: number
+  ): Error {
+    const err = error as Error;
+    if (err.name === "AbortError") {
+      return new Error(
+        `${context} zaman aşımı (${timeoutMs / 1000}s). İstek çok uzun sürdü.`
+      );
+    }
+    if (err.message === "Load failed" || err.message === "Failed to fetch") {
+      return new Error(formatProviderError(context, err));
+    }
+    return err;
+  }
+
   private delay(ms: number): Promise<void> {
     return new Promise((resolve) => setTimeout(resolve, ms));
   }
 }
+
+export { runtimeConfigFromApp, testProviderConnection };

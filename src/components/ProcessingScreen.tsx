@@ -128,7 +128,7 @@ export function ProcessingScreen({
   async function processRecording(retryFromStep?: string) {
     const controller = new AbortController();
     abortRef.current = controller;
-    const client = new MLPlatformClient(config.apiBaseUrl, config.apiKey);
+    const client = MLPlatformClient.fromAppConfig(config);
 
     try {
       let transcript = transcriptRef.current;
