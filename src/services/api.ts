@@ -95,13 +95,14 @@ export class MLPlatformClient {
     transcriptionModel?: string;
     azureApiVersion?: string;
   }): MLPlatformClient {
+    const runtime = runtimeConfigFromApp(config);
     return new MLPlatformClient({
-      providerId: config.providerId,
-      baseUrl: config.apiBaseUrl,
-      apiKey: config.apiKey,
-      chatModel: config.chatModel,
-      transcriptionModel: config.transcriptionModel,
-      azureApiVersion: config.azureApiVersion,
+      providerId: runtime.providerId,
+      baseUrl: runtime.apiBaseUrl ?? config.apiBaseUrl,
+      apiKey: runtime.apiKey,
+      chatModel: runtime.chatModel,
+      transcriptionModel: runtime.transcriptionModel,
+      azureApiVersion: runtime.azureApiVersion,
     });
   }
 
@@ -183,9 +184,13 @@ export class MLPlatformClient {
     let lastError: Error | null = null;
     const endpoints = this.resolved;
     const resolvedModel =
-      model?.trim() ||
-      endpoints.transcriptionModel ||
-      "gpt-4o-transcribe";
+      model?.trim() || endpoints.transcriptionModel || null;
+
+    if (!endpoints.transcriptionUrl || !resolvedModel) {
+      throw new Error(
+        `${endpoints.preset.displayName}: Transkripsiyon için model seçilmedi veya sağlayıcı desteklemiyor. Ayarlardan chat/transkripsiyon sağlayıcısını ve modeli yapılandırın.`
+      );
+    }
 
     for (let attempt = 0; attempt < this.maxRetries; attempt++) {
       const controller = new AbortController();

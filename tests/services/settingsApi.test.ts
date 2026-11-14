@@ -1,0 +1,128 @@
+import { describe, it, expect, vi, beforeEach } from "vitest";
+import {
+  applyProviderSelection,
+  createClientFromSettings,
+  getSuggestedModels,
+  listProvidersForSettings,
+  previewResolvedSettings,
+  testSettingsConnection,
+  validateProviderSettings,
+} from "../../src/services/settingsApi";
+
+const mockFetch = vi.fn();
+
+describe("Settings API yüzeyi", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it("sağlayıcı listesini featured önce döner", () => {
+    const list = listProvidersForSettings();
+    expect(list.length).toBeGreaterThanOrEqual(6);
+    expect(list[0].featured).toBe(true);
+    expect(list.some((p) => p.id === "openai")).toBe(true);
+    expect(list.some((p) => p.id === "anthropic")).toBe(true);
+  });
+
+  it("sağlayıcı seçiminde model/baseUrl preset'ten gelir (hardcode yok)", () => {
+    const next = applyProviderSelection(
+      {
+        apiKey: "k",
+        apiBaseUrl: "https://old.example/v1",
+        providerId: "openai",
+        chatModel: "old-model",
+      },
+      "anthropic"
+    );
+
+    expect(next.providerId).toBe("anthropic");
+    expect(next.apiBaseUrl).toBe("https://api.anthropic.com");
+    expect(next.chatModel).toBe("claude-sonnet-4-20250514");
+    expect(next.transcriptionModel).toBeUndefined();
+  });
+
+  it("önerilen modelleri sağlayıcıya göre döner", () => {
+    const openai = getSuggestedModels("openai");
+    expect(openai.chat).toBe("gpt-4o");
+    expect(openai.transcription).toBe("gpt-4o-transcribe");
+    expect(openai.supportsTranscription).toBe(true);
+
+    const anthropic = getSuggestedModels("anthropic");
+    expect(anthropic.supportsTranscription).toBe(false);
+    expect(anthropic.transcription).toBeUndefined();
+  });
+
+  it("boş API key ve custom URL için anlaşılır hata verir", () => {
+    const emptyKey = validateProviderSettings({
+      apiKey: "  ",
+      apiBaseUrl: "https://api.openai.com/v1",
+      providerId: "openai",
+    });
+    expect(emptyKey.ok).toBe(false);
+    expect(emptyKey.errors.apiKey).toMatch(/API Key/i);
+
+    const customNoUrl = validateProviderSettings({
+      apiKey: "sk",
+      apiBaseUrl: "",
+      providerId: "custom-openai",
+    });
+    expect(customNoUrl.ok).toBe(false);
+    expect(customNoUrl.errors.apiBaseUrl).toMatch(/URL/i);
+  });
+
+  it("bağlantı testi auth hatasını Türkçe mesajla döner", async () => {
+    mockFetch.mockResolvedValueOnce({
+      ok: false,
+      status: 401,
+      text: async () => "invalid api key",
+    });
+
+    const result = await testSettingsConnection(
+      {
+        apiKey: "bad",
+        apiBaseUrl: "https://api.openai.com/v1",
+        providerId: "openai",
+      },
+      mockFetch as unknown as typeof fetch
+    );
+
+    expect(result.ok).toBe(false);
+    expect(result.message).toMatch(/Kimlik doğrulama/i);
+  });
+
+  it("createClientFromSettings provider-agnostic client üretir", () => {
+    const client = createClientFromSettings({
+      apiKey: "sk",
+      apiBaseUrl: "https://api.openai.com/v1",
+      providerId: "openai",
+      chatModel: "gpt-4o-mini",
+    });
+
+    expect(client.defaultChatModel).toBe("gpt-4o-mini");
+    expect(client.resolved.preset.id).toBe("openai");
+  });
+
+  it("transkripsiyon modeli yoksa hardcode fallback kullanmaz", async () => {
+    const client = createClientFromSettings({
+      apiKey: "ant",
+      apiBaseUrl: "https://api.anthropic.com",
+      providerId: "anthropic",
+    });
+
+    await expect(
+      client.transcribeAudio(new Uint8Array([1, 2, 3]))
+    ).rejects.toThrow(/Transkripsiyon/i);
+  });
+
+  it("previewResolvedSettings chat endpointini çözer", () => {
+    const resolved = previewResolvedSettings({
+      apiKey: "sk",
+      apiBaseUrl: "",
+      providerId: "openai",
+    });
+    expect(resolved.chatUrl).toBe(
+      "https://api.openai.com/v1/chat/completions"
+    );
+    expect(resolved.chatModel).toBe("gpt-4o");
+  });
+});

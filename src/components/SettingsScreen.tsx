@@ -2,11 +2,12 @@ import { useState, useEffect } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import type { AppConfig, MeetingType, AudioDevice } from "../types";
 import {
+  applyProviderSelection,
   getProviderPreset,
-  listProviderPresets,
-  testProviderConnection,
-  runtimeConfigFromApp,
-} from "../services/providers";
+  listProvidersForSettings,
+  testSettingsConnection,
+  validateProviderSettings,
+} from "../services/settingsApi";
 
 interface Props {
   config: AppConfig;
@@ -59,7 +60,7 @@ export function SettingsScreen({ config, onSave }: Props) {
   const [connectionOk, setConnectionOk] = useState<boolean | null>(null);
   const [testing, setTesting] = useState(false);
 
-  const presets = listProviderPresets();
+  const presets = listProvidersForSettings();
   const activePreset = getProviderPreset(draft.providerId ?? "openai");
 
   useEffect(() => {
@@ -70,44 +71,15 @@ export function SettingsScreen({ config, onSave }: Props) {
   }, []);
 
   function applyProvider(providerId: string) {
-    const preset = getProviderPreset(providerId);
-    if (!preset) return;
-    setDraft((prev) => ({
-      ...prev,
-      providerId: preset.id,
-      apiBaseUrl: preset.baseUrl || prev.apiBaseUrl,
-      chatModel: preset.defaultModels.chat,
-      transcriptionModel: preset.defaultModels.transcription,
-      azureApiVersion:
-        preset.requiresApiVersion
-          ? prev.azureApiVersion || "2024-06-01"
-          : undefined,
-    }));
+    setDraft((prev) => applyProviderSelection(prev, providerId));
     setConnectionMsg("");
     setConnectionOk(null);
   }
 
   function validate(): boolean {
-    const errs: Record<string, string> = {};
-    if (!draft.apiKey.trim()) {
-      errs.apiKey = "API Key boş bırakılamaz";
-    }
-    const needsUrl =
-      !activePreset?.baseUrl ||
-      activePreset.id === "custom-openai" ||
-      activePreset.id === "azure-openai" ||
-      activePreset.id === "legacy-openai";
-    if (needsUrl && !draft.apiBaseUrl.trim()) {
-      errs.apiBaseUrl = "API URL boş bırakılamaz";
-    } else if (draft.apiBaseUrl.trim()) {
-      try {
-        new URL(draft.apiBaseUrl);
-      } catch {
-        errs.apiBaseUrl = "Geçerli bir URL girin";
-      }
-    }
-    setErrors(errs);
-    return Object.keys(errs).length === 0;
+    const result = validateProviderSettings(draft);
+    setErrors(result.errors);
+    return result.ok;
   }
 
   async function handleTestConnection() {
@@ -116,7 +88,7 @@ export function SettingsScreen({ config, onSave }: Props) {
     setConnectionMsg("");
     setConnectionOk(null);
     try {
-      const result = await testProviderConnection(runtimeConfigFromApp(draft));
+      const result = await testSettingsConnection(draft);
       setConnectionOk(result.ok);
       setConnectionMsg(result.message);
     } catch (e) {

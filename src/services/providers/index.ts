@@ -1,6 +1,6 @@
 /**
- * Stabil FE API yüzeyi (Faz 3 Settings UI).
- * Provider Registry + bağlantı testi + runtime çözümleme.
+ * Provider Registry çekirdeği.
+ * Settings FE için tercih edilen giriş noktası: `services/settingsApi`.
  */
 
 export type {
