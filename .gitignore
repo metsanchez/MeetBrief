@@ -25,3 +25,15 @@ dist-ssr
 
 .superpowers/
 *.wav
+
+# Secrets & local config (never commit real keys)
+.env
+.env.*
+!.env.example
+config.json
+**/config.local.json
+*.pem
+*.key
+
+# Tauri / Rust build artifacts
+src-tauri/target
