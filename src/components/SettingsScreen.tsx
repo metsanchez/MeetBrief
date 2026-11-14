@@ -246,27 +246,41 @@ export function SettingsScreen({ config, onSave }: Props) {
       </div>
 
       <div className="setting-section">
-        <div className="setting-section-title">API Yapılandırması</div>
+        <div className="setting-section-title">AI Sağlayıcı</div>
 
         <div className="setting-group">
-          <label htmlFor="settings-provider">Sağlayıcı</label>
-          <select
-            id="settings-provider"
-            value={draft.providerId ?? "openai"}
-            onChange={(e) => applyProvider(e.target.value)}
-            className="setting-select"
+          <label id="settings-provider-label">Sağlayıcı seçin</label>
+          <div
+            className="provider-grid"
+            role="radiogroup"
+            aria-labelledby="settings-provider-label"
           >
-            {presets.map((p) => (
-              <option key={p.id} value={p.id}>
-                {p.displayName}
-                {!p.featured ? " (legacy)" : ""}
-              </option>
-            ))}
-          </select>
+            {presets.map((p) => {
+              const selected = (draft.providerId ?? "openai") === p.id;
+              return (
+                <button
+                  key={p.id}
+                  type="button"
+                  role="radio"
+                  aria-checked={selected}
+                  className={`provider-card ${selected ? "selected" : ""} ${p.featured ? "" : "legacy"}`}
+                  onClick={() => applyProvider(p.id)}
+                >
+                  <span className="provider-card-name">{p.displayName}</span>
+                  <span className="provider-card-meta">
+                    {p.capabilities.transcription ? "Chat + Transkripsiyon" : "Yalnızca chat"}
+                    {!p.featured ? " · Legacy" : ""}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
           {activePreset?.notes && (
             <p className="setting-hint">{activePreset.notes}</p>
           )}
         </div>
+
+        <div className="setting-section-title setting-subsection">Bağlantı</div>
 
         <div className="setting-group">
           <label htmlFor="settings-api-key">API Key</label>

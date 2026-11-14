@@ -307,14 +307,18 @@ export function ProcessingScreen({
   const stepKeys = Object.keys(state.steps) as Array<keyof typeof state.steps>;
 
   return (
-    <div className="screen processing-screen" role="status" aria-live="polite">
-      <h1>İşleniyor...</h1>
+    <div className="screen processing-screen processing-enter" role="status" aria-live="polite">
+      <h1 className="processing-title">İşleniyor...</h1>
 
       <div className="timeline" aria-label="İşlem adımları">
         {stepKeys.map((step, i) => {
           const status = state.steps[step];
           return (
-            <div key={step} className={`timeline-step step-${status}`}>
+            <div
+              key={step}
+              className={`timeline-step step-${status} step-enter`}
+              style={{ animationDelay: `${i * 80}ms` }}
+            >
               <div className="timeline-marker">
                 <div className="timeline-dot" aria-hidden="true">
                   {renderStepIcon(status)}
