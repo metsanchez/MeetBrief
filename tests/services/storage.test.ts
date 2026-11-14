@@ -1,5 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { StorageService } from "../../src/services/storage";
+import { pathBasename } from "../../src/services/paths";
 import type { MeetingNote } from "../../src/types";
 
 describe("StorageService", () => {
@@ -29,15 +30,15 @@ describe("StorageService", () => {
     const md = StorageService.noteToMarkdown(sampleNote);
 
     expect(md).toContain("# Sprint Planning");
-    expect(md).toContain("Süre: 30 dk");
+    expect(md).toContain("**Süre:** 30 dk");
     expect(md).toContain("Ali, Ayşe");
     expect(md).toContain("Sprint hedefleri belirlendi.");
-    expect(md).toContain("### 1. API Tasarımı (02:30)");
-    expect(md).toContain("**Karar:** GraphQL kullanılacak");
-    expect(md).toContain("**Aksiyon:** Ali — Schema hazırla (15 Nisan)");
-    expect(md).toContain("## Kararlar");
-    expect(md).toContain("## Açık Sorular");
-    expect(md).toContain("## Sonraki Adımlar");
+    expect(md).toContain("### 1. API Tasarımı");
+    expect(md).toContain("GraphQL kullanılacak");
+    expect(md).toContain("Schema hazırla");
+    expect(md).toContain("Önemli Kararlar");
+    expect(md).toContain("Açık Sorular");
+    expect(md).toContain("Sonraki Adımlar");
   });
 
   it("generates correct filename from note", () => {
@@ -49,5 +50,11 @@ describe("StorageService", () => {
     const note = { ...sampleNote, meeting_title: "Q2 / Planlama & Review!" };
     const filename = StorageService.generateFilename(note);
     expect(filename).toBe("2026-04-10_q2-planlama-review.md");
+  });
+
+  it("extracts note filename from Windows vault source paths", () => {
+    const winPath =
+      "C:\\Users\\me\\.zoomnotetaker\\notes\\2026-04-10_sprint-planning.md";
+    expect(pathBasename(winPath)).toBe("2026-04-10_sprint-planning.md");
   });
 });

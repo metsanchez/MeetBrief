@@ -1,6 +1,11 @@
 import { useState, useEffect } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import type { AppConfig, MeetingType, AudioDevice } from "../types";
+import {
+  detectHostPlatform,
+  obsidianConfigCandidates,
+  pathBasename,
+} from "../services/paths";
 
 interface Props {
   config: AppConfig;
@@ -22,22 +27,38 @@ const MEETING_TYPES: { value: MeetingType; label: string }[] = [
 
 async function detectObsidianVaults(): Promise<ObsidianVault[]> {
   try {
-    const { homeDir } = await import("@tauri-apps/api/path");
+    const { homeDir, join, basename } = await import("@tauri-apps/api/path");
     const { readTextFile } = await import("@tauri-apps/plugin-fs");
     const home = await homeDir();
-    const base = home.endsWith("/") ? home : `${home}/`;
-    const configPath = `${base}Library/Application Support/obsidian/obsidian.json`;
-    const raw = await readTextFile(configPath);
-    const data = JSON.parse(raw);
+    const candidates = obsidianConfigCandidates(detectHostPlatform());
 
+    let raw: string | null = null;
+    for (const segments of candidates) {
+      try {
+        const configPath = await join(home, ...segments);
+        raw = await readTextFile(configPath);
+        break;
+      } catch {
+        /* sonraki aday */
+      }
+    }
+    if (raw == null) return [];
+
+    const data = JSON.parse(raw);
     if (!data?.vaults || typeof data.vaults !== "object") return [];
 
-    return Object.values(data.vaults)
-      .filter((v: any) => v?.path)
-      .map((v: any) => ({
-        name: v.path.split("/").pop() || v.path,
-        path: v.path,
-      }));
+    const vaults: ObsidianVault[] = [];
+    for (const v of Object.values(data.vaults) as { path?: string }[]) {
+      if (!v?.path) continue;
+      let name: string;
+      try {
+        name = await basename(v.path);
+      } catch {
+        name = pathBasename(v.path);
+      }
+      vaults.push({ name: name || v.path, path: v.path });
+    }
+    return vaults;
   } catch {
     return [];
   }
@@ -280,7 +301,7 @@ export function SettingsScreen({ config, onSave }: Props) {
             </select>
             <p className="setting-hint">
               {draft.obsidianVaultPath
-                ? `Notlar "${draft.obsidianVaultPath.split("/").pop()}" vault'una otomatik kopyalanacak.`
+                ? `Notlar "${pathBasename(draft.obsidianVaultPath)}" vault'una otomatik kopyalanacak.`
                 : "Bir vault seçerseniz notlar otomatik olarak Obsidian'a kopyalanır."}
             </p>
           </div>
@@ -297,7 +318,7 @@ export function SettingsScreen({ config, onSave }: Props) {
                   obsidianVaultPath: e.target.value || undefined,
                 })
               }
-              placeholder="/Users/.../ObsidianVault"
+              placeholder="…/Documents/ObsidianVault"
             />
             <p className="setting-hint">
               Obsidian kurulu değil veya vault bulunamadı. Manuel yol girebilirsiniz.
