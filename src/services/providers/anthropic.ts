@@ -75,6 +75,33 @@ async function readAnthropicSSEStream(
   let content = "";
   let buffer = "";
 
+  const processLine = (line: string): boolean => {
+    const trimmed = line.trim();
+    if (!trimmed.startsWith("data:")) return false;
+    const data = trimmed.slice(5).trimStart();
+    if (data === "[DONE]") return true;
+
+    try {
+      const event = JSON.parse(data) as {
+        type?: string;
+        delta?: { type?: string; text?: string };
+        content?: AnthropicContentBlock[];
+      };
+
+      if (
+        event.type === "content_block_delta" &&
+        event.delta?.type === "text_delta" &&
+        typeof event.delta.text === "string"
+      ) {
+        content += event.delta.text;
+        onChunk?.(content);
+      }
+    } catch {
+      // skip
+    }
+    return false;
+  };
+
   try {
     while (true) {
       const { done, value } = await reader.read();
@@ -85,28 +112,17 @@ async function readAnthropicSSEStream(
       buffer = lines.pop() ?? "";
 
       for (const line of lines) {
-        const trimmed = line.trim();
-        if (!trimmed.startsWith("data: ")) continue;
-        const data = trimmed.slice(6);
-        if (data === "[DONE]") return content;
+        if (processLine(line)) {
+          return content;
+        }
+      }
+    }
 
-        try {
-          const event = JSON.parse(data) as {
-            type?: string;
-            delta?: { type?: string; text?: string };
-            content?: AnthropicContentBlock[];
-          };
-
-          if (
-            event.type === "content_block_delta" &&
-            event.delta?.type === "text_delta" &&
-            typeof event.delta.text === "string"
-          ) {
-            content += event.delta.text;
-            onChunk?.(content);
-          }
-        } catch {
-          // skip
+    buffer += decoder.decode();
+    if (buffer.trim()) {
+      for (const line of buffer.split("\n")) {
+        if (processLine(line)) {
+          return content;
         }
       }
     }

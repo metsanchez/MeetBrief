@@ -1,4 +1,4 @@
-# ZoomInOut unsigned Win/Mac release (GEL-17)
+# MeetBrief unsigned Win/Mac release (GEL-17)
 # Code signing KAPSAM DIŞI — unsigned artifact kabul.
 name: release
 
@@ -51,7 +51,7 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
           tagName: v__VERSION__
-          releaseName: "ZoomInOut v__VERSION__"
+          releaseName: "MeetBrief v__VERSION__"
           releaseBody: |
             Unsigned Win/Mac build (code signing out of scope).
 

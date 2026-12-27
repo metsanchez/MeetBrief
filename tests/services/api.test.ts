@@ -104,4 +104,66 @@ describe("MLPlatformClient", () => {
     },
     15_000
   );
+
+  it.each([401, 404])("fails fast without retrying on HTTP %i", async (status) => {
+    mockFetch.mockResolvedValueOnce({
+      ok: false,
+      status,
+      text: async () => "client error",
+    });
+
+    await expect(
+      client.chatCompletion("test-chat-model", [{ role: "user", content: "hello" }])
+    ).rejects.toThrow(String(status));
+
+    expect(mockFetch).toHaveBeenCalledTimes(1);
+  });
+
+  it("aborts immediately without retrying when external AbortSignal is aborted", async () => {
+    const controller = new AbortController();
+    controller.abort();
+
+    await expect(
+      client.chatCompletion(
+        "test-chat-model",
+        [{ role: "user", content: "hello" }],
+        undefined,
+        30_000,
+        controller.signal
+      )
+    ).rejects.toMatchObject({ name: "AbortError" });
+
+    expect(mockFetch).not.toHaveBeenCalled();
+  });
+
+  it("parses SSE data lines without space and flushes trailing buffer without newline", async () => {
+    const payload = `data:${JSON.stringify({
+      choices: [{ delta: { content: "ilk " } }],
+    })}\ndata:${JSON.stringify({
+      choices: [{ delta: { content: "son" } }],
+    })}`;
+    mockFetch.mockResolvedValueOnce({
+      ok: true,
+      status: 200,
+      body: {
+        getReader() {
+          let done = false;
+          return {
+            read: async () => {
+              if (done) return { done: true, value: undefined };
+              done = true;
+              return { done: false, value: new TextEncoder().encode(payload) };
+            },
+            releaseLock() {},
+          };
+        },
+      },
+    } as unknown as Response);
+
+    const result = await client.chatCompletion("test-chat-model", [
+      { role: "user", content: "hello" },
+    ]);
+
+    expect(result).toBe("ilk son");
+  });
 });

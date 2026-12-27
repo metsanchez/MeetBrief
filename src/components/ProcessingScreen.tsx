@@ -3,7 +3,14 @@ import { MLPlatformClient } from "../services/api";
 import { TranscriptionService } from "../services/transcription";
 import { NoteGeneratorService } from "../services/noteGenerator";
 import { StorageService } from "../services/storage";
-import type { ProcessingState, AppConfig, MeetingType, MeetingNote } from "../types";
+import { getDirname } from "../utils/path";
+import type {
+  AppConfig,
+  MeetingNote,
+  MeetingType,
+  ProcessingState,
+  RecordingBookmark,
+} from "../types";
 
 function formatStreamPreview(raw: string): string {
   try {
@@ -80,6 +87,7 @@ interface Props {
   meetingTitle: string;
   meetingType: MeetingType;
   config: AppConfig;
+  bookmarks?: RecordingBookmark[];
   preTranscribed?: Map<string, string>;
   onComplete: (notePath: string) => void;
   onError: (error: string) => void;
@@ -92,6 +100,7 @@ export function ProcessingScreen({
   meetingTitle,
   meetingType,
   config,
+  bookmarks,
   preTranscribed,
   onComplete,
   onError,
@@ -110,9 +119,9 @@ export function ProcessingScreen({
   const [streamPreview, setStreamPreview] = useState("");
   const [retrying, setRetrying] = useState(false);
   const [completedPath, setCompletedPath] = useState<string | null>(null);
-  const [cancelled, setCancelled] = useState(false);
   const previewRef = useRef<HTMLDivElement>(null);
   const startedRef = useRef(false);
+  const cancelledRef = useRef(false);
   const transcriptRef = useRef<string | null>(null);
   const noteRef = useRef<MeetingNote | null>(null);
   const abortRef = useRef<AbortController | null>(null);
@@ -122,13 +131,20 @@ export function ProcessingScreen({
   useEffect(() => {
     if (startedRef.current) return;
     startedRef.current = true;
+    cancelledRef.current = false;
     processRecording();
+
+    return () => {
+      cancelledRef.current = true;
+      abortRef.current?.abort();
+    };
   }, []);
 
   async function processRecording(retryFromStep?: string) {
     const controller = new AbortController();
     abortRef.current = controller;
-    const client = MLPlatformClient.fromAppConfig(config);
+    const chatClient = MLPlatformClient.fromAppConfig(config);
+    const txClient = MLPlatformClient.forTranscriptionFromAppConfig(config);
 
     try {
       let transcript = transcriptRef.current;
@@ -142,7 +158,7 @@ export function ProcessingScreen({
         }));
         setProgress(`0/${chunks.length} chunk işleniyor...`);
 
-        const transcriptionService = new TranscriptionService(client);
+        const transcriptionService = new TranscriptionService(txClient);
         const preCount = preTranscribed?.size ?? 0;
         if (preCount > 0) {
           setProgress(`${preCount} chunk zaten hazır, kalanlar işleniyor...`);
@@ -150,8 +166,10 @@ export function ProcessingScreen({
         transcript = await transcriptionService.transcribeChunks(
           chunks,
           (done, total) => setProgress(`${done}/${total} chunk işlendi`),
-          preTranscribed
+          preTranscribed,
+          controller.signal
         );
+        if (cancelledRef.current || controller.signal.aborted) return;
         transcriptRef.current = transcript;
       }
 
@@ -167,20 +185,28 @@ export function ProcessingScreen({
           },
           errorMessage: undefined,
         }));
-        setProgress("Claude notları oluşturuyor...");
+        setProgress("Yapay zekâ notları oluşturuyor...");
         setStreamPreview("");
 
-        const noteService = new NoteGeneratorService(client);
+        const noteService = new NoteGeneratorService(chatClient);
         const note = await noteService.generateNotes(
           transcript,
           meetingType,
           (partial) => {
+            if (cancelledRef.current || controller.signal.aborted) return;
             setStreamPreview(partial);
             if (previewRef.current) {
               previewRef.current.scrollTop = previewRef.current.scrollHeight;
             }
+          },
+          controller.signal,
+          {
+            outputLanguage: config.outputLanguage,
+            customTemplates: config.customTemplates,
+            bookmarks,
           }
         );
+        if (cancelledRef.current || controller.signal.aborted) return;
 
         note.date = new Date().toISOString().slice(0, 10);
         if (meetingTitle) {
@@ -189,6 +215,8 @@ export function ProcessingScreen({
 
         noteRef.current = note;
       }
+
+      if (cancelledRef.current || controller.signal.aborted) return;
 
       setState((s) => ({
         ...s,
@@ -203,7 +231,16 @@ export function ProcessingScreen({
       setProgress("Not kaydediliyor...");
 
       const note = noteRef.current!;
-      const filePath = await StorageService.saveNote(config.notesDir, note, meetingType);
+      const filePath = await StorageService.saveNote(
+        config.notesDir,
+        note,
+        meetingType,
+        undefined,
+        {
+          customTemplates: config.customTemplates,
+          bookmarks,
+        }
+      );
 
       try {
         const { writeTextFile } = await import("@tauri-apps/plugin-fs");
@@ -236,7 +273,7 @@ export function ProcessingScreen({
           if (!deleted) failedFiles.push(chunkPath);
         }
 
-        const dir = chunks[0]?.substring(0, chunks[0].lastIndexOf("/"));
+        const dir = chunks[0] ? getDirname(chunks[0]) : "";
         if (dir) {
           try {
             const dirExists = await exists(dir);
@@ -253,6 +290,8 @@ export function ProcessingScreen({
         console.error("[Cleanup] Ses dosyası temizleme başarısız:", e);
       }
 
+      if (cancelledRef.current || controller.signal.aborted) return;
+
       setState((s) => ({
         ...s,
         steps: { ...s.steps, saving: "completed" },
@@ -261,7 +300,7 @@ export function ProcessingScreen({
 
       onComplete(filePath);
     } catch (error) {
-      if (cancelled || controller.signal.aborted) return;
+      if (cancelledRef.current || controller.signal.aborted) return;
       const errorMsg = error instanceof Error ? error.message : String(error);
       setState((s) => ({
         ...s,
@@ -275,12 +314,13 @@ export function ProcessingScreen({
   }
 
   function handleRetry() {
+    cancelledRef.current = false;
     setRetrying(true);
     processRecording(state.currentStep);
   }
 
   function handleCancelProcessing() {
-    setCancelled(true);
+    cancelledRef.current = true;
     if (abortRef.current) abortRef.current.abort();
     onBack();
   }

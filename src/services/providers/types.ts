@@ -6,10 +6,14 @@ export type ProviderId =
   | "gemini"
   | "openrouter"
   | "azure-openai"
+  | "groq"
+  | "ollama"
+  | "lm-studio"
+  | "local-whisper"
   | "custom-openai"
   | "legacy-openai";
 
-export type AuthStyle = "bearer" | "api-key" | "azure-api-key";
+export type AuthStyle = "bearer" | "api-key" | "azure-api-key" | "none";
 
 export interface ProviderCapabilities {
   chat: boolean;
@@ -50,10 +54,12 @@ export interface ProviderPreset {
   urlMode: "root" | "chat-completions";
   /** Azure OpenAI için zorunlu query param. */
   requiresApiVersion?: boolean;
-  /** UI ipucu — legacy / custom açıklaması. */
+  /** UI ipucu — legacy / custom / local açıklaması. */
   notes?: string;
   /** OSS varsayılan listesinde önde mi (legacy sonda). */
   featured?: boolean;
+  /** Yerel / çevrimdışı çalışan sağlayıcı (API anahtarı gerektirmez). */
+  isLocal?: boolean;
 }
 
 /** Çalışma zamanı / kayıtlı ayar yüzeyi. */

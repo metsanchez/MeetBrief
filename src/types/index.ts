@@ -41,12 +41,56 @@ export interface RecordingState {
   meetingTitle: string;
 }
 
-export type MeetingType = "general" | "standup" | "retrospective" | "one-on-one" | "planning";
+export type BuiltinMeetingType =
+  | "general"
+  | "standup"
+  | "retrospective"
+  | "one-on-one"
+  | "planning";
+
+export type MeetingType = BuiltinMeetingType | (string & {});
+
+export type BookmarkKind =
+  | "highlight"
+  | "decision"
+  | "action"
+  | "question"
+  | "note";
+
+export interface RecordingBookmark {
+  id: string;
+  timestampSeconds: number;
+  formattedTime: string;
+  kind: BookmarkKind;
+  text: string;
+}
+
+export type TranscriptionLanguage = "auto" | "tr" | "en" | "de" | "fr" | "es";
+
+export type OutputLanguage = "tr" | "en" | "auto";
+
+export interface CustomTemplate {
+  id: string;
+  name: string;
+  promptInstructions: string;
+}
+
+export interface DetectedMeeting {
+  app_id: string;
+  app_name: string;
+  badge: string;
+}
+
+export interface AudioLevels {
+  system: number;
+  mic: number;
+  peak: number;
+}
 
 export interface AppConfig {
   apiKey: string;
   apiBaseUrl: string;
-  /** Provider Registry id — örn. openai, anthropic, openrouter, custom-openai */
+  /** Provider Registry id — örn. openai, anthropic, openrouter, ollama, custom-openai */
   providerId?: string;
   /** Yapılandırılabilir chat modeli; boşsa preset defaultModels.chat */
   chatModel?: string;
@@ -54,6 +98,24 @@ export interface AppConfig {
   transcriptionModel?: string;
   /** Azure OpenAI api-version */
   azureApiVersion?: string;
+  /** Transkripsiyon için ayrı sağlayıcı kullan */
+  useSeparateTranscriptionProvider?: boolean;
+  /** Ayrık transkripsiyon sağlayıcı id */
+  transcriptionProviderId?: string;
+  /** Ayrık transkripsiyon API anahtarı */
+  transcriptionApiKey?: string;
+  /** Ayrık transkripsiyon Base URL */
+  transcriptionApiBaseUrl?: string;
+  /** Ayrık transkripsiyon Azure api-version */
+  transcriptionAzureApiVersion?: string;
+  /** Transkripsiyon dili (auto = otomatik algıla) */
+  transcriptionLanguage?: TranscriptionLanguage;
+  /** Üretilen not çıktı dili */
+  outputLanguage?: OutputLanguage;
+  /** Kullanıcının tanımladığı özel toplantı şablonları */
+  customTemplates?: CustomTemplate[];
+  /** Toplantı uygulaması algılandığında bildirim göster */
+  meetingDetectionNotifications?: boolean;
   notesDir: string;
   recordingsDir: string;
   useLoopback: boolean;

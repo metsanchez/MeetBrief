@@ -65,11 +65,21 @@ pub fn find_input_device_by_name(name: &str) -> Option<cpal::Device> {
     None
 }
 
+#[derive(serde::Serialize, Clone)]
+pub struct AudioLevels {
+    pub system: u32,
+    pub mic: u32,
+    pub peak: u32,
+}
+
 pub struct AudioRecorder {
     is_recording: Arc<AtomicBool>,
+    is_paused: Arc<AtomicBool>,
     mic_muted: Arc<AtomicBool>,
     completed_chunks: Arc<Mutex<Vec<String>>>,
-    audio_level: Arc<AtomicU32>,
+    sys_audio_level: Arc<AtomicU32>,
+    mic_audio_level: Arc<AtomicU32>,
+    thread_handle: Mutex<Option<std::thread::JoinHandle<()>>>,
     output_dir: PathBuf,
     chunk_duration_secs: u64,
     use_loopback: bool,
@@ -85,9 +95,12 @@ impl AudioRecorder {
     ) -> Self {
         Self {
             is_recording: Arc::new(AtomicBool::new(false)),
+            is_paused: Arc::new(AtomicBool::new(false)),
             mic_muted: Arc::new(AtomicBool::new(false)),
             completed_chunks: Arc::new(Mutex::new(Vec::new())),
-            audio_level: Arc::new(AtomicU32::new(0)),
+            sys_audio_level: Arc::new(AtomicU32::new(0)),
+            mic_audio_level: Arc::new(AtomicU32::new(0)),
+            thread_handle: Mutex::new(None),
             output_dir,
             chunk_duration_secs,
             use_loopback,
@@ -96,7 +109,32 @@ impl AudioRecorder {
     }
 
     pub fn get_audio_level(&self) -> u32 {
-        self.audio_level.load(Ordering::Relaxed)
+        self.sys_audio_level
+            .load(Ordering::Relaxed)
+            .max(self.mic_audio_level.load(Ordering::Relaxed))
+    }
+
+    pub fn get_audio_levels(&self) -> AudioLevels {
+        let system = self.sys_audio_level.load(Ordering::Relaxed);
+        let mic = self.mic_audio_level.load(Ordering::Relaxed);
+        AudioLevels {
+            system,
+            mic,
+            peak: system.max(mic),
+        }
+    }
+
+    pub fn set_paused(&self, paused: bool) {
+        self.is_paused.store(paused, Ordering::SeqCst);
+        if paused {
+            self.sys_audio_level.store(0, Ordering::Relaxed);
+            self.mic_audio_level.store(0, Ordering::Relaxed);
+        }
+        eprintln!("Recording paused: {}", paused);
+    }
+
+    pub fn is_paused(&self) -> bool {
+        self.is_paused.load(Ordering::SeqCst)
     }
 
     pub fn start(&self) -> Result<(), String> {
@@ -110,35 +148,90 @@ impl AudioRecorder {
         let (setup_tx, setup_rx) = std::sync::mpsc::channel::<Result<(), String>>();
 
         self.is_recording.store(true, Ordering::SeqCst);
+        self.is_paused.store(false, Ordering::SeqCst);
         self.mic_muted.store(false, Ordering::SeqCst);
+        self.sys_audio_level.store(0, Ordering::Relaxed);
+        self.mic_audio_level.store(0, Ordering::Relaxed);
 
         let is_recording = self.is_recording.clone();
+        let is_paused = self.is_paused.clone();
         let mic_muted = self.mic_muted.clone();
         let completed_chunks = self.completed_chunks.clone();
-        let audio_level = self.audio_level.clone();
+        let sys_audio_level = self.sys_audio_level.clone();
+        let mic_audio_level = self.mic_audio_level.clone();
         let output_dir = self.output_dir.clone();
         let chunk_duration = self.chunk_duration_secs;
         let use_loopback = self.use_loopback;
         let input_device_name = self.input_device_name.clone();
 
-        std::thread::spawn(move || {
-            match record_audio(is_recording.clone(), mic_muted, completed_chunks, audio_level, output_dir, chunk_duration, use_loopback, input_device_name, setup_tx) {
+        let handle = std::thread::spawn(move || {
+            match record_audio(
+                is_recording.clone(),
+                is_paused,
+                mic_muted,
+                completed_chunks,
+                sys_audio_level.clone(),
+                mic_audio_level.clone(),
+                output_dir,
+                chunk_duration,
+                use_loopback,
+                input_device_name,
+                setup_tx,
+            ) {
                 Ok(()) => {}
                 Err(e) => {
                     is_recording.store(false, Ordering::SeqCst);
                     eprintln!("Recording error: {}", e);
                 }
             }
+            sys_audio_level.store(0, Ordering::Relaxed);
+            mic_audio_level.store(0, Ordering::Relaxed);
         });
 
-        setup_rx
-            .recv_timeout(std::time::Duration::from_secs(5))
-            .map_err(|_| "Timeout waiting for recording to start".to_string())?
+        {
+            let mut handle_guard = self
+                .thread_handle
+                .lock()
+                .unwrap_or_else(|e| e.into_inner());
+            *handle_guard = Some(handle);
+        }
+
+        match setup_rx.recv_timeout(std::time::Duration::from_secs(5)) {
+            Ok(Ok(())) => Ok(()),
+            Ok(Err(e)) => {
+                self.is_recording.store(false, Ordering::SeqCst);
+                let handle = self
+                    .thread_handle
+                    .lock()
+                    .unwrap_or_else(|e| e.into_inner())
+                    .take();
+                if let Some(h) = handle {
+                    let _ = h.join();
+                }
+                Err(e)
+            }
+            Err(_) => {
+                self.is_recording.store(false, Ordering::SeqCst);
+                Err("Timeout waiting for recording to start".to_string())
+            }
+        }
     }
 
     pub fn stop(&self) -> Result<Vec<PathBuf>, String> {
         self.is_recording.store(false, Ordering::SeqCst);
-        std::thread::sleep(std::time::Duration::from_millis(500));
+        self.is_paused.store(false, Ordering::SeqCst);
+
+        let handle = self
+            .thread_handle
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .take();
+        if let Some(h) = handle {
+            let _ = h.join();
+        }
+
+        self.sys_audio_level.store(0, Ordering::Relaxed);
+        self.mic_audio_level.store(0, Ordering::Relaxed);
 
         let mut chunks: Vec<PathBuf> = std::fs::read_dir(&self.output_dir)
             .map_err(|e| format!("Failed to read output dir: {}", e))?
@@ -157,6 +250,9 @@ impl AudioRecorder {
 
     pub fn set_mic_muted(&self, muted: bool) {
         self.mic_muted.store(muted, Ordering::SeqCst);
+        if muted {
+            self.mic_audio_level.store(0, Ordering::Relaxed);
+        }
         eprintln!("Mic muted: {}", muted);
     }
 
@@ -165,7 +261,10 @@ impl AudioRecorder {
     }
 
     pub fn get_completed_chunks(&self) -> Vec<String> {
-        self.completed_chunks.lock().unwrap().clone()
+        self.completed_chunks
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .clone()
     }
 }
 
@@ -188,21 +287,37 @@ struct DownsampleState {
 
 impl DownsampleState {
     fn new(input_rate: u32, input_channels: u16) -> Self {
+        let safe_rate = input_rate.max(1);
+        let safe_channels = input_channels.max(1);
         Self {
-            ratio: input_rate as f64 / OUTPUT_SAMPLE_RATE as f64,
+            ratio: safe_rate as f64 / OUTPUT_SAMPLE_RATE as f64,
             accumulator: 0.0,
             sum: 0.0,
             count: 0,
-            input_channels,
+            input_channels: safe_channels,
         }
     }
 
     fn process(&mut self, data: &[f32]) -> Vec<f32> {
-        let ch = self.input_channels as usize;
-        let mut output = Vec::with_capacity(data.len() / ch / self.ratio as usize + 1);
+        let ch = (self.input_channels as usize).max(1);
+        let frame_count = data.len() / ch;
+        let est_out = ((frame_count as f64) / self.ratio.max(0.01)).ceil() as usize + 1;
+        let mut output = Vec::with_capacity(est_out);
+
+        if self.ratio <= 1.0 {
+            for frame in data.chunks(ch) {
+                let mono: f32 = frame.iter().sum::<f32>() / frame.len() as f32;
+                self.accumulator += 1.0;
+                while self.accumulator >= self.ratio {
+                    output.push(mono);
+                    self.accumulator -= self.ratio;
+                }
+            }
+            return output;
+        }
 
         for frame in data.chunks(ch) {
-            let mono: f32 = frame.iter().sum::<f32>() / ch as f32;
+            let mono: f32 = frame.iter().sum::<f32>() / frame.len() as f32;
 
             self.sum += mono as f64;
             self.count += 1;
@@ -227,6 +342,7 @@ fn build_recording_stream(
     prefix: &str,
     chunk_duration_secs: u64,
     is_recording: Arc<AtomicBool>,
+    is_paused: Arc<AtomicBool>,
     mute_flag: Option<Arc<AtomicBool>>,
     completed_chunks: Arc<Mutex<Vec<String>>>,
     audio_level: Arc<AtomicU32>,
@@ -265,6 +381,7 @@ fn build_recording_stream(
 
     let writer_clone = writer.clone();
     let is_recording_clone = is_recording.clone();
+    let is_paused_clone = is_paused.clone();
     let output_dir_clone = output_dir.clone();
     let prefix_owned = prefix.to_string();
 
@@ -276,8 +393,14 @@ fn build_recording_stream(
                     return;
                 }
 
+                if is_paused_clone.load(Ordering::SeqCst) {
+                    audio_level.store(0, Ordering::Relaxed);
+                    return;
+                }
+
                 if let Some(ref mf) = mute_flag {
                     if mf.load(Ordering::SeqCst) {
+                        audio_level.store(0, Ordering::Relaxed);
                         return;
                     }
                 }
@@ -289,11 +412,14 @@ fn build_recording_stream(
                     audio_level.store(level, Ordering::Relaxed);
                 }
 
-                let mono_16k = downsampler.lock().unwrap().process(data);
+                let mono_16k = downsampler
+                    .lock()
+                    .unwrap_or_else(|e| e.into_inner())
+                    .process(data);
 
-                let mut guard = writer_clone.lock().unwrap();
-                let mut sc = sample_count.lock().unwrap();
-                let mut ci = chunk_index.lock().unwrap();
+                let mut guard = writer_clone.lock().unwrap_or_else(|e| e.into_inner());
+                let mut sc = sample_count.lock().unwrap_or_else(|e| e.into_inner());
+                let mut ci = chunk_index.lock().unwrap_or_else(|e| e.into_inner());
 
                 if let Some(ref mut w) = *guard {
                     for &sample in &mono_16k {
@@ -310,9 +436,10 @@ fn build_recording_stream(
                         if let Some(old_writer) = guard.take() {
                             let _ = old_writer.finalize();
                         }
-                        if let Ok(mut cc) = completed_chunks.lock() {
-                            cc.push(finished_path.to_string_lossy().to_string());
-                        }
+                        completed_chunks
+                            .lock()
+                            .unwrap_or_else(|e| e.into_inner())
+                            .push(finished_path.to_string_lossy().to_string());
                         *ci += 1;
                         *sc = 0;
                         if let Ok(new_writer) =
@@ -333,9 +460,11 @@ fn build_recording_stream(
 
 fn record_audio(
     is_recording: Arc<AtomicBool>,
+    is_paused: Arc<AtomicBool>,
     mic_muted: Arc<AtomicBool>,
     completed_chunks: Arc<Mutex<Vec<String>>>,
-    audio_level: Arc<AtomicU32>,
+    sys_audio_level: Arc<AtomicU32>,
+    mic_audio_level: Arc<AtomicU32>,
     output_dir: PathBuf,
     chunk_duration_secs: u64,
     use_loopback: bool,
@@ -370,7 +499,7 @@ fn record_audio(
         eprintln!("Loopback device: {:?}", lb_name);
 
         let lb_stream = build_recording_stream(
-            &loopback_device, &output_dir, "sys", chunk_duration_secs, is_recording.clone(), None, completed_chunks.clone(), audio_level.clone()
+            &loopback_device, &output_dir, "sys", chunk_duration_secs, is_recording.clone(), is_paused.clone(), None, completed_chunks.clone(), sys_audio_level.clone()
         ).map_err(|e| send_err(&setup_tx, format!("Loopback setup failed: {}", e)))?;
 
         active_streams.push(lb_stream);
@@ -382,7 +511,7 @@ fn record_audio(
         eprintln!("Microphone device: {:?}", mic_name);
 
         let mic_stream = build_recording_stream(
-            &mic_device, &output_dir, "mic", chunk_duration_secs, is_recording.clone(), Some(mic_muted), completed_chunks.clone(), audio_level.clone()
+            &mic_device, &output_dir, "mic", chunk_duration_secs, is_recording.clone(), is_paused.clone(), Some(mic_muted), completed_chunks.clone(), mic_audio_level.clone()
         ).map_err(|e| send_err(&setup_tx, format!("Mic setup failed: {}", e)))?;
 
         active_streams.push(mic_stream);
@@ -396,7 +525,7 @@ fn record_audio(
         eprintln!("Microphone device: {:?}", mic_name);
 
         let mic_stream = build_recording_stream(
-            &mic_device, &output_dir, "chunk", chunk_duration_secs, is_recording.clone(), Some(mic_muted), completed_chunks.clone(), audio_level.clone()
+            &mic_device, &output_dir, "chunk", chunk_duration_secs, is_recording.clone(), is_paused.clone(), Some(mic_muted), completed_chunks.clone(), mic_audio_level.clone()
         ).map_err(|e| send_err(&setup_tx, format!("Mic setup failed: {}", e)))?;
 
         active_streams.push(mic_stream);
@@ -418,7 +547,7 @@ fn record_audio(
     for active in active_streams {
         let ActiveStream { stream, writer } = active;
         drop(stream);
-        let mut guard = writer.lock().unwrap();
+        let mut guard = writer.lock().unwrap_or_else(|e| e.into_inner());
         if let Some(final_writer) = guard.take() {
             let _ = final_writer.finalize();
         }

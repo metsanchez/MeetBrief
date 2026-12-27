@@ -1,5 +1,25 @@
 import { MLPlatformClient, type ChatMessage } from "./api";
-import type { MeetingNote, MeetingType } from "../types";
+import type {
+  CustomTemplate,
+  MeetingNote,
+  MeetingType,
+  OutputLanguage,
+  RecordingBookmark,
+} from "../types";
+
+export interface GenerateNotesOptions {
+  outputLanguage?: OutputLanguage;
+  customTemplates?: CustomTemplate[];
+  bookmarks?: RecordingBookmark[];
+}
+
+const BOOKMARK_KIND_LABELS: Record<string, string> = {
+  highlight: "Önemli An",
+  decision: "Karar",
+  action: "Aksiyon",
+  question: "Soru",
+  note: "Not",
+};
 
 const BASE_PROMPT = `Sen bir toplantı notu asistanısın. Sana verilen toplantı transkriptini analiz edip yapılandırılmış notlar üreteceksin.
 
@@ -79,23 +99,55 @@ export class NoteGeneratorService {
   async generateNotes(
     transcript: string,
     meetingType: MeetingType = "general",
-    onStream?: (partialContent: string) => void
+    onStream?: (partialContent: string) => void,
+    signal?: AbortSignal,
+    options?: GenerateNotesOptions
   ): Promise<MeetingNote> {
-    const systemPrompt = BASE_PROMPT + (TEMPLATE_ADDITIONS[meetingType] ?? "");
+    const builtinAddition = TEMPLATE_ADDITIONS[meetingType as keyof typeof TEMPLATE_ADDITIONS] ?? "";
+    const customTemplate = options?.customTemplates?.find((t) => t.id === meetingType);
+    const customAddition = customTemplate
+      ? `\n\nEk kurallar (${customTemplate.name}):\n${customTemplate.promptInstructions}`
+      : "";
+
+    let languageRule = "";
+    if (options?.outputLanguage === "en") {
+      languageRule = "\n\nDil kuralı: Çıktıdaki tüm alanları (başlık, özet, konular, kararlar, aksiyon maddeleri, sorular, sonraki adımlar) profesyonel İngilizce yaz.";
+    } else if (options?.outputLanguage === "auto") {
+      languageRule = "\n\nDil kuralı: Çıktıdaki tüm alanları transkriptin baskın dilinde yaz.";
+    }
+
+    const systemPrompt = BASE_PROMPT + builtinAddition + customAddition + languageRule;
+
+    let userContent = `Aşağıdaki toplantı transkriptini analiz et ve yapılandırılmış notlar üret:\n\n${transcript}`;
+    if (options?.bookmarks && options.bookmarks.length > 0) {
+      const bmLines = options.bookmarks.map(
+        (b) =>
+          `- [${b.formattedTime}] (${BOOKMARK_KIND_LABELS[b.kind] ?? "Not"}): ${b.text || "Önemli an olarak işaretlendi"}`
+      );
+      userContent += `\n\n[Kullanıcı Yer İmleri ve Canlı Notlar]\nKullanıcı toplantı sırasında şu anları özel olarak işaretledi. Bu noktaları özet, kararlar ve aksiyon maddelerinde mutlaka dikkate al:\n${bmLines.join("\n")}`;
+    }
 
     const messages: ChatMessage[] = [
       { role: "system", content: systemPrompt },
       {
         role: "user",
-        content: `Aşağıdaki toplantı transkriptini analiz et ve yapılandırılmış notlar üret:\n\n${transcript}`,
+        content: userContent,
       },
     ];
 
-    const response = await this.client.chatCompletion(
-      this.client.defaultChatModel,
-      messages,
-      onStream
-    );
+    const response = signal
+      ? await this.client.chatCompletion(
+          this.client.defaultChatModel,
+          messages,
+          onStream,
+          undefined,
+          signal
+        )
+      : await this.client.chatCompletion(
+          this.client.defaultChatModel,
+          messages,
+          onStream
+        );
 
     return this.parseResponse(response);
   }
@@ -116,7 +168,7 @@ export class NoteGeneratorService {
         console.error("[NoteGen] First 500 chars:", response.substring(0, 500));
         console.error("[NoteGen] Last 500 chars:", response.substring(response.length - 500));
         throw new Error(
-          `Claude'dan geçerli JSON alınamadı (${response.length} karakter). Yanıt sonu: ...${response.substring(response.length - 200)}`
+          `Modelden geçerli JSON alınamadı (${response.length} karakter). Yanıt sonu: ...${response.substring(response.length - 200)}`
         );
       }
     }

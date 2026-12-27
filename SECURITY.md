@@ -23,9 +23,9 @@ Bildirimde mümkünse şunları ekleyin:
 
 ## Uygulama modeli (özet)
 
-ZoomInOut masaüstü bir istemcidir:
+MeetBrief masaüstü bir istemcidir:
 
-- API anahtarları **kullanıcının kendi BYOK** anahtarlarıdır; uygulama bunları yerel `~/.zoomnotetaker/config.json` içinde saklar.
+- API anahtarları **kullanıcının kendi BYOK** anahtarlarıdır; uygulama bunları yerel `~/.meetbrief/config.json` içinde saklar.
 - Ses kayıtları ve notlar varsayılan olarak **yerel diskte** tutulur.
 - Transkripsiyon ve not üretimi, kullanıcının yapılandırdığı OpenAI-uyumlu uç noktaya gider.
 

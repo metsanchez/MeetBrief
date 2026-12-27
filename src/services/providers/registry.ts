@@ -71,6 +71,8 @@ function buildAuthHeaders(
       const header = preset.auth.headerName ?? "api-key";
       return { [header]: key };
     }
+    case "none":
+      return key ? { Authorization: `Bearer ${key}` } : {};
     default:
       return { Authorization: `Bearer ${key}` };
   }
@@ -199,7 +201,11 @@ export async function testProviderConnection(
   config: ProviderRuntimeConfig,
   fetchImpl: typeof fetch = fetch
 ): Promise<ConnectionTestResult> {
-  if (!config.apiKey?.trim()) {
+  const preset =
+    getProviderPreset(config.providerId) ??
+    getProviderPreset(DEFAULT_PROVIDER_ID)!;
+
+  if (preset.auth.style !== "none" && !config.apiKey?.trim()) {
     return { ok: false, message: "API anahtarı boş." };
   }
 
@@ -249,7 +255,19 @@ export async function testProviderConnection(
       };
     }
 
-    // 404 on /models but auth headers accepted → soft success for custom gateways
+    // 404/405 on /models for local servers or custom gateways → soft success
+    if (
+      (response.status === 404 || response.status === 405) &&
+      resolved.preset.isLocal
+    ) {
+      return {
+        ok: true,
+        message:
+          "Yerel sunucuya erişildi (/models uç noktası yok); kayıt ile doğrulayın.",
+        statusCode: response.status,
+      };
+    }
+
     if (
       (response.status === 404 || response.status === 405) &&
       resolved.preset.id === "custom-openai"

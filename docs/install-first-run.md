@@ -1,10 +1,10 @@
-# ZoomInOut — Kurulum ve İlk Çalıştırma
+# MeetBrief — Kurulum ve İlk Çalıştırma
 
 Bu checklist, **v0.1.0** unsigned GitHub Release paketleri içindir (Windows + macOS). Code signing bu sürümde kapsam dışıdır.
 
 ## 1. İndirme
 
-1. [Releases](https://github.com/metsanchez/zoominout/releases) sayfasından **v0.1.0** (veya ilgili `v*`) sürümünü açın.
+1. [Releases](https://github.com/metsanchez/meetbrief/releases) sayfasından **v0.1.0** (veya ilgili `v*`) sürümünü açın.
 2. Platformunuza uygun artifact’ı indirin:
    - **Windows:** `.msi` ve/veya `.exe` (NSIS) paketleri
    - **macOS:** `.dmg` ve/veya `.app` (`.tar.gz` bundle)
@@ -19,7 +19,7 @@ Paketler **imzasızdır**. İşletim sistemi engelleme gösterebilir; bu beklene
 
 - SmartScreen / “Windows korumalı bilgisayarınızı korudu” uyarısı çıkabilir.
 - **Ek bilgi** → **Yine de çalıştır** (veya benzeri) ile devam edin.
-- Kurulumdan sonra Start menüsünden **ZoomInOut** açın.
+- Kurulumdan sonra Start menüsünden **MeetBrief** açın.
 
 ### macOS
 

@@ -1,6 +1,6 @@
-# ZoomInOut
+# MeetBrief
 
-Zoom toplantıları sırasında sistem sesini (ve isteğe bağlı mikrofonu) yakalayıp, toplantı sonrası yapılandırılmış Markdown notlar üreten açık kaynak bir masaüstü uygulaması.
+Zoom ve diğer çevrimiçi toplantılar sırasında sistem sesini (ve isteğe bağlı mikrofonu) yakalayıp, toplantı sonrası yapılandırılmış Markdown notlar üreten açık kaynak bir masaüstü uygulaması.
 
 **Lisans:** MIT · **Sürüm:** 0.1.0 (unsigned public beta) · **Stack:** Tauri 2 + React + TypeScript + Rust
 
@@ -15,11 +15,11 @@ Zoom toplantıları sırasında sistem sesini (ve isteğe bağlı mikrofonu) yak
 
 ## Gizlilik ve BYOK
 
-ZoomInOut **kendi API anahtarınızı (Bring Your Own Key)** kullanır.
+MeetBrief **kendi API anahtarınızı (Bring Your Own Key)** kullanır.
 
-- Anahtar ve uç nokta yalnızca yerel `~/.zoomnotetaker/config.json` dosyasında tutulur.
+- Anahtar ve uç nokta yalnızca yerel `~/.meetbrief/config.json` dosyasında tutulur.
 - Ses chunk’ları ve notlar varsayılan olarak cihazınızda kalır.
-- Transkripsiyon / not üretimi için seçtiğiniz sağlayıcıya ses veya metin gönderilir; üçüncü taraf bir ZoomInOut bulutuna veri gitmez.
+- Transkripsiyon / not üretimi için seçtiğiniz sağlayıcıya ses veya metin gönderilir; üçüncü taraf bir MeetBrief bulutuna veri gitmez.
 - Örnek şablon: [`config.example.json`](./config.example.json). Gerçek anahtarları asla commit etmeyin.
 
 Uygulama OpenAI-uyumlu `chat/completions` ve türetilmiş `audio/transcriptions` uç noktalarıyla çalışacak şekilde tasarlanmıştır. Ayarlar ekranından kendi `apiBaseUrl` ve `apiKey` değerlerinizi girin.
@@ -36,14 +36,14 @@ Tauri 2 ayrıntıları: [Prerequisites](https://v2.tauri.app/start/prerequisites
 ## Kurulum (geliştirme)
 
 ```bash
-git clone https://github.com/metsanchez/zoominout.git
-cd zoominout
+git clone https://github.com/metsanchez/meetbrief.git
+cd meetbrief
 npm install
 ```
 
 Yapılandırma:
 
-1. `config.example.json` içeriğini `~/.zoomnotetaker/config.json` olarak kopyalayın (Windows: `%USERPROFILE%\.zoomnotetaker\config.json`).
+1. `config.example.json` içeriğini `~/.meetbrief/config.json` olarak kopyalayın (Windows: `%USERPROFILE%\.meetbrief\config.json`).
 2. `apiKey` ve `apiBaseUrl` alanlarını kendi sağlayıcınıza göre doldurun.
 3. `notesDir` / `recordingsDir` yollarını mutlak yollarla ayarlayın (veya ilk açılışta Ayarlar’dan kaydedin).
 
@@ -80,10 +80,10 @@ Katkı süreci: [`CONTRIBUTING.md`](./CONTRIBUTING.md) · Güvenlik: [`SECURITY.
 
 | Alan | Değer |
 | ---- | ----- |
-| npm package | `zoominout` (`private: true`) |
-| Tauri product | `ZoomInOut` |
-| Bundle ID | `com.metehanyanik.zoominout` |
-| Cargo package | `zoominout` |
+| npm package | `meetbrief` (`private: true`) |
+| Tauri product | `MeetBrief` |
+| Bundle ID | `com.metehanyanik.meetbrief` |
+| Cargo package | `meetbrief` |
 
 ## Yol haritası (özet)
 

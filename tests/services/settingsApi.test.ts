@@ -1,12 +1,18 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import {
   applyProviderSelection,
+  applyTranscriptionProviderSelection,
   createClientFromSettings,
   getSuggestedModels,
+  isChatProviderReady,
+  isTranscriptionProviderReady,
+  listChatProviders,
   listProvidersForSettings,
+  listTranscriptionProviders,
   previewResolvedSettings,
   testSettingsConnection,
   validateProviderSettings,
+  validateTranscriptionSettings,
 } from "../../src/services/settingsApi";
 
 const mockFetch = vi.fn();
@@ -124,5 +130,38 @@ describe("Settings API yüzeyi", () => {
       "https://api.openai.com/v1/chat/completions"
     );
     expect(resolved.chatModel).toBe("gpt-4o");
+  });
+
+  it("local Ollama ve Local Whisper API anahtarı olmadan geçerli ve hazır sayılır", () => {
+    expect(
+      validateProviderSettings({
+        apiKey: "",
+        apiBaseUrl: "http://localhost:11434/v1",
+        providerId: "ollama",
+      }).ok
+    ).toBe(true);
+
+    const cfg = applyTranscriptionProviderSelection(
+      {
+        apiKey: "",
+        apiBaseUrl: "http://localhost:11434/v1",
+        providerId: "ollama",
+        notesDir: "",
+        recordingsDir: "",
+        useLoopback: true,
+        liveTranscription: false,
+        useSeparateTranscriptionProvider: true,
+      },
+      "local-whisper"
+    );
+
+    expect(cfg.transcriptionProviderId).toBe("local-whisper");
+    expect(cfg.transcriptionApiBaseUrl).toBe("http://localhost:8000/v1");
+    expect(validateTranscriptionSettings(cfg).ok).toBe(true);
+    expect(isChatProviderReady(cfg)).toBe(true);
+    expect(isTranscriptionProviderReady(cfg)).toBe(true);
+
+    expect(listChatProviders().some((p) => p.id === "local-whisper")).toBe(false);
+    expect(listTranscriptionProviders().some((p) => p.id === "anthropic")).toBe(false);
   });
 });

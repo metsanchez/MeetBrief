@@ -29,7 +29,23 @@ export interface MLPlatformClientOptions {
   chatModel?: string;
   transcriptionModel?: string;
   azureApiVersion?: string;
+  transcriptionLanguage?: string;
   fetchImpl?: typeof fetch;
+}
+
+export interface AppClientConfig {
+  apiKey: string;
+  apiBaseUrl: string;
+  providerId?: string;
+  chatModel?: string;
+  transcriptionModel?: string;
+  azureApiVersion?: string;
+  useSeparateTranscriptionProvider?: boolean;
+  transcriptionProviderId?: string;
+  transcriptionApiKey?: string;
+  transcriptionApiBaseUrl?: string;
+  transcriptionAzureApiVersion?: string;
+  transcriptionLanguage?: string;
 }
 
 /**
@@ -38,6 +54,7 @@ export interface MLPlatformClientOptions {
  */
 export class MLPlatformClient {
   private runtime: ProviderRuntimeConfig;
+  private transcriptionLanguage?: string;
   private fetchImpl: typeof fetch;
   private maxRetries = 3;
 
@@ -62,19 +79,13 @@ export class MLPlatformClient {
         transcriptionModel: opts.transcriptionModel,
         azureApiVersion: opts.azureApiVersion,
       };
+      this.transcriptionLanguage = opts.transcriptionLanguage;
       this.fetchImpl = opts.fetchImpl ?? fetch;
     }
   }
 
   /** Client yeniden kurulum karşılaştırması için. */
-  matchesAppConfig(config: {
-    apiKey: string;
-    apiBaseUrl: string;
-    providerId?: string;
-    chatModel?: string;
-    transcriptionModel?: string;
-    azureApiVersion?: string;
-  }): boolean {
+  matchesAppConfig(config: AppClientConfig): boolean {
     return (
       this.runtime.apiKey === config.apiKey &&
       (this.runtime.apiBaseUrl ?? "") === (config.apiBaseUrl ?? "") &&
@@ -83,18 +94,30 @@ export class MLPlatformClient {
       (this.runtime.chatModel ?? "") === (config.chatModel ?? "") &&
       (this.runtime.transcriptionModel ?? "") ===
         (config.transcriptionModel ?? "") &&
-      (this.runtime.azureApiVersion ?? "") === (config.azureApiVersion ?? "")
+      (this.runtime.azureApiVersion ?? "") === (config.azureApiVersion ?? "") &&
+      (this.transcriptionLanguage ?? "") === (config.transcriptionLanguage ?? "")
     );
   }
 
-  static fromAppConfig(config: {
-    apiKey: string;
-    apiBaseUrl: string;
-    providerId?: string;
-    chatModel?: string;
-    transcriptionModel?: string;
-    azureApiVersion?: string;
-  }): MLPlatformClient {
+  /** Transkripsiyon client yeniden kurulum karşılaştırması (ayrık sağlayıcı destekli). */
+  matchesTranscriptionConfig(config: AppClientConfig): boolean {
+    if (!config.useSeparateTranscriptionProvider) {
+      return this.matchesAppConfig(config);
+    }
+    return (
+      this.runtime.apiKey === (config.transcriptionApiKey ?? "") &&
+      (this.runtime.apiBaseUrl ?? "") === (config.transcriptionApiBaseUrl ?? "") &&
+      normalizeProviderId(this.runtime.providerId) ===
+        normalizeProviderId(config.transcriptionProviderId) &&
+      (this.runtime.transcriptionModel ?? "") ===
+        (config.transcriptionModel ?? "") &&
+      (this.runtime.azureApiVersion ?? "") ===
+        (config.transcriptionAzureApiVersion ?? "") &&
+      (this.transcriptionLanguage ?? "") === (config.transcriptionLanguage ?? "")
+    );
+  }
+
+  static fromAppConfig(config: AppClientConfig): MLPlatformClient {
     const runtime = runtimeConfigFromApp(config);
     return new MLPlatformClient({
       providerId: runtime.providerId,
@@ -103,6 +126,28 @@ export class MLPlatformClient {
       chatModel: runtime.chatModel,
       transcriptionModel: runtime.transcriptionModel,
       azureApiVersion: runtime.azureApiVersion,
+      transcriptionLanguage: config.transcriptionLanguage,
+    });
+  }
+
+  static forTranscriptionFromAppConfig(config: AppClientConfig): MLPlatformClient {
+    if (!config.useSeparateTranscriptionProvider) {
+      return MLPlatformClient.fromAppConfig(config);
+    }
+    const runtime = runtimeConfigFromApp({
+      providerId: config.transcriptionProviderId,
+      apiKey: config.transcriptionApiKey ?? "",
+      apiBaseUrl: config.transcriptionApiBaseUrl ?? "",
+      transcriptionModel: config.transcriptionModel,
+      azureApiVersion: config.transcriptionAzureApiVersion,
+    });
+    return new MLPlatformClient({
+      providerId: runtime.providerId,
+      baseUrl: runtime.apiBaseUrl ?? config.transcriptionApiBaseUrl ?? "",
+      apiKey: runtime.apiKey,
+      transcriptionModel: runtime.transcriptionModel,
+      azureApiVersion: runtime.azureApiVersion,
+      transcriptionLanguage: config.transcriptionLanguage,
     });
   }
 
@@ -126,14 +171,25 @@ export class MLPlatformClient {
     model: string | undefined,
     messages: ChatMessage[],
     onChunk?: (partialContent: string) => void,
-    timeoutMs = 300_000
+    timeoutMs = 300_000,
+    signal?: AbortSignal
   ): Promise<string> {
+    if (signal?.aborted) {
+      throw this.createCancelledError();
+    }
+
     let lastError: Error | null = null;
     const endpoints = this.resolved;
     const resolvedModel = model?.trim() || endpoints.chatModel;
 
     for (let attempt = 0; attempt < this.maxRetries; attempt++) {
+      if (signal?.aborted) {
+        throw this.createCancelledError();
+      }
+
       const controller = new AbortController();
+      const onExternalAbort = () => controller.abort();
+      signal?.addEventListener("abort", onExternalAbort, { once: true });
       const timer = setTimeout(() => controller.abort(), timeoutMs);
 
       try {
@@ -154,8 +210,6 @@ export class MLPlatformClient {
                 fetchImpl: this.fetchImpl,
               });
 
-        clearTimeout(timer);
-
         if (!content) {
           throw new Error(
             "API beklenmeyen yanıt: streaming yanıtında içerik bulunamadı"
@@ -163,13 +217,18 @@ export class MLPlatformClient {
         }
         return content;
       } catch (error) {
-        clearTimeout(timer);
-        lastError = this.mapRetryError(error, "Chat", timeoutMs);
+        lastError = this.mapRetryError(error, "Chat", timeoutMs, signal);
+        if (this.isNonRetryableError(lastError, signal)) {
+          throw lastError;
+        }
         if (attempt < this.maxRetries - 1) {
           const wait = Math.pow(2, attempt) * 2000;
           console.log(`[Chat] Retrying in ${wait}ms...`);
-          await this.delay(wait);
+          await this.delay(wait, signal);
         }
+      } finally {
+        clearTimeout(timer);
+        signal?.removeEventListener("abort", onExternalAbort);
       }
     }
 
@@ -179,8 +238,13 @@ export class MLPlatformClient {
   async transcribeAudio(
     audioBytes: Uint8Array,
     timeoutMs = 180_000,
-    model?: string
+    model?: string,
+    signal?: AbortSignal
   ): Promise<string> {
+    if (signal?.aborted) {
+      throw this.createCancelledError();
+    }
+
     let lastError: Error | null = null;
     const endpoints = this.resolved;
     const resolvedModel =
@@ -193,7 +257,13 @@ export class MLPlatformClient {
     }
 
     for (let attempt = 0; attempt < this.maxRetries; attempt++) {
+      if (signal?.aborted) {
+        throw this.createCancelledError();
+      }
+
       const controller = new AbortController();
+      const onExternalAbort = () => controller.abort();
+      signal?.addEventListener("abort", onExternalAbort, { once: true });
       const timer = setTimeout(() => controller.abort(), timeoutMs);
 
       try {
@@ -205,30 +275,58 @@ export class MLPlatformClient {
         const text = await openaiCompatibleTranscribe(endpoints, audioBytes, {
           signal: controller.signal,
           model: resolvedModel,
+          language: this.transcriptionLanguage,
           fetchImpl: this.fetchImpl,
         });
 
-        clearTimeout(timer);
         return text;
       } catch (error) {
-        clearTimeout(timer);
-        lastError = this.mapRetryError(error, "Transkripsiyon", timeoutMs);
+        lastError = this.mapRetryError(error, "Transkripsiyon", timeoutMs, signal);
+        if (this.isNonRetryableError(lastError, signal)) {
+          throw lastError;
+        }
         if (attempt < this.maxRetries - 1) {
           const wait = Math.pow(2, attempt) * 2000;
           console.log(`[Transcribe] Retrying in ${wait}ms...`);
-          await this.delay(wait);
+          await this.delay(wait, signal);
         }
+      } finally {
+        clearTimeout(timer);
+        signal?.removeEventListener("abort", onExternalAbort);
       }
     }
 
     throw lastError;
   }
 
+  private createCancelledError(): Error {
+    const err = new Error("İşlem iptal edildi");
+    err.name = "AbortError";
+    return err;
+  }
+
+  private isNonRetryableError(error: unknown, signal?: AbortSignal): boolean {
+    if (signal?.aborted) return true;
+    const msg = error instanceof Error ? error.message : String(error);
+    if (error instanceof Error && error.name === "AbortError" && msg === "İşlem iptal edildi") {
+      return true;
+    }
+    return (
+      /Kimlik doğrulama başarısız \((401|403)\)/.test(msg) ||
+      /Endpoint bulunamadı \(404\)/.test(msg) ||
+      /API hatası (400|401|403|404|422)\b/.test(msg)
+    );
+  }
+
   private mapRetryError(
     error: unknown,
     context: string,
-    timeoutMs: number
+    timeoutMs: number,
+    externalSignal?: AbortSignal
   ): Error {
+    if (externalSignal?.aborted) {
+      return this.createCancelledError();
+    }
     const err = error as Error;
     if (err.name === "AbortError") {
       return new Error(
@@ -241,8 +339,21 @@ export class MLPlatformClient {
     return err;
   }
 
-  private delay(ms: number): Promise<void> {
-    return new Promise((resolve) => setTimeout(resolve, ms));
+  private delay(ms: number, signal?: AbortSignal): Promise<void> {
+    if (signal?.aborted) {
+      return Promise.reject(this.createCancelledError());
+    }
+    return new Promise((resolve, reject) => {
+      const onAbort = () => {
+        clearTimeout(timer);
+        reject(this.createCancelledError());
+      };
+      const timer = setTimeout(() => {
+        signal?.removeEventListener("abort", onAbort);
+        resolve();
+      }, ms);
+      signal?.addEventListener("abort", onAbort, { once: true });
+    });
   }
 }
 

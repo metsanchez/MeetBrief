@@ -503,3 +503,90 @@ describe("GEL-16 — provider/client suite", () => {
     expect(mockFetch.mock.calls[0][1].headers["api-key"]).toBe("az-key");
   });
 });
+
+describe("Local/offline presets, Groq & split transcription client", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it("includes groq, ollama, lm-studio and local-whisper featured presets", () => {
+    for (const id of ["groq", "ollama", "lm-studio", "local-whisper"]) {
+      const preset = getProviderPreset(id);
+      expect(preset).toBeDefined();
+      expect(preset!.featured).toBe(true);
+    }
+    expect(getProviderPreset("ollama")!.auth.style).toBe("none");
+    expect(getProviderPreset("local-whisper")!.auth.style).toBe("none");
+    expect(getProviderPreset("local-whisper")!.capabilities.transcription).toBe(true);
+  });
+
+  it("omits Authorization header for auth:none local providers and passes connection test", async () => {
+    mockFetch.mockResolvedValueOnce({
+      ok: false,
+      status: 404,
+      text: async () => "not found",
+    });
+
+    const resolved = resolveProviderEndpoints({
+      providerId: "local-whisper",
+      apiKey: "",
+    });
+    expect(resolved.headers.Authorization).toBeUndefined();
+    expect(resolved.transcriptionUrl).toBe(
+      "http://localhost:8000/v1/audio/transcriptions"
+    );
+
+    const probe = await testProviderConnection(
+      { providerId: "local-whisper", apiKey: "" },
+      mockFetch as unknown as typeof fetch
+    );
+    expect(probe.ok).toBe(true);
+    expect(probe.message).toMatch(/Yerel sunucuya erişildi/i);
+  });
+
+  it("creates split transcription client via forTranscriptionFromAppConfig and honors auto language", async () => {
+    mockFetch.mockResolvedValueOnce({
+      ok: true,
+      status: 200,
+      text: async () => "auto transcript",
+    });
+
+    const txClient = MLPlatformClient.forTranscriptionFromAppConfig({
+      providerId: "anthropic",
+      apiKey: "ant-key",
+      apiBaseUrl: "https://api.anthropic.com",
+      useSeparateTranscriptionProvider: true,
+      transcriptionProviderId: "groq",
+      transcriptionApiKey: "gsk-test",
+      transcriptionApiBaseUrl: "https://api.groq.com/openai/v1",
+      transcriptionModel: "whisper-large-v3-turbo",
+      transcriptionLanguage: "auto",
+    });
+
+    expect(txClient.resolved.preset.id).toBe("groq");
+    expect(txClient.matchesTranscriptionConfig({
+      providerId: "anthropic",
+      apiKey: "ant-key",
+      apiBaseUrl: "https://api.anthropic.com",
+      useSeparateTranscriptionProvider: true,
+      transcriptionProviderId: "groq",
+      transcriptionApiKey: "gsk-test",
+      transcriptionApiBaseUrl: "https://api.groq.com/openai/v1",
+      transcriptionModel: "whisper-large-v3-turbo",
+      transcriptionLanguage: "auto",
+    })).toBe(true);
+
+    const clientWithMock = new MLPlatformClient({
+      providerId: "groq",
+      baseUrl: "https://api.groq.com/openai/v1",
+      apiKey: "gsk-test",
+      transcriptionModel: "whisper-large-v3-turbo",
+      transcriptionLanguage: "auto",
+      fetchImpl: mockFetch as unknown as typeof fetch,
+    });
+    const text = await clientWithMock.transcribeAudio(new Uint8Array([1, 2, 3]));
+    expect(text).toBe("auto transcript");
+    const formData = mockFetch.mock.calls[0][1].body as FormData;
+    expect(formData.get("language")).toBeNull();
+  });
+});

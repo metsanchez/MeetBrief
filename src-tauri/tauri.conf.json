@@ -1,8 +1,8 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "ZoomInOut",
+  "productName": "MeetBrief",
   "version": "0.1.0",
-  "identifier": "com.metehanyanik.zoominout",
+  "identifier": "com.metehanyanik.meetbrief",
   "build": {
     "beforeDevCommand": "npm run dev",
     "devUrl": "http://localhost:1420",
@@ -13,9 +13,11 @@
     "windows": [
       {
         "label": "main",
-        "title": "ZoomInOut",
-        "width": 800,
-        "height": 600
+        "title": "MeetBrief",
+        "width": 960,
+        "height": 680,
+        "minWidth": 680,
+        "minHeight": 520
       }
     ],
     "security": {

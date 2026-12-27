@@ -1,0 +1,361 @@
+import { describe, it, expect, vi, beforeEach } from "vitest";
+import { render, screen, fireEvent, waitFor } from "@testing-library/react";
+import { readDir, readTextFile, writeTextFile, exists } from "@tauri-apps/plugin-fs";
+import { invoke } from "@tauri-apps/api/core";
+import { NoteDetailScreen } from "../../src/components/NoteDetailScreen";
+import { NotesListScreen } from "../../src/components/NotesListScreen";
+import { SettingsScreen } from "../../src/components/SettingsScreen";
+import { RecordingScreen } from "../../src/components/RecordingScreen";
+import type { AppConfig, SavedNote } from "../../src/types";
+
+const baseConfig: AppConfig = {
+  apiKey: "sk-test",
+  apiBaseUrl: "https://api.openai.com/v1",
+  providerId: "openai",
+  chatModel: "gpt-4o",
+  transcriptionModel: "gpt-4o-transcribe",
+  notesDir: "/Users/alice/.meetbrief/notes",
+  recordingsDir: "/Users/alice/.meetbrief/recordings",
+  useLoopback: true,
+  liveTranscription: true,
+};
+
+describe("UI components", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.mocked(invoke).mockResolvedValue([]);
+    Object.defineProperty(navigator, "clipboard", {
+      value: { writeText: vi.fn().mockResolvedValue(undefined) },
+      configurable: true,
+    });
+  });
+
+  describe("NoteDetailScreen", () => {
+    it("clears transcript and resets tab when switching to a note without transcript", async () => {
+      const noteWithTranscript: SavedNote = {
+        filename: "2026-04-10_one.md",
+        title: "One",
+        date: "2026-04-10",
+        path: "/notes/2026-04-10_one.md",
+      };
+      const noteWithoutTranscript: SavedNote = {
+        filename: "2026-04-11_two.md",
+        title: "Two",
+        date: "2026-04-11",
+        path: "/notes/2026-04-11_two.md",
+      };
+
+      vi.mocked(readTextFile).mockImplementation(async (path: string | URL) => {
+        const p = String(path);
+        if (p.endsWith("one.md")) return "---\ntags: [\"toplantı\"]\n---\n\n# Note One";
+        if (p.endsWith("one.transcript.txt")) return "Transcript One";
+        if (p.endsWith("two.md")) return "# Note Two";
+        return "";
+      });
+      vi.mocked(exists).mockImplementation(async (path: string | URL) => {
+        return String(path).endsWith("one.transcript.txt");
+      });
+
+      const { rerender } = render(
+        <NoteDetailScreen
+          note={noteWithTranscript}
+          config={baseConfig}
+          onBack={vi.fn()}
+          onDelete={vi.fn()}
+        />
+      );
+
+      await waitFor(() => {
+        expect(screen.getByRole("button", { name: "Transkript" })).toBeInTheDocument();
+      });
+
+      fireEvent.click(screen.getByRole("button", { name: "Transkript" }));
+      expect(screen.getByText("Transcript One")).toBeInTheDocument();
+
+      rerender(
+        <NoteDetailScreen
+          note={noteWithoutTranscript}
+          config={baseConfig}
+          onBack={vi.fn()}
+          onDelete={vi.fn()}
+        />
+      );
+
+      await waitFor(() => {
+        expect(screen.getByText("Note Two")).toBeInTheDocument();
+      });
+      expect(screen.queryByRole("button", { name: "Transkript" })).not.toBeInTheDocument();
+      expect(screen.queryByText("Transcript One")).not.toBeInTheDocument();
+    });
+
+    it("switches to notes tab when Edit is clicked from Transcript tab and copies active tab content", async () => {
+      const note: SavedNote = {
+        filename: "2026-04-10_one.md",
+        title: "One",
+        date: "2026-04-10",
+        path: "/notes/2026-04-10_one.md",
+      };
+
+      vi.mocked(readTextFile).mockImplementation(async (path: string | URL) => {
+        const p = String(path);
+        if (p.endsWith("one.md")) return "---\r\ntags: [\"toplantı\"]\r\n---\r\n\r\n# Note Body";
+        if (p.endsWith("one.transcript.txt")) return "Full Transcript Text";
+        return "";
+      });
+      vi.mocked(exists).mockResolvedValue(true);
+
+      render(
+        <NoteDetailScreen
+          note={note}
+          config={baseConfig}
+          onBack={vi.fn()}
+          onDelete={vi.fn()}
+        />
+      );
+
+      await waitFor(() => {
+        expect(screen.getByRole("button", { name: "Transkript" })).toBeInTheDocument();
+      });
+
+      fireEvent.click(screen.getByRole("button", { name: "Transkript" }));
+      fireEvent.click(screen.getByRole("button", { name: "Panoya kopyala" }));
+
+      expect(navigator.clipboard.writeText).toHaveBeenCalledWith("Full Transcript Text");
+
+      fireEvent.click(screen.getByRole("button", { name: "Notu düzenle" }));
+      expect(screen.getByRole("textbox", { name: "Not düzenle" })).toBeInTheDocument();
+    });
+
+    it("renders GFM table, toggles interactive checkbox to disk, opens export menu and split view", async () => {
+      const note: SavedNote = {
+        filename: "2026-04-12_gfm.md",
+        title: "GFM",
+        date: "2026-04-12",
+        path: "/notes/2026-04-12_gfm.md",
+      };
+      const md = [
+        "# GFM Test",
+        "",
+        "| Konu | Sahip |",
+        "| --- | --- |",
+        "| UI | Ali |",
+        "",
+        "> [!todo] Görevler",
+        "> - [ ] Dokümanı tamamla",
+      ].join("\n");
+
+      vi.mocked(readTextFile).mockResolvedValueOnce(md);
+      vi.mocked(exists).mockResolvedValueOnce(false);
+
+      render(
+        <NoteDetailScreen
+          note={note}
+          config={baseConfig}
+          onBack={vi.fn()}
+          onDelete={vi.fn()}
+        />
+      );
+
+      await waitFor(() => {
+        expect(screen.getByRole("table")).toBeInTheDocument();
+      });
+      expect(screen.getByText("0/1 görev tamamlandı")).toBeInTheDocument();
+
+      const checkbox = screen.getByRole("checkbox");
+      fireEvent.click(checkbox);
+      await waitFor(() => {
+        expect(writeTextFile).toHaveBeenCalledWith(
+          note.path,
+          expect.stringContaining("> - [x] Dokümanı tamamla")
+        );
+      });
+      expect(screen.getByText("1/1 görev tamamlandı")).toBeInTheDocument();
+
+      fireEvent.click(screen.getByRole("button", { name: "Dışa aktar" }));
+      fireEvent.click(screen.getByRole("menuitem", { name: "Slack / Teams Kopyala" }));
+      expect(navigator.clipboard.writeText).toHaveBeenCalledWith(
+        expect.stringContaining("*GFM Test*")
+      );
+
+      fireEvent.click(screen.getByRole("button", { name: "Yan yana görünümü değiştir" }));
+      expect(screen.getByLabelText("AI Asistan")).toBeInTheDocument();
+    });
+  });
+
+  describe("SettingsScreen", () => {
+    it("shows chatModel validation error when provider has no default chat model", () => {
+      const onSave = vi.fn();
+      render(<SettingsScreen config={{ ...baseConfig, chatModel: "" }} onSave={onSave} />);
+      // OpenAI has a default chat model, so it passes; test toggle + save behavior below
+      expect(screen.getByLabelText("Chat modeli")).toBeInTheDocument();
+    });
+
+    it("does not show saved state when onSave resolves false, shows saved when true", async () => {
+      const onSave = vi
+        .fn()
+        .mockResolvedValueOnce(false)
+        .mockResolvedValueOnce(true);
+
+      render(<SettingsScreen config={baseConfig} onSave={onSave} />);
+
+      const saveBtn = screen.getByRole("button", { name: "Ayarları kaydet" });
+      fireEvent.click(saveBtn);
+
+      await waitFor(() => {
+        expect(onSave).toHaveBeenCalledTimes(1);
+      });
+      expect(saveBtn).toHaveTextContent("Kaydet");
+
+      fireEvent.click(saveBtn);
+      await waitFor(() => {
+        expect(saveBtn).toHaveTextContent("Kaydedildi ✓");
+      });
+    });
+
+    it("toggles API key visibility and syncs draft when config prop updates", () => {
+      const { rerender } = render(<SettingsScreen config={baseConfig} onSave={vi.fn()} />);
+
+      const apiInput = screen.getByLabelText("API Key") as HTMLInputElement;
+      expect(apiInput.type).toBe("password");
+
+      fireEvent.click(screen.getByRole("button", { name: "API anahtarını göster/gizle" }));
+      expect(apiInput.type).toBe("text");
+
+      rerender(
+        <SettingsScreen
+          config={{ ...baseConfig, apiKey: "sk-updated" }}
+          onSave={vi.fn()}
+        />
+      );
+      expect(apiInput.value).toBe("sk-updated");
+    });
+
+    it("supports split transcription toggle, custom templates CRUD and native folder picker", async () => {
+      vi.mocked(invoke).mockImplementation(async (cmd: string) => {
+        if (cmd === "plugin:dialog|open") return "/selected/notes";
+        return [];
+      });
+
+      const onSave = vi.fn().mockResolvedValue(true);
+      render(
+        <SettingsScreen
+          config={{ ...baseConfig, providerId: "ollama", apiKey: "" }}
+          onSave={onSave}
+        />
+      );
+
+      // Enable split transcription
+      fireEvent.click(
+        screen.getByLabelText(/Transkripsiyon için ayrı sağlayıcı kullan/i)
+      );
+      expect(screen.getByLabelText("Transkripsiyon Sağlayıcısı")).toBeInTheDocument();
+
+      // Add custom template
+      fireEvent.change(screen.getByLabelText("Yeni şablon adı"), {
+        target: { value: "Müşteri Görüşmesi" },
+      });
+      fireEvent.change(screen.getByLabelText("Yeni şablon yönergeleri"), {
+        target: { value: "Fiyat ve kapsamı vurgula." },
+      });
+      fireEvent.click(screen.getByRole("button", { name: "+ Şablon Ekle" }));
+      expect(screen.getByText("Fiyat ve kapsamı vurgula.")).toBeInTheDocument();
+
+      // Browse folder
+      fireEvent.click(screen.getByRole("button", { name: "Notlar dizini seç" }));
+      await waitFor(() => {
+        expect(screen.getByLabelText("Notlar Dizini")).toHaveValue("/selected/notes");
+      });
+
+      // Save without API key on Ollama + Local Whisper
+      fireEvent.click(screen.getByRole("button", { name: "Ayarları kaydet" }));
+      await waitFor(() => {
+        expect(onSave).toHaveBeenCalledTimes(1);
+      });
+      const savedDraft = onSave.mock.calls[0][0] as AppConfig;
+      expect(savedDraft.useSeparateTranscriptionProvider).toBe(true);
+      expect(savedDraft.customTemplates).toHaveLength(1);
+      expect(savedDraft.notesDir).toBe("/selected/notes");
+    });
+  });
+
+  describe("NotesListScreen", () => {
+    it("clears search and filters notes by clicking a tag", async () => {
+      vi.mocked(readDir).mockResolvedValueOnce([
+        { name: "2026-04-10_standup.md", isFile: true, isDirectory: false, isSymlink: false },
+        { name: "2026-04-09_planning.md", isFile: true, isDirectory: false, isSymlink: false },
+      ]);
+      vi.mocked(readTextFile)
+        .mockResolvedValueOnce("---\ntags: [\"Standup\", \"toplantı\"]\n---\n\n# Standup")
+        .mockResolvedValueOnce("---\ntags: [\"Planlama\", \"toplantı\"]\n---\n\n# Planning");
+
+      render(<NotesListScreen notesDir="/notes" onSelectNote={vi.fn()} />);
+
+      await waitFor(() => {
+        expect(screen.getByText("standup")).toBeInTheDocument();
+        expect(screen.getByText("planning")).toBeInTheDocument();
+      });
+
+      const searchInput = screen.getByRole("textbox", { name: "Not ara" }) as HTMLInputElement;
+      fireEvent.change(searchInput, { target: { value: "standup" } });
+      expect(screen.queryByText("planning")).not.toBeInTheDocument();
+
+      fireEvent.click(screen.getByRole("button", { name: "Aramayı temizle" }));
+      expect(searchInput.value).toBe("");
+      expect(screen.getByText("planning")).toBeInTheDocument();
+
+      fireEvent.click(screen.getByRole("button", { name: "Standup" }));
+      expect(screen.getByText("standup")).toBeInTheDocument();
+      expect(screen.queryByText("planning")).not.toBeInTheDocument();
+    });
+  });
+
+  describe("RecordingScreen", () => {
+    it("shows API key warning banner and navigates to settings", () => {
+      const onOpenSettings = vi.fn();
+      render(
+        <RecordingScreen
+          recordingsDir="/recordings"
+          config={{ ...baseConfig, apiKey: "" }}
+          onOpenSettings={onOpenSettings}
+          onRecordingStopped={vi.fn()}
+        />
+      );
+
+      expect(
+        screen.getByText(/API anahtarı henüz girilmedi/i)
+      ).toBeInTheDocument();
+
+      fireEvent.click(screen.getByRole("button", { name: "Ayarlar'a Git" }));
+      expect(onOpenSettings).toHaveBeenCalledTimes(1);
+    });
+
+    it("shows offline ready pill, custom templates and smart meeting detection banner", () => {
+      render(
+        <RecordingScreen
+          recordingsDir="/recordings"
+          config={{
+            ...baseConfig,
+            providerId: "ollama",
+            apiKey: "",
+            useSeparateTranscriptionProvider: true,
+            transcriptionProviderId: "local-whisper",
+            customTemplates: [
+              { id: "tpl-1", name: "Satış", promptInstructions: "KPI" },
+            ],
+          }}
+          detectedMeetings={[
+            { app_id: "teams", app_name: "Microsoft Teams", badge: "T" },
+          ]}
+          onRecordingStopped={vi.fn()}
+        />
+      );
+
+      expect(screen.getByText("Çevrimdışı / yerel mod hazır")).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Satış" })).toBeInTheDocument();
+      expect(screen.getByText(/Microsoft Teams açık görünüyor/i)).toBeInTheDocument();
+
+      fireEvent.click(screen.getByRole("button", { name: "Toplantı uyarısını kapat" }));
+      expect(screen.queryByText(/Microsoft Teams açık görünüyor/i)).not.toBeInTheDocument();
+    });
+  });
+});

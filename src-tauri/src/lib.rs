@@ -27,11 +27,15 @@ pub fn run() {
             commands::start_recording,
             commands::stop_recording,
             commands::is_recording,
+            commands::toggle_pause_recording,
+            commands::is_recording_paused,
             commands::get_completed_chunks,
             commands::toggle_mic_mute,
             commands::is_mic_muted,
             commands::get_audio_level,
+            commands::get_audio_levels,
             commands::check_zoom_running,
+            commands::detect_active_meetings,
             commands::update_tray_state,
         ])
         .run(tauri::generate_context!())

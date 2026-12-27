@@ -1,13 +1,13 @@
 {
-  "name": "zoominout",
+  "name": "meetbrief",
   "private": true,
   "version": "0.1.0",
-  "description": "ZoomInOut — Zoom toplantı not asistanı (Tauri + React)",
+  "description": "MeetBrief — Toplantı sesi yakalama ve yapılandırılmış AI not asistanı (Tauri + React)",
   "license": "MIT",
   "author": "Metehan Yanık",
   "repository": {
     "type": "git",
-    "url": "https://github.com/metsanchez/zoominout.git"
+    "url": "https://github.com/metsanchez/meetbrief.git"
   },
   "type": "module",
   "scripts": {

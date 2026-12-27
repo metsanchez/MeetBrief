@@ -13,6 +13,7 @@ struct TrayPayload {
 
 pub struct TrayState {
     pub recording: bool,
+    pub paused: bool,
     pub mic_muted: bool,
     pub timer_text: String,
     pub processing: bool,
@@ -22,6 +23,7 @@ impl Default for TrayState {
     fn default() -> Self {
         Self {
             recording: false,
+            paused: false,
             mic_muted: false,
             timer_text: String::new(),
             processing: false,
@@ -70,6 +72,11 @@ fn recording_icon() -> Image<'static> {
     Image::new_owned(data, 22, 22)
 }
 
+fn paused_icon() -> Image<'static> {
+    let data = make_circle_icon(245, 158, 11);
+    Image::new_owned(data, 22, 22)
+}
+
 fn processing_icon() -> Image<'static> {
     let data = make_circle_icon(99, 102, 241);
     Image::new_owned(data, 22, 22)
@@ -80,7 +87,7 @@ pub fn create_tray(app: &AppHandle) -> Result<(), Box<dyn std::error::Error>> {
 
     let _tray = TrayIconBuilder::with_id("main-tray")
         .icon(idle_icon())
-        .tooltip("ZoomInOut")
+        .tooltip("MeetBrief")
         .menu(&menu)
         .show_menu_on_left_click(true)
         .on_menu_event(|app, event| {
@@ -102,6 +109,15 @@ fn build_menu(
             MenuItem::with_id(app, "processing", "⏳ İşleniyor...", false, None::<&str>)?;
         menu.append(&processing_item)?;
     } else if state.recording {
+        let pause_label = if state.paused {
+            "▶ Kaydı Devam Ettir"
+        } else {
+            "⏸ Kaydı Duraklat"
+        };
+        let pause_item =
+            MenuItem::with_id(app, "toggle-pause", pause_label, true, None::<&str>)?;
+        menu.append(&pause_item)?;
+
         let stop_item =
             MenuItem::with_id(app, "stop-recording", "⏹ Kaydı Durdur", true, None::<&str>)?;
         menu.append(&stop_item)?;
@@ -158,7 +174,7 @@ fn emit_tray_action(app: &AppHandle, action: &str) {
 fn handle_menu_event(app: &AppHandle, id: &str) {
     eprintln!("[Tray] Menu event: {}", id);
     match id {
-        "start-recording" | "stop-recording" | "toggle-mic" => {
+        "start-recording" | "stop-recording" | "toggle-mic" | "toggle-pause" => {
             emit_tray_action(app, id);
         }
         "show-window" => {
@@ -180,6 +196,7 @@ pub fn update_tray(app: &AppHandle) {
     let snapshot = match tray_state.0.lock() {
         Ok(s) => TrayState {
             recording: s.recording,
+            paused: s.paused,
             mic_muted: s.mic_muted,
             timer_text: s.timer_text.clone(),
             processing: s.processing,
@@ -200,6 +217,8 @@ pub fn update_tray(app: &AppHandle) {
 
     let icon = if snapshot.processing {
         processing_icon()
+    } else if snapshot.recording && snapshot.paused {
+        paused_icon()
     } else if snapshot.recording {
         recording_icon()
     } else {
@@ -210,15 +229,21 @@ pub fn update_tray(app: &AppHandle) {
     let _ = tray.set_title(None::<&str>);
 
     let tooltip = if snapshot.processing {
-        "ZoomInOut — İşleniyor...".to_string()
+        "MeetBrief — İşleniyor...".to_string()
+    } else if snapshot.recording && snapshot.paused {
+        if snapshot.timer_text.is_empty() {
+            "MeetBrief — Duraklatıldı".to_string()
+        } else {
+            format!("MeetBrief — Duraklatıldı ({})", snapshot.timer_text)
+        }
     } else if snapshot.recording {
         if snapshot.timer_text.is_empty() {
-            "ZoomInOut — Kayıtta".to_string()
+            "MeetBrief — Kayıtta".to_string()
         } else {
-            format!("ZoomInOut — Kayıtta ({})", snapshot.timer_text)
+            format!("MeetBrief — Kayıtta ({})", snapshot.timer_text)
         }
     } else {
-        "ZoomInOut".to_string()
+        "MeetBrief".to_string()
     };
     let _ = tray.set_tooltip(Some(&tooltip));
 

@@ -27,6 +27,7 @@ export function NotesListScreen({ notesDir, onSelectNote }: Props) {
   const [notes, setNotes] = useState<SavedNote[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
+  const [selectedTag, setSelectedTag] = useState<string | null>(null);
 
   const loadNotes = useCallback(() => {
     setLoading(true);
@@ -40,10 +41,14 @@ export function NotesListScreen({ notesDir, onSelectNote }: Props) {
   }, [loadNotes]);
 
   const filtered = useMemo(() => {
-    if (!search) return notes.map((n) => ({ note: n, snippet: null as string | null }));
+    const byTag = selectedTag
+      ? notes.filter((n) => n.tags?.includes(selectedTag))
+      : notes;
+
+    if (!search) return byTag.map((n) => ({ note: n, snippet: null as string | null }));
 
     const q = search.toLowerCase();
-    return notes
+    return byTag
       .map((n) => {
         const titleMatch = n.title.toLowerCase().includes(q);
         const dateMatch = n.date.includes(search);
@@ -56,7 +61,12 @@ export function NotesListScreen({ notesDir, onSelectNote }: Props) {
         return null;
       })
       .filter((r): r is { note: SavedNote; snippet: string | null } => r !== null);
-  }, [notes, search]);
+  }, [notes, search, selectedTag]);
+
+  const handleTagClick = (e: React.MouseEvent, tag: string) => {
+    e.stopPropagation();
+    setSelectedTag((prev) => (prev === tag ? null : tag));
+  };
 
   return (
     <div className="screen notes-list-screen">
@@ -72,7 +82,37 @@ export function NotesListScreen({ notesDir, onSelectNote }: Props) {
           className="search-input"
           aria-label="Not ara"
         />
+        {search && (
+          <button
+            type="button"
+            className="search-clear-btn"
+            onClick={() => setSearch("")}
+            aria-label="Aramayı temizle"
+          >
+            ✕
+          </button>
+        )}
       </div>
+
+      {!loading && (notes.length > 0 || selectedTag) && (
+        <div className="notes-meta-bar">
+          <span className="notes-count">
+            {filtered.length !== notes.length
+              ? `${filtered.length} / ${notes.length} not`
+              : `${notes.length} not`}
+          </span>
+          {selectedTag && (
+            <button
+              type="button"
+              className="tag-filter-pill active"
+              onClick={() => setSelectedTag(null)}
+              aria-label={`${selectedTag} etiket filtresini kaldır`}
+            >
+              #{selectedTag} ✕
+            </button>
+          )}
+        </div>
+      )}
 
       {loading ? (
         <div className="empty-state" role="status" aria-busy="true">
@@ -82,7 +122,7 @@ export function NotesListScreen({ notesDir, onSelectNote }: Props) {
         <div className="empty-state" role="status">
           <span className="empty-state-icon" aria-hidden="true">&#9776;</span>
           <p>
-            {search
+            {search || selectedTag
               ? "Aramanızla eşleşen not bulunamadı."
               : "Henüz toplantı notu yok. Bir kayıt yaparak başlayın."}
           </p>
@@ -93,7 +133,12 @@ export function NotesListScreen({ notesDir, onSelectNote }: Props) {
             <li
               key={note.filename}
               onClick={() => onSelectNote(note)}
-              onKeyDown={(e) => e.key === "Enter" && onSelectNote(note)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" || e.key === " ") {
+                  e.preventDefault();
+                  onSelectNote(note);
+                }
+              }}
               tabIndex={0}
               role="button"
               aria-label={`${note.title} - ${note.date}`}
@@ -105,7 +150,15 @@ export function NotesListScreen({ notesDir, onSelectNote }: Props) {
               {note.tags && note.tags.length > 0 && (
                 <div className="note-tags">
                   {note.tags.map((tag) => (
-                    <span key={tag} className="note-tag">{tag}</span>
+                    <button
+                      key={tag}
+                      type="button"
+                      className={`note-tag tag-filter-pill ${selectedTag === tag ? "active" : ""}`}
+                      onClick={(e) => handleTagClick(e, tag)}
+                      aria-pressed={selectedTag === tag}
+                    >
+                      {tag}
+                    </button>
                   ))}
                 </div>
               )}

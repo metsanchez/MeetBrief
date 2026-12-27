@@ -54,7 +54,9 @@ export async function openaiCompatibleTranscribe(
   const formData = new FormData();
   formData.append("file", blob, "audio.wav");
   formData.append("model", options.model);
-  formData.append("language", options.language ?? "tr");
+  if (options.language !== "auto") {
+    formData.append("language", options.language ?? "tr");
+  }
   formData.append("response_format", "text");
 
   const response = await fetchImpl(endpoints.transcriptionUrl, {
@@ -90,6 +92,28 @@ async function readOpenAISSEStream(
   let content = "";
   let buffer = "";
 
+  const processLine = (line: string): boolean => {
+    const trimmed = line.trim();
+    if (!trimmed || !trimmed.startsWith("data:")) return false;
+
+    const data = trimmed.slice(5).trimStart();
+    if (data === "[DONE]") {
+      return true;
+    }
+
+    try {
+      const chunk = JSON.parse(data);
+      const delta = chunk?.choices?.[0]?.delta?.content;
+      if (typeof delta === "string") {
+        content += delta;
+        onChunk?.(content);
+      }
+    } catch {
+      // malformed SSE chunk, skip
+    }
+    return false;
+  };
+
   try {
     while (true) {
       const { done, value } = await reader.read();
@@ -100,23 +124,17 @@ async function readOpenAISSEStream(
       buffer = lines.pop() ?? "";
 
       for (const line of lines) {
-        const trimmed = line.trim();
-        if (!trimmed || !trimmed.startsWith("data: ")) continue;
-
-        const data = trimmed.slice(6);
-        if (data === "[DONE]") {
+        if (processLine(line)) {
           return content;
         }
+      }
+    }
 
-        try {
-          const chunk = JSON.parse(data);
-          const delta = chunk?.choices?.[0]?.delta?.content;
-          if (typeof delta === "string") {
-            content += delta;
-            onChunk?.(content);
-          }
-        } catch {
-          // malformed SSE chunk, skip
+    buffer += decoder.decode();
+    if (buffer.trim()) {
+      for (const line of buffer.split("\n")) {
+        if (processLine(line)) {
+          return content;
         }
       }
     }

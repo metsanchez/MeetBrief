@@ -1,7 +1,7 @@
 import type { ProviderPreset } from "./types";
 
 /**
- * OSS'de nötr cloud preset'ler önde; Trendyol/legacy sonda.
+ * OSS'de nötr cloud ve yerel preset'ler önde; legacy sonda.
  * Varsayılan üretim yolu: openai (featured).
  */
 export const PROVIDER_PRESETS: readonly ProviderPreset[] = [
@@ -31,7 +31,7 @@ export const PROVIDER_PRESETS: readonly ProviderPreset[] = [
     adapter: "anthropic-messages",
     urlMode: "root",
     featured: true,
-    notes: "Chat Messages API. Transkripsiyon için OpenAI / OpenRouter / Custom kullanın.",
+    notes: "Chat Messages API. Transkripsiyon için aşağıdan ayrı bir transkripsiyon sağlayıcısı etkinleştirin.",
   },
   {
     id: "gemini",
@@ -61,6 +61,67 @@ export const PROVIDER_PRESETS: readonly ProviderPreset[] = [
     adapter: "openai-compatible",
     urlMode: "root",
     featured: true,
+  },
+  {
+    id: "groq",
+    displayName: "Groq (Hızlı Whisper + LLM)",
+    capabilities: { chat: true, transcription: true },
+    auth: { style: "bearer" },
+    baseUrl: "https://api.groq.com/openai/v1",
+    defaultModels: {
+      chat: "llama-3.3-70b-versatile",
+      transcription: "whisper-large-v3-turbo",
+    },
+    adapter: "openai-compatible",
+    urlMode: "root",
+    featured: true,
+    notes: "Ultra hızlı Whisper transkripsiyon ve LLM.",
+  },
+  {
+    id: "ollama",
+    displayName: "Ollama (Yerel / Çevrimdışı)",
+    capabilities: { chat: true, transcription: false },
+    auth: { style: "none" },
+    baseUrl: "http://localhost:11434/v1",
+    defaultModels: {
+      chat: "llama3.1",
+    },
+    adapter: "openai-compatible",
+    urlMode: "root",
+    featured: true,
+    isLocal: true,
+    notes: "Tamamen yerel LLM. API anahtarı gerekmez; transkripsiyon için Yerel Whisper veya bulut seçin.",
+  },
+  {
+    id: "lm-studio",
+    displayName: "LM Studio (Yerel)",
+    capabilities: { chat: true, transcription: false },
+    auth: { style: "none" },
+    baseUrl: "http://localhost:1234/v1",
+    defaultModels: {
+      chat: "local-model",
+    },
+    adapter: "openai-compatible",
+    urlMode: "root",
+    featured: true,
+    isLocal: true,
+    notes: "Yerel LM Studio sunucusu. API anahtarı gerekmez.",
+  },
+  {
+    id: "local-whisper",
+    displayName: "Yerel Whisper (Çevrimdışı STT)",
+    capabilities: { chat: false, transcription: true },
+    auth: { style: "none" },
+    baseUrl: "http://localhost:8000/v1",
+    defaultModels: {
+      chat: "",
+      transcription: "whisper-1",
+    },
+    adapter: "openai-compatible",
+    urlMode: "root",
+    featured: true,
+    isLocal: true,
+    notes: "Yerel OpenAI-uyumlu Whisper sunucusu (faster-whisper-server, whisper.cpp, Speaches). API anahtarı gerekmez.",
   },
   {
     id: "azure-openai",

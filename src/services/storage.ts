@@ -1,6 +1,13 @@
-import type { MeetingNote, MeetingType, SavedNote } from "../types";
+import type {
+  CustomTemplate,
+  MeetingNote,
+  MeetingType,
+  RecordingBookmark,
+  SavedNote,
+} from "../types";
+import { getBasename, joinPath } from "../utils/path";
 
-const MEETING_TYPE_LABELS: Record<MeetingType, string> = {
+const MEETING_TYPE_LABELS: Record<string, string> = {
   general: "Genel",
   standup: "Standup",
   retrospective: "Retrospektif",
@@ -8,14 +15,34 @@ const MEETING_TYPE_LABELS: Record<MeetingType, string> = {
   planning: "Planlama",
 };
 
+const BOOKMARK_KIND_LABELS: Record<string, string> = {
+  highlight: "Önemli",
+  decision: "Karar",
+  action: "Aksiyon",
+  question: "Soru",
+  note: "Not",
+};
+
+export interface NoteSaveOptions {
+  customTemplates?: CustomTemplate[];
+  bookmarks?: RecordingBookmark[];
+}
+
 export class StorageService {
-  static noteToMarkdown(note: MeetingNote, meetingType?: MeetingType, tags?: string[]): string {
+  static noteToMarkdown(
+    note: MeetingNote,
+    meetingType?: MeetingType,
+    tags?: string[],
+    options?: NoteSaveOptions
+  ): string {
     const lines: string[] = [];
     const type = meetingType ?? "general";
+    const customLabel = options?.customTemplates?.find((t) => t.id === type)?.name;
+    const typeLabel = MEETING_TYPE_LABELS[type] ?? customLabel ?? type;
 
     const allTags = [...(tags ?? [])];
     if (type !== "general") {
-      allTags.unshift(MEETING_TYPE_LABELS[type]);
+      allTags.unshift(typeLabel);
     }
     allTags.push("toplantı");
 
@@ -30,7 +57,7 @@ export class StorageService {
     if (note.participants.length > 0) {
       lines.push(`**Katılımcılar:** ${note.participants.join(", ")}`);
     }
-    lines.push(`**Süre:** ${note.duration}  ·  **Tarih:** ${note.date}  ·  **Tür:** ${MEETING_TYPE_LABELS[type]}`);
+    lines.push(`**Süre:** ${note.duration}  ·  **Tarih:** ${note.date}  ·  **Tür:** ${typeLabel}`);
     lines.push("");
     lines.push("---");
     lines.push("");
@@ -94,6 +121,16 @@ export class StorageService {
       lines.push("");
     }
 
+    // --- Live recording bookmarks ---
+    if (options?.bookmarks && options.bookmarks.length > 0) {
+      lines.push("> [!note] Canlı Yer İmleri");
+      options.bookmarks.forEach((b) => {
+        const label = BOOKMARK_KIND_LABELS[b.kind] ?? "Not";
+        const body = b.text.trim() || "İşaretlenen an";
+        lines.push(`> - **${b.formattedTime}** (${label}): ${body}`);
+      });
+      lines.push("");
+    }
 
     return lines.join("\n");
   }
@@ -106,21 +143,33 @@ export class StorageService {
       .replace(/-+/g, "-")
       .replace(/^-|-$/g, "");
 
-    return `${note.date}_${slug}.md`;
+    const safeSlug = slug || "toplanti";
+    return `${note.date}_${safeSlug}.md`;
   }
 
   static async saveNote(
     notesDir: string,
     note: MeetingNote,
     meetingType?: MeetingType,
-    tags?: string[]
+    tags?: string[],
+    options?: NoteSaveOptions
   ): Promise<string> {
-    const { mkdir, writeTextFile } = await import("@tauri-apps/plugin-fs");
+    const { mkdir, writeTextFile, exists } = await import("@tauri-apps/plugin-fs");
 
     await mkdir(notesDir, { recursive: true });
-    const filename = StorageService.generateFilename(note);
-    const filePath = `${notesDir}/${filename}`;
-    const markdown = StorageService.noteToMarkdown(note, meetingType, tags);
+    const baseFilename = StorageService.generateFilename(note);
+    let filePath = joinPath(notesDir, baseFilename);
+
+    if (typeof exists === "function") {
+      const stem = baseFilename.replace(/\.md$/, "");
+      let suffix = 2;
+      while (await exists(filePath)) {
+        filePath = joinPath(notesDir, `${stem}-${suffix}.md`);
+        suffix++;
+      }
+    }
+
+    const markdown = StorageService.noteToMarkdown(note, meetingType, tags, options);
 
     await writeTextFile(filePath, markdown);
     return filePath;
@@ -132,10 +181,11 @@ export class StorageService {
   ): Promise<void> {
     const { copyFile, mkdir } = await import("@tauri-apps/plugin-fs");
 
-    const targetDir = `${vaultPath}/ZoomInOut`;
+    const cleanVault = vaultPath.replace(/[\\/]+$/, "");
+    const targetDir = joinPath(cleanVault, "MeetBrief");
     await mkdir(targetDir, { recursive: true });
-    const filename = filePath.split("/").pop()!;
-    await copyFile(filePath, `${targetDir}/${filename}`);
+    const filename = getBasename(filePath);
+    await copyFile(filePath, joinPath(targetDir, filename));
   }
 
   static async listNotes(notesDir: string): Promise<SavedNote[]> {
@@ -148,13 +198,13 @@ export class StorageService {
       for (const e of entries) {
         if (!e.name?.endsWith(".md")) continue;
 
-        const path = `${notesDir}/${e.name}`;
+        const path = joinPath(notesDir, e.name);
         let tags: string[] = [];
         let content = "";
 
         try {
           content = await readTextFile(path);
-          const frontmatterMatch = content.match(/^---\n([\s\S]*?)\n---/);
+          const frontmatterMatch = content.match(/^---\r?\n([\s\S]*?)\r?\n---/);
           if (frontmatterMatch) {
             const tagsMatch = frontmatterMatch[1].match(/tags:\s*\[(.*?)\]/);
             if (tagsMatch) {
@@ -179,7 +229,9 @@ export class StorageService {
         });
       }
 
-      return notes.sort((a, b) => b.date.localeCompare(a.date));
+      return notes.sort(
+        (a, b) => b.date.localeCompare(a.date) || b.filename.localeCompare(a.filename)
+      );
     } catch {
       return [];
     }

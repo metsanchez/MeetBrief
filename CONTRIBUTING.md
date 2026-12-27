@@ -1,6 +1,6 @@
 # Katkıda Bulunma
 
-ZoomInOut’a katkı için teşekkürler. Bu belge, geliştirme ortamı ve pull request sürecini özetler.
+MeetBrief’e katkı için teşekkürler. Bu belge, geliştirme ortamı ve pull request sürecini özetler.
 
 ## Geliştirme ortamı
 
@@ -15,12 +15,12 @@ ZoomInOut’a katkı için teşekkürler. Bu belge, geliştirme ortamı ve pull 
 ### Kurulum
 
 ```bash
-git clone https://github.com/metsanchez/zoominout.git
-cd zoominout
+git clone https://github.com/metsanchez/meetbrief.git
+cd meetbrief
 npm install
 ```
 
-Yerel yapılandırma için `config.example.json` dosyasını kendi `~/.zoomnotetaker/config.json` dosyanıza kopyalayın ve API anahtarınızı ekleyin. Anahtarları asla commit etmeyin.
+Yerel yapılandırma için `config.example.json` dosyasını kendi `~/.meetbrief/config.json` dosyanıza kopyalayın ve API anahtarınızı ekleyin. Anahtarları asla commit etmeyin.
 
 ### Çalıştırma
 

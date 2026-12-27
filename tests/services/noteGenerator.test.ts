@@ -70,4 +70,43 @@ describe("NoteGeneratorService", () => {
     const result = await service.generateNotes("Transcript...");
     expect(result.meeting_title).toBe("Sprint Planning");
   });
+
+  it("injects custom template instructions, output language and bookmarks", async () => {
+    vi.mocked(mockClient.chatCompletion).mockResolvedValueOnce(
+      JSON.stringify(sampleNote)
+    );
+
+    await service.generateNotes(
+      "Transcript...",
+      "tpl-sales",
+      undefined,
+      undefined,
+      {
+        outputLanguage: "en",
+        customTemplates: [
+          {
+            id: "tpl-sales",
+            name: "Satış Görüşmesi",
+            promptInstructions: "Bütçe ve karar vericileri vurgula.",
+          },
+        ],
+        bookmarks: [
+          {
+            id: "bm1",
+            timestampSeconds: 125,
+            formattedTime: "00:02:05",
+            kind: "decision",
+            text: "Yıllık plan kabul edildi",
+          },
+        ],
+      }
+    );
+
+    const messages = vi.mocked(mockClient.chatCompletion).mock.calls[0][1];
+    expect(messages[0].content).toContain("Satış Görüşmesi");
+    expect(messages[0].content).toContain("Bütçe ve karar vericileri vurgula.");
+    expect(messages[0].content).toContain("İngilizce yaz");
+    expect(messages[1].content).toContain("00:02:05");
+    expect(messages[1].content).toContain("Yıllık plan kabul edildi");
+  });
 });

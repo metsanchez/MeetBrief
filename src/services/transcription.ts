@@ -1,5 +1,6 @@
 import { readFile } from "@tauri-apps/plugin-fs";
 import { MLPlatformClient } from "./api";
+import { getBasename } from "../utils/path";
 
 interface ChunkInfo {
   path: string;
@@ -19,9 +20,14 @@ export class TranscriptionService {
   async transcribeChunks(
     chunkPaths: string[],
     onProgress?: (completed: number, total: number) => void,
-    preTranscribed?: Map<string, string>
+    preTranscribed?: Map<string, string>,
+    signal?: AbortSignal
   ): Promise<string> {
     const chunks = this.parseChunkPaths(chunkPaths);
+    if (chunks.length === 0) {
+      return "";
+    }
+
     const total = chunks.length;
     let completed = 0;
 
@@ -44,6 +50,12 @@ export class TranscriptionService {
     }
 
     for (let i = 0; i < remaining.length; i += PARALLEL_LIMIT) {
+      if (signal?.aborted) {
+        const err = new Error("İşlem iptal edildi");
+        err.name = "AbortError";
+        throw err;
+      }
+
       const batch = remaining.slice(i, i + PARALLEL_LIMIT);
       const results = await Promise.all(
         batch.map(async (chunk) => {
@@ -55,7 +67,9 @@ export class TranscriptionService {
               `Ses dosyası çok büyük (${sizeMB}MB). API limiti 25MB. Daha kısa chunk süresi deneyin.`
             );
           }
-          const text = await this.client.transcribeAudio(audioBytes);
+          const text = signal
+            ? await this.client.transcribeAudio(audioBytes, undefined, undefined, signal)
+            : await this.client.transcribeAudio(audioBytes);
           return { key: `${chunk.source}-${chunk.index}`, text };
         })
       );
@@ -73,7 +87,7 @@ export class TranscriptionService {
   private parseChunkPaths(paths: string[]): ChunkInfo[] {
     return paths
       .map((p) => {
-        const filename = p.split("/").pop() ?? "";
+        const filename = getBasename(p);
         const match = filename.match(/^(sys|mic|chunk)-(\d+)\.wav$/);
         if (!match) return null;
         return {
@@ -90,6 +104,10 @@ export class TranscriptionService {
     chunks: ChunkInfo[],
     transcriptions: Map<string, string>
   ): string {
+    if (chunks.length === 0) {
+      return "";
+    }
+
     const isDualStream = chunks.some((c) => c.source === "sys");
 
     if (!isDualStream) {

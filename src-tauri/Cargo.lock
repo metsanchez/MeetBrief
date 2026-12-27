@@ -4339,7 +4339,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "zoominout"
+name = "meetbrief"
 version = "0.1.0"
 dependencies = [
  "cpal",
