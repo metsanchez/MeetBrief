@@ -589,4 +589,15 @@ describe("Local/offline presets, Groq & split transcription client", () => {
     const formData = mockFetch.mock.calls[0][1].body as FormData;
     expect(formData.get("language")).toBeNull();
   });
+
+  it("includes deepseek, mistral, together, xai, llama-cpp and jan presets", () => {
+    for (const id of ["deepseek", "mistral", "together", "xai", "llama-cpp", "jan"]) {
+      const preset = getProviderPreset(id);
+      expect(preset, `preset eksik: ${id}`).toBeDefined();
+      expect(preset!.featured).toBe(true);
+    }
+    expect(getProviderPreset("llama-cpp")!.auth.style).toBe("none");
+    expect(getProviderPreset("jan")!.auth.style).toBe("none");
+    expect(getProviderPreset("together")!.capabilities.transcription).toBe(true);
+  });
 });

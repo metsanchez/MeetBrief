@@ -69,6 +69,8 @@ export type TranscriptionLanguage = "auto" | "tr" | "en" | "de" | "fr" | "es";
 
 export type OutputLanguage = "tr" | "en" | "auto";
 
+export type ThemeMode = "dark" | "light";
+
 export interface CustomTemplate {
   id: string;
   name: string;
@@ -79,6 +81,35 @@ export interface DetectedMeeting {
   app_id: string;
   app_name: string;
   badge: string;
+  source?: "desktop" | "browser";
+}
+
+export interface DiscoveredLocalServer {
+  id: string;
+  providerId: string;
+  name: string;
+  baseUrl: string;
+  kind: "chat" | "transcription" | "both";
+  models: string[];
+}
+
+export interface GlobalActionItem {
+  id: string;
+  notePath: string;
+  noteTitle: string;
+  noteDate: string;
+  checkboxIndex: number;
+  checked: boolean;
+  text: string;
+  task: string;
+  assignee?: string;
+  deadline?: string;
+}
+
+export interface OrphanedRecording {
+  dirPath: string;
+  name: string;
+  chunks: string[];
 }
 
 export interface AudioLevels {
@@ -116,6 +147,12 @@ export interface AppConfig {
   customTemplates?: CustomTemplate[];
   /** Toplantı uygulaması algılandığında bildirim göster */
   meetingDetectionNotifications?: boolean;
+  /** Uygulama teması (varsayılan: dark) */
+  theme?: ThemeMode;
+  /** Kurulum sihirbazı kapatıldı mı */
+  onboardingDismissed?: boolean;
+  /** Transkripsiyon doğruluğunu artırmak için özel terim sözlüğü */
+  customVocabulary?: string;
   notesDir: string;
   recordingsDir: string;
   useLoopback: boolean;
@@ -139,4 +176,5 @@ export interface SavedNote {
   path: string;
   tags?: string[];
   content?: string;
+  pinned?: boolean;
 }

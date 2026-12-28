@@ -1,6 +1,24 @@
-import { Children, isValidElement, cloneElement, type ReactNode } from "react";
+import {
+  Children,
+  isValidElement,
+  cloneElement,
+  type ComponentType,
+  type ReactNode,
+} from "react";
 import ReactMarkdown, { type Components } from "react-markdown";
+import {
+  FileText,
+  CheckCircle2,
+  ListTodo,
+  HelpCircle,
+  Lightbulb,
+  Pin,
+  AlertTriangle,
+  AlertOctagon,
+  type LucideProps,
+} from "lucide-react";
 import { parseMarkdownBlocks, stripFrontmatter } from "../utils/markdown";
+import "../styles/notes.css";
 
 interface Props {
   markdown: string;
@@ -9,6 +27,19 @@ interface Props {
 }
 
 const CHECKBOX_PREFIX_RE = /^\[([ xX])\]\s+/;
+
+const CALLOUT_ICONS: Record<string, ComponentType<LucideProps>> = {
+  abstract: FileText,
+  summary: FileText,
+  check: CheckCircle2,
+  success: CheckCircle2,
+  todo: ListTodo,
+  question: HelpCircle,
+  tip: Lightbulb,
+  note: Pin,
+  warning: AlertTriangle,
+  danger: AlertOctagon,
+};
 
 function applyStrikethrough(node: ReactNode): ReactNode {
   if (typeof node === "string") {
@@ -107,7 +138,6 @@ function createComponents(
 }
 
 function InlineMarkdown({ text }: { text: string }) {
-  const transformed = text.includes("~~") ? text : text;
   return (
     <ReactMarkdown
       components={{
@@ -120,7 +150,7 @@ function InlineMarkdown({ text }: { text: string }) {
         ),
       }}
     >
-      {transformed}
+      {text}
     </ReactMarkdown>
   );
 }
@@ -143,10 +173,14 @@ export function MarkdownRenderer({
     <div className="rich-markdown">
       {blocks.map((block, i) => {
         if (block.type === "callout") {
+          const CalloutIcon =
+            CALLOUT_ICONS[block.calloutType.toLowerCase()] ?? Pin;
           return (
             <div key={i} className={`md-callout ${block.className}`}>
               <div className="md-callout-title">
-                <span aria-hidden="true">{block.emoji}</span>
+                <span className="md-callout-icon" aria-hidden="true">
+                  <CalloutIcon size={15} strokeWidth={1.75} />
+                </span>
                 <span>{block.title}</span>
               </div>
               <div className="md-callout-body">

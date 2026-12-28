@@ -92,4 +92,34 @@ describe("TranscriptionService", () => {
 
     expect(calls).toBe(5);
   });
+
+  it("transcribes imported standalone mp3 and m4a files forwarding filename", async () => {
+    vi.mocked(mockClient.transcribeAudio)
+      .mockResolvedValueOnce("MP3 içerik")
+      .mockResolvedValueOnce("M4A içerik");
+
+    const result = await service.transcribeChunks([
+      "/imports/toplanti.mp3",
+      "C:\\Users\\user\\Music\\gorusme.m4a",
+    ]);
+
+    expect(result).toContain("MP3 içerik");
+    expect(result).toContain("M4A içerik");
+    expect(mockClient.transcribeAudio).toHaveBeenNthCalledWith(
+      1,
+      expect.any(Uint8Array),
+      undefined,
+      undefined,
+      undefined,
+      "toplanti.mp3"
+    );
+    expect(mockClient.transcribeAudio).toHaveBeenNthCalledWith(
+      2,
+      expect.any(Uint8Array),
+      undefined,
+      undefined,
+      undefined,
+      "gorusme.m4a"
+    );
+  });
 });

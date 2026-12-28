@@ -201,18 +201,21 @@ export class StorageService {
         const path = joinPath(notesDir, e.name);
         let tags: string[] = [];
         let content = "";
+        let pinned = false;
 
         try {
           content = await readTextFile(path);
           const frontmatterMatch = content.match(/^---\r?\n([\s\S]*?)\r?\n---/);
           if (frontmatterMatch) {
-            const tagsMatch = frontmatterMatch[1].match(/tags:\s*\[(.*?)\]/);
+            const fm = frontmatterMatch[1];
+            const tagsMatch = fm.match(/tags:\s*\[(.*?)\]/);
             if (tagsMatch) {
               tags = tagsMatch[1]
                 .split(",")
                 .map((t) => t.trim().replace(/^"|"$/g, ""))
                 .filter(Boolean);
             }
+            pinned = /^pinned:\s*true\s*$/im.test(fm);
           }
         } catch { /* non-critical */ }
 
@@ -226,14 +229,62 @@ export class StorageService {
           path,
           tags,
           content,
+          pinned,
         });
       }
 
-      return notes.sort(
-        (a, b) => b.date.localeCompare(a.date) || b.filename.localeCompare(a.filename)
-      );
+      return notes.sort((a, b) => {
+        if (Boolean(a.pinned) !== Boolean(b.pinned)) {
+          return a.pinned ? -1 : 1;
+        }
+        return b.date.localeCompare(a.date) || b.filename.localeCompare(a.filename);
+      });
     } catch {
       return [];
     }
+  }
+
+  static async toggleNotePinned(notePath: string): Promise<boolean> {
+    const { readTextFile, writeTextFile } = await import("@tauri-apps/plugin-fs");
+    const raw = await readTextFile(notePath);
+    const frontmatterMatch = raw.match(/^---\r?\n([\s\S]*?)\r?\n---/);
+
+    let nextPinned: boolean;
+    let updated: string;
+
+    if (!frontmatterMatch) {
+      nextPinned = true;
+      updated = `---\npinned: true\n---\n\n${raw}`;
+    } else {
+      const eol = raw.includes("\r\n") ? "\r\n" : "\n";
+      const fm = frontmatterMatch[1];
+      const rest = raw.slice(frontmatterMatch[0].length);
+      const isCurrentlyPinned = /^pinned:\s*true\s*$/im.test(fm);
+
+      if (isCurrentlyPinned) {
+        nextPinned = false;
+        const remainingLines = fm
+          .split(/\r?\n/)
+          .filter((line) => !/^pinned:\s*.*$/i.test(line));
+        if (remainingLines.some((line) => line.trim().length > 0)) {
+          updated = `---${eol}${remainingLines.join(eol)}${eol}---${rest}`;
+        } else {
+          updated = rest.replace(/^\r?\n+/, "");
+        }
+      } else {
+        nextPinned = true;
+        const lines = fm.split(/\r?\n/);
+        const existingIdx = lines.findIndex((line) => /^pinned:\s*.*$/i.test(line));
+        if (existingIdx !== -1) {
+          lines[existingIdx] = "pinned: true";
+        } else {
+          lines.push("pinned: true");
+        }
+        updated = `---${eol}${lines.join(eol)}${eol}---${rest}`;
+      }
+    }
+
+    await writeTextFile(notePath, updated);
+    return nextPinned;
   }
 }

@@ -1,11 +1,33 @@
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useMemo } from "react";
 import { invoke } from "@tauri-apps/api/core";
+import {
+  AlertCircle,
+  Check,
+  Cpu,
+  Eye,
+  EyeOff,
+  FolderOpen,
+  Keyboard,
+  Languages,
+  Loader2,
+  Mic,
+  Palette,
+  Plug,
+  Plus,
+  Radar,
+  RefreshCw,
+  RotateCcw,
+  Trash2,
+  Wand2,
+} from "lucide-react";
 import type {
   AppConfig,
   AudioDevice,
   CustomTemplate,
+  DiscoveredLocalServer,
   MeetingType,
   OutputLanguage,
+  ThemeMode,
   TranscriptionLanguage,
 } from "../types";
 import {
@@ -19,19 +41,50 @@ import {
   validateProviderSettings,
   validateTranscriptionSettings,
 } from "../services/settingsApi";
+import {
+  scanLocalAiServers,
+  fetchProviderModels,
+} from "../services/localDiscovery";
 import { pickDirectory } from "../services/dialog";
 import { normalizeHomeBase } from "../services/config";
-import { getBasename } from "../utils/path";
+import { getBasename, isMacPlatform } from "../utils/path";
+import "../styles/settings.css";
 
 interface Props {
   config: AppConfig;
   onSave: (config: AppConfig) => Promise<boolean> | boolean | void;
+  onOpenOnboarding?: () => void;
+  onNotify?: (message: string, tone?: "info" | "success" | "error") => void;
 }
+
+const ERROR_FIELD_ID_MAP: Record<string, string> = {
+  apiKey: "settings-api-key",
+  apiBaseUrl: "settings-api-url",
+  chatModel: "settings-chat-model",
+  transcriptionApiKey: "settings-tx-api-key",
+  transcriptionApiBaseUrl: "settings-tx-api-url",
+  transcriptionModel: "settings-tx-model",
+};
 
 interface ObsidianVault {
   name: string;
   path: string;
 }
+
+type SectionId =
+  | "sec-recording"
+  | "sec-language"
+  | "sec-ai"
+  | "sec-storage"
+  | "sec-appearance";
+
+const NAV_SECTIONS: { id: SectionId; label: string; icon: typeof Mic }[] = [
+  { id: "sec-recording", label: "Kayıt & Algılama", icon: Mic },
+  { id: "sec-language", label: "Dil & Şablonlar", icon: Languages },
+  { id: "sec-ai", label: "Yapay Zeka (API)", icon: Cpu },
+  { id: "sec-storage", label: "Depolama & Obsidian", icon: FolderOpen },
+  { id: "sec-appearance", label: "Görünüm & Kısayollar", icon: Palette },
+];
 
 const BUILTIN_MEETING_TYPES: { value: MeetingType; label: string }[] = [
   { value: "general", label: "Genel" },
@@ -54,6 +107,19 @@ const OUTPUT_LANGUAGES: { value: OutputLanguage; label: string }[] = [
   { value: "tr", label: "Türkçe" },
   { value: "en", label: "English" },
   { value: "auto", label: "Transkript Dilinde" },
+];
+
+const THEME_OPTIONS: { value: ThemeMode; label: string; desc: string }[] = [
+  {
+    value: "dark",
+    label: "Studio Koyu",
+    desc: "Düşük ışıkta odaklı, yüksek kontrastlı stüdyo arayüzü",
+  },
+  {
+    value: "light",
+    label: "Editöryal Açık",
+    desc: "Gündüz çalışması için temiz, kağıt hissi veren görünüm",
+  },
 ];
 
 async function detectObsidianVaults(): Promise<ObsidianVault[]> {
@@ -92,9 +158,20 @@ async function detectObsidianVaults(): Promise<ObsidianVault[]> {
   }
 }
 
-export function SettingsScreen({ config, onSave }: Props) {
+export function SettingsScreen({
+  config,
+  onSave,
+  onOpenOnboarding,
+  onNotify,
+}: Props) {
   const [draft, setDraft] = useState<AppConfig>({ ...config });
   const [saved, setSaved] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
+  const [connectedServerId, setConnectedServerId] = useState<string | null>(
+    null
+  );
+  const [activeSection, setActiveSection] = useState<SectionId>("sec-recording");
   const [showApiKey, setShowApiKey] = useState(false);
   const [showTxApiKey, setShowTxApiKey] = useState(false);
   const [vaults, setVaults] = useState<ObsidianVault[]>([]);
@@ -108,7 +185,31 @@ export function SettingsScreen({ config, onSave }: Props) {
   const [txTesting, setTxTesting] = useState(false);
   const [newTplName, setNewTplName] = useState("");
   const [newTplInstructions, setNewTplInstructions] = useState("");
+  const [scanningLocal, setScanningLocal] = useState(false);
+  const [localScanDone, setLocalScanDone] = useState(false);
+  const [discoveredServers, setDiscoveredServers] = useState<
+    DiscoveredLocalServer[]
+  >([]);
+  const [chatModels, setChatModels] = useState<string[]>([]);
+  const [fetchingChatModels, setFetchingChatModels] = useState(false);
+  const [chatModelsMsg, setChatModelsMsg] = useState("");
+  const [txModels, setTxModels] = useState<string[]>([]);
+  const [fetchingTxModels, setFetchingTxModels] = useState(false);
+  const [txModelsMsg, setTxModelsMsg] = useState("");
   const savedTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const latestConfigThemeRef = useRef<ThemeMode>(
+    config.theme === "light" ? "light" : "dark"
+  );
+  const handleSaveRef = useRef<() => Promise<void>>(async () => {});
+
+  const isMac = isMacPlatform();
+  const activeTheme: ThemeMode = draft.theme === "light" ? "light" : "dark";
+  const isDirty = useMemo(
+    () => JSON.stringify(draft) !== JSON.stringify(config),
+    [draft, config]
+  );
+
+  latestConfigThemeRef.current = config.theme === "light" ? "light" : "dark";
 
   const chatPresets = listChatProviders();
   const txPresets = listTranscriptionProviders();
@@ -121,9 +222,66 @@ export function SettingsScreen({ config, onSave }: Props) {
     ...(draft.customTemplates ?? []).map((t) => ({ value: t.id, label: t.name })),
   ];
 
+  const shortcutRows = [
+    {
+      label: "Kaydı Başlat / Durdur",
+      scope: "Global",
+      keys: isMac ? ["⌘", "⇧", "R"] : ["Ctrl", "Shift", "R"],
+    },
+    {
+      label: "Kaydı Duraklat / Devam Et",
+      scope: "Global",
+      keys: isMac ? ["⌘", "⇧", "P"] : ["Ctrl", "Shift", "P"],
+    },
+    {
+      label: "Mikrofonu Sessize Al / Aç",
+      scope: "Global",
+      keys: isMac ? ["⌘", "⇧", "M"] : ["Ctrl", "Shift", "M"],
+    },
+    {
+      label: "Önemli An (Yer İmi) Ekle",
+      scope: "Global",
+      keys: isMac ? ["⌘", "⇧", "B"] : ["Ctrl", "Shift", "B"],
+    },
+    {
+      label: "Komut Paletini Aç",
+      scope: "Uygulama içi",
+      keys: isMac ? ["⌘", "K"] : ["Ctrl", "K"],
+    },
+  ];
+
   useEffect(() => {
     setDraft({ ...config });
   }, [config]);
+
+  useEffect(() => {
+    if (isDirty) {
+      setSaved(false);
+    }
+  }, [isDirty]);
+
+  // Live-preview theme selection; restore saved theme on unmount if discarded
+  useEffect(() => {
+    document.documentElement.dataset.theme = activeTheme;
+  }, [activeTheme]);
+
+  useEffect(() => {
+    return () => {
+      document.documentElement.dataset.theme = latestConfigThemeRef.current;
+    };
+  }, []);
+
+  // Keyboard shortcut: Ctrl/Cmd+S to save settings
+  useEffect(() => {
+    function handleKeyDown(e: KeyboardEvent) {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "s") {
+        e.preventDefault();
+        void handleSaveRef.current();
+      }
+    }
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, []);
 
   useEffect(() => {
     detectObsidianVaults().then(setVaults);
@@ -135,6 +293,37 @@ export function SettingsScreen({ config, onSave }: Props) {
       if (savedTimerRef.current) clearTimeout(savedTimerRef.current);
     };
   }, []);
+
+  useEffect(() => {
+    if (typeof IntersectionObserver === "undefined") return;
+    const elements = NAV_SECTIONS.map((s) => document.getElementById(s.id)).filter(
+      (el): el is HTMLElement => Boolean(el)
+    );
+    if (elements.length === 0) return;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const visible = entries
+          .filter((entry) => entry.isIntersecting)
+          .sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top);
+        if (visible.length > 0) {
+          setActiveSection(visible[0].target.id as SectionId);
+        }
+      },
+      { rootMargin: "-15% 0px -65% 0px", threshold: 0 }
+    );
+
+    for (const el of elements) observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+
+  function scrollToSection(id: SectionId) {
+    setActiveSection(id);
+    const el = document.getElementById(id);
+    if (el && typeof el.scrollIntoView === "function") {
+      el.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+  }
 
   function applyProvider(providerId: string) {
     setDraft((prev) => applyProviderSelection(prev, providerId));
@@ -177,17 +366,156 @@ export function SettingsScreen({ config, onSave }: Props) {
     setTxConnectionOk(null);
   }
 
-  function validate(): boolean {
+  async function handleScanLocalServers() {
+    setScanningLocal(true);
+    setLocalScanDone(false);
+    try {
+      const found = await scanLocalAiServers();
+      setDiscoveredServers(Array.isArray(found) ? found : []);
+    } catch {
+      setDiscoveredServers([]);
+    } finally {
+      setScanningLocal(false);
+      setLocalScanDone(true);
+    }
+  }
+
+  function handleConnectDiscoveredServer(server: DiscoveredLocalServer) {
+    const firstModel = server.models[0];
+    setConnectedServerId(server.id);
+    if (server.kind === "transcription") {
+      setDraft((prev) => ({
+        ...prev,
+        useSeparateTranscriptionProvider: true,
+        transcriptionProviderId: server.providerId,
+        transcriptionApiBaseUrl: server.baseUrl,
+        transcriptionModel: firstModel || prev.transcriptionModel || "whisper-1",
+      }));
+      if (server.models.length > 0) setTxModels(server.models);
+      setTxConnectionOk(null);
+      setTxConnectionMsg("");
+      onNotify?.(
+        `${server.name} ayarlara uygulandı — kalıcı olması için Kaydet'e basın`,
+        "info"
+      );
+      return;
+    }
+
+    setDraft((prev) => {
+      const next = applyProviderSelection(prev, server.providerId);
+      next.apiBaseUrl = server.baseUrl;
+      if (firstModel) {
+        next.chatModel = firstModel;
+      }
+      if (server.kind === "both" && firstModel && !next.useSeparateTranscriptionProvider) {
+        next.transcriptionModel = firstModel;
+      }
+      return next;
+    });
+    if (server.models.length > 0) {
+      setChatModels(server.models);
+      if (server.kind === "both") setTxModels(server.models);
+    }
+    setConnectionOk(null);
+    setConnectionMsg("");
+    onNotify?.(
+      `${server.name} ayarlara uygulandı — kalıcı olması için Kaydet'e basın`,
+      "info"
+    );
+  }
+
+  async function handleFetchChatModels() {
+    setFetchingChatModels(true);
+    setChatModelsMsg("");
+    try {
+      const models = await fetchProviderModels({
+        providerId: draft.providerId ?? "openai",
+        apiKey: draft.apiKey,
+        apiBaseUrl: draft.apiBaseUrl,
+        azureApiVersion: draft.azureApiVersion,
+      });
+      setChatModels(models);
+      setChatModelsMsg(
+        models.length > 0
+          ? `${models.length} model listelendi.`
+          : "Model listesi boş döndü."
+      );
+    } catch (e) {
+      setChatModelsMsg((e as Error).message || "Modeller alınamadı.");
+    } finally {
+      setFetchingChatModels(false);
+    }
+  }
+
+  async function handleFetchTxModels() {
+    setFetchingTxModels(true);
+    setTxModelsMsg("");
+    try {
+      const models = await fetchProviderModels({
+        providerId: draft.transcriptionProviderId ?? "local-whisper",
+        apiKey: draft.transcriptionApiKey ?? "",
+        apiBaseUrl: draft.transcriptionApiBaseUrl,
+        azureApiVersion: draft.transcriptionAzureApiVersion,
+      });
+      setTxModels(models);
+      setTxModelsMsg(
+        models.length > 0
+          ? `${models.length} model listelendi.`
+          : "Model listesi boş döndü."
+      );
+    } catch (e) {
+      setTxModelsMsg((e as Error).message || "Modeller alınamadı.");
+    } finally {
+      setFetchingTxModels(false);
+    }
+  }
+
+  function validateForSave(): Record<string, string> {
     const main = validateProviderSettings(draft);
     const tx = validateTranscriptionSettings(draft);
-    setErrors({ ...main.errors, ...tx.errors });
-    return main.ok && tx.ok;
+    const nextErrors: Record<string, string> = { ...main.errors, ...tx.errors };
+
+    // Allow saving general preferences before an API key is configured.
+    if (!draft.apiKey?.trim()) {
+      delete nextErrors.apiKey;
+      const needsUrl =
+        !activePreset?.baseUrl ||
+        activePreset.id === "custom-openai" ||
+        activePreset.id === "azure-openai" ||
+        activePreset.id === "legacy-openai";
+      if (needsUrl && !draft.apiBaseUrl?.trim()) {
+        delete nextErrors.apiBaseUrl;
+      }
+    }
+
+    if (
+      draft.useSeparateTranscriptionProvider &&
+      !draft.transcriptionApiKey?.trim()
+    ) {
+      delete nextErrors.transcriptionApiKey;
+      const needsTxUrl =
+        !activeTxPreset?.baseUrl ||
+        activeTxPreset.id === "custom-openai" ||
+        activeTxPreset.id === "azure-openai" ||
+        activeTxPreset.id === "legacy-openai";
+      if (needsTxUrl && !draft.transcriptionApiBaseUrl?.trim()) {
+        delete nextErrors.transcriptionApiBaseUrl;
+      }
+    }
+
+    setErrors(nextErrors);
+    return nextErrors;
   }
 
   async function handleTestConnection() {
     const main = validateProviderSettings(draft);
     setErrors((prev) => ({ ...prev, ...main.errors }));
-    if (!main.ok) return;
+    if (!main.ok) {
+      const firstErr = Object.values(main.errors)[0] ?? "Bağlantı ayarları geçersiz.";
+      setConnectionOk(false);
+      setConnectionMsg(firstErr);
+      return;
+    }
     setTesting(true);
     setConnectionMsg("");
     setConnectionOk(null);
@@ -209,7 +537,13 @@ export function SettingsScreen({ config, onSave }: Props) {
       useSeparateTranscriptionProvider: true,
     });
     setErrors((prev) => ({ ...prev, ...tx.errors }));
-    if (!tx.ok) return;
+    if (!tx.ok) {
+      const firstErr =
+        Object.values(tx.errors)[0] ?? "Transkripsiyon ayarları geçersiz.";
+      setTxConnectionOk(false);
+      setTxConnectionMsg(firstErr);
+      return;
+    }
     setTxTesting(true);
     setTxConnectionMsg("");
     setTxConnectionOk(null);
@@ -236,9 +570,11 @@ export function SettingsScreen({ config, onSave }: Props) {
       });
       if (selected) {
         setDraft((prev) => ({ ...prev, [field]: selected }));
+        onNotify?.("Klasör seçildi — kaydetmek için Kaydet'e basın", "info");
       }
     } catch (e) {
       console.warn("Directory picker failed:", e);
+      onNotify?.("Klasör seçici açılamadı.", "error");
     }
   }
 
@@ -254,6 +590,7 @@ export function SettingsScreen({ config, onSave }: Props) {
     }));
     setNewTplName("");
     setNewTplInstructions("");
+    onNotify?.(`"${name}" şablonu eklendi — kaydetmek için Kaydet'e basın`, "info");
   }
 
   function handleDeleteTemplate(id: string) {
@@ -263,668 +600,1273 @@ export function SettingsScreen({ config, onSave }: Props) {
       defaultMeetingType:
         prev.defaultMeetingType === id ? "general" : prev.defaultMeetingType,
     }));
+    onNotify?.("Şablon kaldırıldı — kaydetmek için Kaydet'e basın", "info");
+  }
+
+  function handleRevert() {
+    setDraft({ ...config });
+    setErrors({});
+    setSaveError(null);
+    setSaved(false);
+    setConnectedServerId(null);
+    document.documentElement.dataset.theme = latestConfigThemeRef.current;
+    onNotify?.("Kaydedilmemiş değişiklikler geri alındı", "info");
   }
 
   const handleSave = async () => {
-    if (!validate()) return;
-    const result = await onSave(draft);
-    if (result !== false) {
+    if (saving) return;
+    const validationErrors = validateForSave();
+    const errorEntries = Object.entries(validationErrors);
+    if (errorEntries.length > 0) {
+      const [firstKey, firstMsg] = errorEntries[0];
+      const msg = `Kaydedilemedi: ${firstMsg}`;
+      setSaved(false);
+      setSaveError(msg);
+      onNotify?.(msg, "error");
+      const fieldId = ERROR_FIELD_ID_MAP[firstKey];
+      const targetEl = fieldId ? document.getElementById(fieldId) : null;
+      if (targetEl) {
+        targetEl.scrollIntoView?.({ behavior: "smooth", block: "center" });
+        targetEl.focus?.();
+      }
+      return;
+    }
+
+    setSaveError(null);
+    setSaving(true);
+    try {
+      const result = await onSave(draft);
+      if (result === false) {
+        setSaved(false);
+        setSaveError("Ayarlar kaydedilemedi. Lütfen tekrar deneyin.");
+        return;
+      }
       setSaved(true);
       if (savedTimerRef.current) clearTimeout(savedTimerRef.current);
       savedTimerRef.current = setTimeout(() => {
         savedTimerRef.current = null;
         setSaved(false);
-      }, 2000);
+      }, 3000);
+    } catch (e) {
+      const msg = e instanceof Error ? e.message : String(e);
+      setSaved(false);
+      setSaveError(`Ayarlar kaydedilemedi: ${msg}`);
+    } finally {
+      setSaving(false);
     }
   };
 
+  handleSaveRef.current = handleSave;
+
   return (
     <div className="screen settings-screen">
-      <h1>Ayarlar</h1>
-
-      <div className="setting-section">
-        <div className="setting-section-title">Kayıt &amp; Algılama Yapılandırması</div>
-
-        <div className="setting-group">
-          <label id="record-mode-label">Kayıt Modu</label>
-          <div className="segmented-control" role="radiogroup" aria-labelledby="record-mode-label">
-            <button
-              role="radio"
-              aria-checked={draft.useLoopback}
-              className={`segmented-btn ${draft.useLoopback ? "active" : ""}`}
-              onClick={() => setDraft({ ...draft, useLoopback: true })}
-            >
-              Toplantı Modu
-            </button>
-            <button
-              role="radio"
-              aria-checked={!draft.useLoopback}
-              className={`segmented-btn ${!draft.useLoopback ? "active" : ""}`}
-              onClick={() => setDraft({ ...draft, useLoopback: false })}
-            >
-              Sadece Mikrofon
-            </button>
-          </div>
-          <p className="setting-hint">
-            {draft.useLoopback
-              ? "Hem karşı tarafın sesini (sistem sesi) hem de sizin sesinizi (mikrofon) aynı anda yakalar."
-              : "Yalnızca mikrofon kaydı — sadece kendi sesiniz kaydedilir."}
+      <header className="settings-header settings-header-row">
+        <div>
+          <h1>Ayarlar</h1>
+          <p className="settings-subtitle">
+            Kayıt kaynakları, yapay zeka sağlayıcıları, depolama yolları ve arayüz tercihleri.
           </p>
         </div>
-
-        {audioDevices.filter((d) => !d.is_loopback).length > 0 && (
-          <div className="setting-group">
-            <label htmlFor="settings-input-device">Mikrofon</label>
-            <select
-              id="settings-input-device"
-              value={draft.selectedInputDevice || ""}
-              onChange={(e) =>
-                setDraft({
-                  ...draft,
-                  selectedInputDevice: e.target.value || undefined,
-                })
-              }
-              className="setting-select"
-            >
-              <option value="">Varsayılan Mikrofon</option>
-              {audioDevices
-                .filter((d) => !d.is_loopback)
-                .map((d) => (
-                  <option key={d.id} value={d.id}>
-                    {d.name}{d.is_default ? " (varsayılan)" : ""}
-                  </option>
-                ))}
-            </select>
-            <p className="setting-hint">
-              Kayıtta kullanılacak mikrofon cihazını seçin.
-            </p>
-          </div>
-        )}
-
-        <div className="setting-group">
-          <label id="transcription-mode-label">Transkripsiyon Modu</label>
-          <div className="segmented-control" role="radiogroup" aria-labelledby="transcription-mode-label">
-            <button
-              role="radio"
-              aria-checked={draft.liveTranscription}
-              className={`segmented-btn ${draft.liveTranscription ? "active" : ""}`}
-              onClick={() => setDraft({ ...draft, liveTranscription: true })}
-            >
-              Arka Plan (Hızlı)
-            </button>
-            <button
-              role="radio"
-              aria-checked={!draft.liveTranscription}
-              className={`segmented-btn ${!draft.liveTranscription ? "active" : ""}`}
-              onClick={() => setDraft({ ...draft, liveTranscription: false })}
-            >
-              Klasik
-            </button>
-          </div>
-          <p className="setting-hint">
-            {draft.liveTranscription
-              ? "Kayıt sırasında chunk'lar arka planda transkribe edilir. Toplantı bitince sadece not üretimi beklenir."
-              : "Tüm transkripsiyon ve not üretimi toplantı bittikten sonra yapılır."}
-          </p>
-        </div>
-
-        <div className="setting-group">
-          <label id="default-meeting-type-label">Varsayılan Toplantı Türü</label>
-          <div className="segmented-control segmented-wrap" role="radiogroup" aria-labelledby="default-meeting-type-label">
-            {allMeetingTypes.map((mt) => (
-              <button
-                key={mt.value}
-                role="radio"
-                aria-checked={(draft.defaultMeetingType ?? "general") === mt.value}
-                className={`segmented-btn ${(draft.defaultMeetingType ?? "general") === mt.value ? "active" : ""}`}
-                onClick={() => setDraft({ ...draft, defaultMeetingType: mt.value })}
-              >
-                {mt.label}
-              </button>
-            ))}
-          </div>
-          <p className="setting-hint">
-            Not üretiminde kullanılacak varsayılan toplantı şablonu.
-          </p>
-        </div>
-
-        <div className="setting-group">
-          <label className="setting-checkbox-row" htmlFor="settings-meeting-notify">
-            <input
-              id="settings-meeting-notify"
-              type="checkbox"
-              checked={draft.meetingDetectionNotifications !== false}
-              onChange={(e) =>
-                setDraft({
-                  ...draft,
-                  meetingDetectionNotifications: e.target.checked,
-                })
-              }
-            />
-            <span>Toplantı uygulaması algılandığında bildirim gönder</span>
-          </label>
-          <p className="setting-hint">
-            Zoom, Microsoft Teams, Discord, Slack, Webex veya Google Meet açıldığında tek seferlik hatırlatma gösterir.
-          </p>
-        </div>
-      </div>
-
-      <div className="setting-section">
-        <div className="setting-section-title">Dil &amp; Özel Şablonlar</div>
-
-        <div className="setting-row-2">
-          <div className="setting-group">
-            <label htmlFor="settings-tx-lang">Transkripsiyon Dili</label>
-            <select
-              id="settings-tx-lang"
-              value={draft.transcriptionLanguage ?? "tr"}
-              onChange={(e) =>
-                setDraft({
-                  ...draft,
-                  transcriptionLanguage: e.target.value as TranscriptionLanguage,
-                })
-              }
-              className="setting-select"
-            >
-              {TRANSCRIPTION_LANGUAGES.map((l) => (
-                <option key={l.value} value={l.value}>
-                  {l.label}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <div className="setting-group">
-            <label htmlFor="settings-output-lang">Not Çıktı Dili</label>
-            <select
-              id="settings-output-lang"
-              value={draft.outputLanguage ?? "tr"}
-              onChange={(e) =>
-                setDraft({
-                  ...draft,
-                  outputLanguage: e.target.value as OutputLanguage,
-                })
-              }
-              className="setting-select"
-            >
-              {OUTPUT_LANGUAGES.map((l) => (
-                <option key={l.value} value={l.value}>
-                  {l.label}
-                </option>
-              ))}
-            </select>
-          </div>
-        </div>
-
-        <div className="setting-group">
-          <label>Özel Toplantı Şablonları</label>
-          {(draft.customTemplates ?? []).length > 0 && (
-            <ul className="template-list">
-              {(draft.customTemplates ?? []).map((tpl) => (
-                <li key={tpl.id} className="template-card">
-                  <div className="template-card-body">
-                    <span className="template-card-name">{tpl.name}</span>
-                    <p className="template-card-desc">{tpl.promptInstructions}</p>
-                  </div>
-                  <button
-                    type="button"
-                    className="btn-action btn-action-danger"
-                    onClick={() => handleDeleteTemplate(tpl.id)}
-                    aria-label={`${tpl.name} şablonunu sil`}
-                  >
-                    Sil
-                  </button>
-                </li>
-              ))}
-            </ul>
-          )}
-
-          <div className="template-form">
-            <input
-              type="text"
-              value={newTplName}
-              onChange={(e) => setNewTplName(e.target.value)}
-              placeholder="Şablon adı (örn. Müşteri Görüşmesi)"
-              aria-label="Yeni şablon adı"
-            />
-            <textarea
-              value={newTplInstructions}
-              onChange={(e) => setNewTplInstructions(e.target.value)}
-              placeholder="AI için özel yönergeler (örn. Müşteri beklentileri, bütçe ve sonraki adımları vurgula)"
-              aria-label="Yeni şablon yönergeleri"
-              rows={2}
-            />
-            <button
-              type="button"
-              className="btn-secondary"
-              onClick={handleAddTemplate}
-              disabled={!newTplName.trim() || !newTplInstructions.trim()}
-            >
-              + Şablon Ekle
-            </button>
-          </div>
-        </div>
-      </div>
-
-      <div className="setting-section">
-        <div className="setting-section-title">API Yapılandırması — Not Üretimi (Chat)</div>
-
-        <div className="setting-group">
-          <label htmlFor="settings-provider">Sağlayıcı</label>
-          <select
-            id="settings-provider"
-            value={draft.providerId ?? "openai"}
-            onChange={(e) => applyProvider(e.target.value)}
-            className="setting-select"
-          >
-            {chatPresets.map((p) => (
-              <option key={p.id} value={p.id}>
-                {p.displayName}
-                {!p.featured ? " (legacy)" : ""}
-              </option>
-            ))}
-          </select>
-          {activePreset?.notes && (
-            <p className="setting-hint">{activePreset.notes}</p>
-          )}
-        </div>
-
-        <div className="setting-group">
-          <label htmlFor="settings-api-key">
-            API Key{activePreset?.auth.style === "none" ? " (opsiyonel)" : ""}
-          </label>
-          <div className="input-with-toggle">
-            <input
-              id="settings-api-key"
-              type={showApiKey ? "text" : "password"}
-              value={draft.apiKey}
-              onChange={(e) => {
-                setDraft({ ...draft, apiKey: e.target.value });
-                if (errors.apiKey) setErrors((p) => ({ ...p, apiKey: "" }));
-              }}
-              placeholder={
-                activePreset?.auth.style === "none"
-                  ? "Yerel sunucu için gerekmez"
-                  : "API anahtarı"
-              }
-              className={errors.apiKey ? "input-error" : ""}
-            />
-            <button
-              type="button"
-              className="btn-toggle-secret"
-              onClick={() => setShowApiKey((v) => !v)}
-              aria-label="API anahtarını göster/gizle"
-              aria-pressed={showApiKey}
-            >
-              {showApiKey ? "Gizle" : "Göster"}
-            </button>
-          </div>
-          {errors.apiKey && <p className="setting-error">{errors.apiKey}</p>}
-        </div>
-
-        <div className="setting-group">
-          <label htmlFor="settings-api-url">API Base URL</label>
-          <input
-            id="settings-api-url"
-            type="text"
-            value={draft.apiBaseUrl}
-            onChange={(e) => {
-              setDraft({ ...draft, apiBaseUrl: e.target.value });
-              if (errors.apiBaseUrl) setErrors((p) => ({ ...p, apiBaseUrl: "" }));
-            }}
-            placeholder={activePreset?.baseUrl || "https://..."}
-            className={errors.apiBaseUrl ? "input-error" : ""}
-          />
-          {errors.apiBaseUrl && <p className="setting-error">{errors.apiBaseUrl}</p>}
-        </div>
-
-        <div className="setting-group">
-          <label htmlFor="settings-chat-model">Chat modeli</label>
-          <input
-            id="settings-chat-model"
-            type="text"
-            value={draft.chatModel ?? ""}
-            onChange={(e) => {
-              setDraft({ ...draft, chatModel: e.target.value || undefined });
-              if (errors.chatModel) setErrors((p) => ({ ...p, chatModel: "" }));
-            }}
-            placeholder={activePreset?.defaultModels.chat}
-            className={errors.chatModel ? "input-error" : ""}
-          />
-          {errors.chatModel && <p className="setting-error">{errors.chatModel}</p>}
-        </div>
-
-        {!draft.useSeparateTranscriptionProvider &&
-          activePreset?.capabilities.transcription !== false && (
-            <div className="setting-group">
-              <label htmlFor="settings-transcription-model">
-                Transkripsiyon modeli
-              </label>
-              <input
-                id="settings-transcription-model"
-                type="text"
-                value={draft.transcriptionModel ?? ""}
-                onChange={(e) =>
-                  setDraft({
-                    ...draft,
-                    transcriptionModel: e.target.value || undefined,
-                  })
-                }
-                placeholder={activePreset?.defaultModels.transcription}
-              />
-            </div>
-          )}
-
-        {activePreset?.requiresApiVersion && (
-          <div className="setting-group">
-            <label htmlFor="settings-azure-version">Azure API version</label>
-            <input
-              id="settings-azure-version"
-              type="text"
-              value={draft.azureApiVersion ?? "2024-06-01"}
-              onChange={(e) =>
-                setDraft({ ...draft, azureApiVersion: e.target.value })
-              }
-            />
-          </div>
-        )}
-
-        <div className="setting-group">
+        {onOpenOnboarding && (
           <button
             type="button"
-            className="btn-secondary"
-            onClick={handleTestConnection}
-            disabled={testing}
-            aria-label="Bağlantıyı test et"
+            className="settings-btn-secondary"
+            onClick={onOpenOnboarding}
           >
-            {testing ? "Test ediliyor…" : "Bağlantıyı test et"}
+            <Wand2 size={14} strokeWidth={1.75} aria-hidden="true" />
+            <span>Kurulum Sihirbazı</span>
           </button>
-          {connectionMsg && (
-            <p
-              className={connectionOk ? "setting-success" : "setting-error"}
-              role="status"
-            >
-              {connectionMsg}
-            </p>
-          )}
-        </div>
+        )}
+      </header>
 
-        <div className="split-provider-box">
-          <label className="setting-checkbox-row" htmlFor="settings-separate-tx">
-            <input
-              id="settings-separate-tx"
-              type="checkbox"
-              checked={Boolean(draft.useSeparateTranscriptionProvider)}
-              onChange={(e) => handleToggleSeparateTx(e.target.checked)}
-            />
-            <span>Transkripsiyon için ayrı sağlayıcı kullan (örn. Anthropic + Groq / Ollama + Yerel Whisper)</span>
-          </label>
+      <div className="settings-layout">
+        <nav className="settings-rail" aria-label="Ayar kategorileri">
+          <div className="settings-rail-label">Kategoriler</div>
+          {NAV_SECTIONS.map((section) => {
+            const Icon = section.icon;
+            const isActive = activeSection === section.id;
+            return (
+              <button
+                key={section.id}
+                type="button"
+                className={`settings-rail-btn ${isActive ? "active" : ""}`}
+                aria-current={isActive ? "location" : undefined}
+                onClick={() => scrollToSection(section.id)}
+              >
+                <span className="settings-rail-icon" aria-hidden="true">
+                  <Icon size={16} strokeWidth={1.75} />
+                </span>
+                <span>{section.label}</span>
+              </button>
+            );
+          })}
+        </nav>
 
-          {draft.useSeparateTranscriptionProvider && (
-            <div className="split-provider-fields">
-              <div className="setting-group">
-                <label htmlFor="settings-tx-provider">Transkripsiyon Sağlayıcısı</label>
-                <select
-                  id="settings-tx-provider"
-                  value={draft.transcriptionProviderId ?? "local-whisper"}
-                  onChange={(e) => applyTxProvider(e.target.value)}
-                  className="setting-select"
+        <div className="settings-body">
+          {/* ── 1. Kayıt & Algılama ── */}
+          <section id="sec-recording" className="settings-section">
+            <div className="settings-section-header">
+              <span className="settings-section-icon" aria-hidden="true">
+                <Mic size={17} strokeWidth={1.75} />
+              </span>
+              <div className="settings-section-heading">
+                <h2 className="settings-section-title">
+                  Kayıt &amp; Algılama Yapılandırması
+                </h2>
+                <p className="settings-section-desc">
+                  Ses kaynakları, transkripsiyon çalışma modu ve toplantı algılama tercihleri.
+                </p>
+              </div>
+            </div>
+
+            <div className="settings-group">
+              <label id="record-mode-label">Kayıt Modu</label>
+              <div
+                className="settings-segmented"
+                role="radiogroup"
+                aria-labelledby="record-mode-label"
+              >
+                <button
+                  type="button"
+                  role="radio"
+                  aria-checked={draft.useLoopback}
+                  className={`settings-segmented-btn ${draft.useLoopback ? "active" : ""}`}
+                  onClick={() => setDraft({ ...draft, useLoopback: true })}
                 >
-                  {txPresets.map((p) => (
-                    <option key={p.id} value={p.id}>
-                      {p.displayName}
+                  Toplantı Modu
+                </button>
+                <button
+                  type="button"
+                  role="radio"
+                  aria-checked={!draft.useLoopback}
+                  className={`settings-segmented-btn ${!draft.useLoopback ? "active" : ""}`}
+                  onClick={() => setDraft({ ...draft, useLoopback: false })}
+                >
+                  Sadece Mikrofon
+                </button>
+              </div>
+              <p className="settings-hint">
+                {draft.useLoopback
+                  ? "Hem karşı tarafın sesini (sistem sesi) hem de sizin sesinizi (mikrofon) aynı anda yakalar."
+                  : "Yalnızca mikrofon kaydı — sadece kendi sesiniz kaydedilir."}
+              </p>
+            </div>
+
+            {audioDevices.filter((d) => !d.is_loopback).length > 0 && (
+              <div className="settings-group">
+                <label htmlFor="settings-input-device">Mikrofon</label>
+                <select
+                  id="settings-input-device"
+                  value={draft.selectedInputDevice || ""}
+                  onChange={(e) =>
+                    setDraft({
+                      ...draft,
+                      selectedInputDevice: e.target.value || undefined,
+                    })
+                  }
+                  className="settings-select"
+                >
+                  <option value="">Varsayılan Mikrofon</option>
+                  {audioDevices
+                    .filter((d) => !d.is_loopback)
+                    .map((d) => (
+                      <option key={d.id} value={d.id}>
+                        {d.name}
+                        {d.is_default ? " (varsayılan)" : ""}
+                      </option>
+                    ))}
+                </select>
+                <p className="settings-hint">
+                  Kayıtta kullanılacak mikrofon cihazını seçin.
+                </p>
+              </div>
+            )}
+
+            <div className="settings-group">
+              <label id="transcription-mode-label">Transkripsiyon Modu</label>
+              <div
+                className="settings-segmented"
+                role="radiogroup"
+                aria-labelledby="transcription-mode-label"
+              >
+                <button
+                  type="button"
+                  role="radio"
+                  aria-checked={draft.liveTranscription}
+                  className={`settings-segmented-btn ${draft.liveTranscription ? "active" : ""}`}
+                  onClick={() => setDraft({ ...draft, liveTranscription: true })}
+                >
+                  Arka Plan (Hızlı)
+                </button>
+                <button
+                  type="button"
+                  role="radio"
+                  aria-checked={!draft.liveTranscription}
+                  className={`settings-segmented-btn ${!draft.liveTranscription ? "active" : ""}`}
+                  onClick={() => setDraft({ ...draft, liveTranscription: false })}
+                >
+                  Klasik
+                </button>
+              </div>
+              <p className="settings-hint">
+                {draft.liveTranscription
+                  ? "Kayıt sırasında chunk'lar arka planda transkribe edilir. Toplantı bitince sadece not üretimi beklenir."
+                  : "Tüm transkripsiyon ve not üretimi toplantı bittikten sonra yapılır."}
+              </p>
+            </div>
+
+            <div className="settings-group">
+              <label id="default-meeting-type-label">
+                Varsayılan Toplantı Türü
+              </label>
+              <div
+                className="settings-segmented wrap"
+                role="radiogroup"
+                aria-labelledby="default-meeting-type-label"
+              >
+                {allMeetingTypes.map((mt) => (
+                  <button
+                    key={mt.value}
+                    type="button"
+                    role="radio"
+                    aria-checked={(draft.defaultMeetingType ?? "general") === mt.value}
+                    className={`settings-segmented-btn ${
+                      (draft.defaultMeetingType ?? "general") === mt.value
+                        ? "active"
+                        : ""
+                    }`}
+                    onClick={() =>
+                      setDraft({ ...draft, defaultMeetingType: mt.value })
+                    }
+                  >
+                    {mt.label}
+                  </button>
+                ))}
+              </div>
+              <p className="settings-hint">
+                Not üretiminde kullanılacak varsayılan toplantı şablonu.
+              </p>
+            </div>
+
+            <div className="settings-group">
+              <label
+                className="settings-checkbox-row"
+                htmlFor="settings-meeting-notify"
+              >
+                <input
+                  id="settings-meeting-notify"
+                  type="checkbox"
+                  checked={draft.meetingDetectionNotifications !== false}
+                  onChange={(e) =>
+                    setDraft({
+                      ...draft,
+                      meetingDetectionNotifications: e.target.checked,
+                    })
+                  }
+                />
+                <span>Toplantı uygulaması algılandığında bildirim gönder</span>
+              </label>
+              <p className="settings-hint">
+                Zoom, Microsoft Teams, Discord, Slack, Webex veya Google Meet açıldığında tek seferlik hatırlatma gösterir.
+              </p>
+            </div>
+          </section>
+
+          {/* ── 2. Dil & Özel Şablonlar ── */}
+          <section id="sec-language" className="settings-section">
+            <div className="settings-section-header">
+              <span className="settings-section-icon" aria-hidden="true">
+                <Languages size={17} strokeWidth={1.75} />
+              </span>
+              <div className="settings-section-heading">
+                <h2 className="settings-section-title">
+                  Dil &amp; Özel Şablonlar
+                </h2>
+                <p className="settings-section-desc">
+                  Konuşma tanıma dili, üretilen not dili ve özel toplantı prompt şablonları.
+                </p>
+              </div>
+            </div>
+
+            <div className="settings-row-2">
+              <div className="settings-group">
+                <label htmlFor="settings-tx-lang">Transkripsiyon Dili</label>
+                <select
+                  id="settings-tx-lang"
+                  value={draft.transcriptionLanguage ?? "tr"}
+                  onChange={(e) =>
+                    setDraft({
+                      ...draft,
+                      transcriptionLanguage: e.target.value as TranscriptionLanguage,
+                    })
+                  }
+                  className="settings-select"
+                >
+                  {TRANSCRIPTION_LANGUAGES.map((l) => (
+                    <option key={l.value} value={l.value}>
+                      {l.label}
                     </option>
                   ))}
                 </select>
-                {activeTxPreset?.notes && (
-                  <p className="setting-hint">{activeTxPreset.notes}</p>
-                )}
               </div>
 
-              <div className="setting-group">
-                <label htmlFor="settings-tx-api-key">
-                  Transkripsiyon API Key
-                  {activeTxPreset?.auth.style === "none" ? " (opsiyonel)" : ""}
-                </label>
-                <div className="input-with-toggle">
-                  <input
-                    id="settings-tx-api-key"
-                    type={showTxApiKey ? "text" : "password"}
-                    value={draft.transcriptionApiKey ?? ""}
-                    onChange={(e) => {
-                      setDraft({ ...draft, transcriptionApiKey: e.target.value });
-                      if (errors.transcriptionApiKey) {
-                        setErrors((p) => ({ ...p, transcriptionApiKey: "" }));
-                      }
-                    }}
-                    placeholder={
-                      activeTxPreset?.auth.style === "none"
-                        ? "Yerel sunucu için gerekmez"
-                        : "Transkripsiyon API anahtarı"
-                    }
-                    className={errors.transcriptionApiKey ? "input-error" : ""}
-                  />
-                  <button
-                    type="button"
-                    className="btn-toggle-secret"
-                    onClick={() => setShowTxApiKey((v) => !v)}
-                    aria-label="Transkripsiyon API anahtarını göster/gizle"
-                    aria-pressed={showTxApiKey}
-                  >
-                    {showTxApiKey ? "Gizle" : "Göster"}
-                  </button>
+              <div className="settings-group">
+                <label htmlFor="settings-output-lang">Not Çıktı Dili</label>
+                <select
+                  id="settings-output-lang"
+                  value={draft.outputLanguage ?? "tr"}
+                  onChange={(e) =>
+                    setDraft({
+                      ...draft,
+                      outputLanguage: e.target.value as OutputLanguage,
+                    })
+                  }
+                  className="settings-select"
+                >
+                  {OUTPUT_LANGUAGES.map((l) => (
+                    <option key={l.value} value={l.value}>
+                      {l.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
+
+            <div className="settings-group">
+              <label htmlFor="settings-vocab">Özel Terim Sözlüğü</label>
+              <textarea
+                id="settings-vocab"
+                className="settings-textarea"
+                rows={3}
+                value={draft.customVocabulary ?? ""}
+                onChange={(e) =>
+                  setDraft({ ...draft, customVocabulary: e.target.value })
+                }
+                placeholder="Örn. MeetBrief, Kubernetes, OKR, Q4, Acme Corp"
+              />
+              <p className="settings-hint">
+                Kısaltmalar, ürün adları, teknik terimler veya şirket isimlerini virgülle ayırarak girin. Whisper transkripsiyon doğruluğunu belirgin şekilde artırır.
+              </p>
+            </div>
+
+            <div className="settings-group">
+              <label>Özel Toplantı Şablonları</label>
+              {(draft.customTemplates ?? []).length > 0 && (
+                <ul className="settings-template-list">
+                  {(draft.customTemplates ?? []).map((tpl) => (
+                    <li key={tpl.id} className="settings-template-card">
+                      <div className="settings-template-body">
+                        <span className="settings-template-name">{tpl.name}</span>
+                        <p className="settings-template-desc">
+                          {tpl.promptInstructions}
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        className="settings-btn-danger"
+                        onClick={() => handleDeleteTemplate(tpl.id)}
+                        aria-label={`${tpl.name} şablonunu sil`}
+                      >
+                        <Trash2 size={14} strokeWidth={1.75} aria-hidden="true" />
+                        <span>Sil</span>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+
+              <div className="settings-template-form">
+                <input
+                  type="text"
+                  className="settings-input"
+                  value={newTplName}
+                  onChange={(e) => setNewTplName(e.target.value)}
+                  placeholder="Şablon adı (örn. Müşteri Görüşmesi)"
+                  aria-label="Yeni şablon adı"
+                />
+                <textarea
+                  className="settings-textarea"
+                  value={newTplInstructions}
+                  onChange={(e) => setNewTplInstructions(e.target.value)}
+                  placeholder="AI için özel yönergeler (örn. Müşteri beklentileri, bütçe ve sonraki adımları vurgula)"
+                  aria-label="Yeni şablon yönergeleri"
+                  rows={2}
+                />
+                <button
+                  type="button"
+                  className="settings-btn-secondary"
+                  onClick={handleAddTemplate}
+                  disabled={!newTplName.trim() || !newTplInstructions.trim()}
+                >
+                  <Plus size={14} strokeWidth={1.75} aria-hidden="true" />
+                  <span>+ Şablon Ekle</span>
+                </button>
+              </div>
+            </div>
+          </section>
+
+          {/* ── 3. Yapay Zeka (API) ── */}
+          <section id="sec-ai" className="settings-section">
+            <div className="settings-section-header">
+              <span className="settings-section-icon" aria-hidden="true">
+                <Cpu size={17} strokeWidth={1.75} />
+              </span>
+              <div className="settings-section-heading">
+                <h2 className="settings-section-title">
+                  API Yapılandırması — Not Üretimi (Chat)
+                </h2>
+                <p className="settings-section-desc">
+                  Bulut veya yerel yapay zeka modelleriyle not üretimi ve transkripsiyon bağlantıları.
+                </p>
+              </div>
+            </div>
+
+            <div className="discovery-box">
+              <div className="discovery-header">
+                <div>
+                  <strong className="settings-subsection-title">
+                    Yerel Sunucu Keşfi
+                  </strong>
+                  <p className="settings-hint">
+                    Ollama, LM Studio, llama.cpp, Jan veya Speaches/Whisper sunucularını otomatik bulup tek tıkla bağlayın.
+                  </p>
                 </div>
-                {errors.transcriptionApiKey && (
-                  <p className="setting-error">{errors.transcriptionApiKey}</p>
-                )}
+                <button
+                  type="button"
+                  className="settings-btn-secondary"
+                  onClick={handleScanLocalServers}
+                  disabled={scanningLocal}
+                >
+                  {scanningLocal ? (
+                    <Loader2
+                      size={14}
+                      strokeWidth={1.75}
+                      className="timeline-spinner"
+                      aria-hidden="true"
+                    />
+                  ) : (
+                    <Radar size={14} strokeWidth={1.75} aria-hidden="true" />
+                  )}
+                  <span>
+                    {scanningLocal ? "Taranıyor…" : "Yerel Sunucuları Tara"}
+                  </span>
+                </button>
               </div>
 
-              <div className="setting-group">
-                <label htmlFor="settings-tx-api-url">Transkripsiyon Base URL</label>
-                <input
-                  id="settings-tx-api-url"
-                  type="text"
-                  value={draft.transcriptionApiBaseUrl ?? ""}
-                  onChange={(e) => {
-                    setDraft({
-                      ...draft,
-                      transcriptionApiBaseUrl: e.target.value,
-                    });
-                    if (errors.transcriptionApiBaseUrl) {
-                      setErrors((p) => ({ ...p, transcriptionApiBaseUrl: "" }));
-                    }
-                  }}
-                  placeholder={activeTxPreset?.baseUrl || "http://localhost:8000/v1"}
-                  className={errors.transcriptionApiBaseUrl ? "input-error" : ""}
-                />
-                {errors.transcriptionApiBaseUrl && (
-                  <p className="setting-error">{errors.transcriptionApiBaseUrl}</p>
-                )}
-              </div>
-
-              <div className="setting-group">
-                <label htmlFor="settings-tx-model">Transkripsiyon modeli</label>
-                <input
-                  id="settings-tx-model"
-                  type="text"
-                  value={draft.transcriptionModel ?? ""}
-                  onChange={(e) => {
-                    setDraft({
-                      ...draft,
-                      transcriptionModel: e.target.value || undefined,
-                    });
-                    if (errors.transcriptionModel) {
-                      setErrors((p) => ({ ...p, transcriptionModel: "" }));
-                    }
-                  }}
-                  placeholder={activeTxPreset?.defaultModels.transcription}
-                  className={errors.transcriptionModel ? "input-error" : ""}
-                />
-                {errors.transcriptionModel && (
-                  <p className="setting-error">{errors.transcriptionModel}</p>
-                )}
-              </div>
-
-              {activeTxPreset?.requiresApiVersion && (
-                <div className="setting-group">
-                  <label htmlFor="settings-tx-azure-version">
-                    Transkripsiyon Azure API version
-                  </label>
-                  <input
-                    id="settings-tx-azure-version"
-                    type="text"
-                    value={draft.transcriptionAzureApiVersion ?? "2024-06-01"}
-                    onChange={(e) =>
-                      setDraft({
-                        ...draft,
-                        transcriptionAzureApiVersion: e.target.value,
-                      })
-                    }
-                  />
+              {discoveredServers.length > 0 && (
+                <div className="discovery-grid">
+                  {discoveredServers.map((server) => {
+                    const isConnected = connectedServerId === server.id;
+                    return (
+                      <div
+                        key={server.id}
+                        className={`discovery-card ${isConnected ? "connected" : ""}`}
+                      >
+                        <div className="discovery-card-meta">
+                          <strong>{server.name}</strong>
+                          <span className="settings-hint mono">
+                            {server.baseUrl}
+                          </span>
+                          <span className="discovery-card-badge">
+                            {server.kind === "transcription"
+                              ? "Transkripsiyon"
+                              : server.kind === "both"
+                                ? "Chat + Transkripsiyon"
+                                : "Chat"}{" "}
+                            · {server.models.length} model
+                          </span>
+                        </div>
+                        <button
+                          type="button"
+                          className="settings-btn-secondary"
+                          onClick={() => handleConnectDiscoveredServer(server)}
+                        >
+                          {isConnected ? (
+                            <>
+                              <Check size={13} strokeWidth={2.25} aria-hidden="true" />
+                              <span>Seçildi</span>
+                            </>
+                          ) : (
+                            <span>Bağlan</span>
+                          )}
+                        </button>
+                      </div>
+                    );
+                  })}
                 </div>
               )}
 
-              <button
-                type="button"
-                className="btn-secondary"
-                onClick={handleTestTxConnection}
-                disabled={txTesting}
-                aria-label="Transkripsiyon bağlantısını test et"
-              >
-                {txTesting ? "Test ediliyor…" : "Transkripsiyon Bağlantısını Test Et"}
-              </button>
-              {txConnectionMsg && (
-                <p
-                  className={txConnectionOk ? "setting-success" : "setting-error"}
-                  role="status"
-                >
-                  {txConnectionMsg}
+              {localScanDone && discoveredServers.length === 0 && (
+                <p className="settings-hint">
+                  Çalışan yerel yapay zeka sunucusu bulunamadı.
                 </p>
               )}
             </div>
-          )}
-        </div>
-      </div>
 
-      <div className="setting-section">
-        <div className="setting-section-title">Dosya Yolları</div>
+            <div className="settings-group">
+              <label htmlFor="settings-provider">Sağlayıcı</label>
+              <select
+                id="settings-provider"
+                value={draft.providerId ?? "openai"}
+                onChange={(e) => applyProvider(e.target.value)}
+                className="settings-select"
+              >
+                {chatPresets.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.displayName}
+                    {!p.featured ? " (legacy)" : ""}
+                  </option>
+                ))}
+              </select>
+              {activePreset?.notes && (
+                <p className="settings-hint">{activePreset.notes}</p>
+              )}
+            </div>
 
-        <div className="setting-group">
-          <label htmlFor="settings-notes-dir">Notlar Dizini</label>
-          <div className="input-with-browse">
-            <input
-              id="settings-notes-dir"
-              type="text"
-              value={draft.notesDir}
-              onChange={(e) => setDraft({ ...draft, notesDir: e.target.value })}
-            />
-            <button
-              type="button"
-              className="btn-browse"
-              onClick={() => handleBrowseDir("notesDir", "Notlar dizinini seç")}
-              aria-label="Notlar dizini seç"
-            >
-              Gözat...
-            </button>
-          </div>
-        </div>
+            <div className="settings-group">
+              <label htmlFor="settings-api-key">
+                API Key{activePreset?.auth.style === "none" ? " (opsiyonel)" : ""}
+              </label>
+              <div className="settings-input-row">
+                <input
+                  id="settings-api-key"
+                  type={showApiKey ? "text" : "password"}
+                  value={draft.apiKey}
+                  onChange={(e) => {
+                    setDraft({ ...draft, apiKey: e.target.value });
+                    if (errors.apiKey) setErrors((p) => ({ ...p, apiKey: "" }));
+                  }}
+                  placeholder={
+                    activePreset?.auth.style === "none"
+                      ? "Yerel sunucu için gerekmez"
+                      : "API anahtarı"
+                  }
+                  className={`settings-input mono ${errors.apiKey ? "input-error" : ""}`}
+                />
+                <button
+                  type="button"
+                  className="settings-btn-icon"
+                  onClick={() => setShowApiKey((v) => !v)}
+                  aria-label="API anahtarını göster/gizle"
+                  aria-pressed={showApiKey}
+                >
+                  {showApiKey ? (
+                    <EyeOff size={16} strokeWidth={1.75} aria-hidden="true" />
+                  ) : (
+                    <Eye size={16} strokeWidth={1.75} aria-hidden="true" />
+                  )}
+                </button>
+              </div>
+              {errors.apiKey && <p className="settings-error">{errors.apiKey}</p>}
+            </div>
 
-        <div className="setting-group">
-          <label htmlFor="settings-recordings-dir">Kayıtlar Dizini</label>
-          <div className="input-with-browse">
-            <input
-              id="settings-recordings-dir"
-              type="text"
-              value={draft.recordingsDir}
-              onChange={(e) =>
-                setDraft({ ...draft, recordingsDir: e.target.value })
-              }
-            />
-            <button
-              type="button"
-              className="btn-browse"
-              onClick={() =>
-                handleBrowseDir("recordingsDir", "Kayıtlar dizinini seç")
-              }
-              aria-label="Kayıtlar dizini seç"
-            >
-              Gözat...
-            </button>
-          </div>
-        </div>
-      </div>
-
-      <div className="setting-section">
-        <div className="setting-section-title">Obsidian Entegrasyonu</div>
-
-        {vaults.length > 0 ? (
-          <div className="setting-group">
-            <label htmlFor="settings-obsidian-vault">Vault Seçin</label>
-            <select
-              id="settings-obsidian-vault"
-              value={draft.obsidianVaultPath || ""}
-              onChange={(e) =>
-                setDraft({
-                  ...draft,
-                  obsidianVaultPath: e.target.value || undefined,
-                })
-              }
-              className="setting-select"
-            >
-              <option value="">Kapalı — Obsidian&apos;a gönderme</option>
-              {vaults.map((v) => (
-                <option key={v.path} value={v.path}>
-                  {v.name}
-                </option>
-              ))}
-            </select>
-            <p className="setting-hint">
-              {draft.obsidianVaultPath
-                ? `Notlar "${getBasename(draft.obsidianVaultPath)}" vault'una otomatik kopyalanacak.`
-                : "Bir vault seçerseniz notlar otomatik olarak Obsidian'a kopyalanır."}
-            </p>
-          </div>
-        ) : (
-          <div className="setting-group">
-            <label htmlFor="settings-obsidian">Vault Yolu (opsiyonel)</label>
-            <div className="input-with-browse">
+            <div className="settings-group">
+              <label htmlFor="settings-api-url">API Base URL</label>
               <input
-                id="settings-obsidian"
+                id="settings-api-url"
                 type="text"
-                value={draft.obsidianVaultPath || ""}
-                onChange={(e) =>
-                  setDraft({
-                    ...draft,
-                    obsidianVaultPath: e.target.value || undefined,
-                  })
-                }
-                placeholder="/Users/.../ObsidianVault"
+                value={draft.apiBaseUrl}
+                onChange={(e) => {
+                  setDraft({ ...draft, apiBaseUrl: e.target.value });
+                  if (errors.apiBaseUrl) {
+                    setErrors((p) => ({ ...p, apiBaseUrl: "" }));
+                  }
+                }}
+                placeholder={activePreset?.baseUrl || "https://..."}
+                className={`settings-input mono ${errors.apiBaseUrl ? "input-error" : ""}`}
               />
+              {errors.apiBaseUrl && (
+                <p className="settings-error">{errors.apiBaseUrl}</p>
+              )}
+            </div>
+
+            <div className="settings-row-2">
+              <div className="settings-group">
+                <label htmlFor="settings-chat-model">Chat modeli</label>
+                <div className="model-fetch-row">
+                  <input
+                    id="settings-chat-model"
+                    type="text"
+                    list="chat-models-list"
+                    value={draft.chatModel ?? ""}
+                    onChange={(e) => {
+                      setDraft({
+                        ...draft,
+                        chatModel: e.target.value || undefined,
+                      });
+                      if (errors.chatModel) {
+                        setErrors((p) => ({ ...p, chatModel: "" }));
+                      }
+                    }}
+                    placeholder={activePreset?.defaultModels.chat}
+                    className={`settings-input mono ${errors.chatModel ? "input-error" : ""}`}
+                  />
+                  <button
+                    type="button"
+                    className="settings-btn-icon btn-fetch-models"
+                    onClick={handleFetchChatModels}
+                    disabled={fetchingChatModels}
+                    aria-label="Chat modellerini getir"
+                  >
+                    <RefreshCw
+                      size={14}
+                      strokeWidth={1.75}
+                      className={fetchingChatModels ? "timeline-spinner" : ""}
+                      aria-hidden="true"
+                    />
+                    <span>Modelleri Getir</span>
+                  </button>
+                </div>
+                <datalist id="chat-models-list">
+                  {chatModels.map((model) => (
+                    <option key={model} value={model} />
+                  ))}
+                </datalist>
+                {chatModelsMsg && (
+                  <p className="settings-hint">{chatModelsMsg}</p>
+                )}
+                {errors.chatModel && (
+                  <p className="settings-error">{errors.chatModel}</p>
+                )}
+              </div>
+
+              {!draft.useSeparateTranscriptionProvider &&
+                activePreset?.capabilities.transcription !== false && (
+                  <div className="settings-group">
+                    <label htmlFor="settings-transcription-model">
+                      Transkripsiyon modeli
+                    </label>
+                    <input
+                      id="settings-transcription-model"
+                      type="text"
+                      className="settings-input mono"
+                      value={draft.transcriptionModel ?? ""}
+                      onChange={(e) =>
+                        setDraft({
+                          ...draft,
+                          transcriptionModel: e.target.value || undefined,
+                        })
+                      }
+                      placeholder={activePreset?.defaultModels.transcription}
+                    />
+                  </div>
+                )}
+            </div>
+
+            {activePreset?.requiresApiVersion && (
+              <div className="settings-group">
+                <label htmlFor="settings-azure-version">Azure API version</label>
+                <input
+                  id="settings-azure-version"
+                  type="text"
+                  className="settings-input mono"
+                  value={draft.azureApiVersion ?? "2024-06-01"}
+                  onChange={(e) =>
+                    setDraft({ ...draft, azureApiVersion: e.target.value })
+                  }
+                />
+              </div>
+            )}
+
+            <div className="settings-test-row">
               <button
                 type="button"
-                className="btn-browse"
-                onClick={() =>
-                  handleBrowseDir("obsidianVaultPath", "Obsidian Vault seç")
-                }
-                aria-label="Obsidian Vault seç"
+                className="settings-btn-secondary"
+                onClick={handleTestConnection}
+                disabled={testing}
+                aria-label="Bağlantıyı test et"
               >
-                Gözat...
+                <Plug size={14} strokeWidth={1.75} aria-hidden="true" />
+                <span>{testing ? "Test ediliyor…" : "Bağlantıyı test et"}</span>
               </button>
+              {connectionMsg && (
+                <p
+                  className={connectionOk ? "settings-success" : "settings-error"}
+                  role="status"
+                >
+                  {connectionMsg}
+                </p>
+              )}
             </div>
-            <p className="setting-hint">
-              Obsidian kurulu değil veya vault bulunamadı. Manuel yol girebilir veya seçebilirsiniz.
-            </p>
-          </div>
-        )}
+
+            <div className="settings-split-box">
+              <label
+                className="settings-checkbox-row"
+                htmlFor="settings-separate-tx"
+              >
+                <input
+                  id="settings-separate-tx"
+                  type="checkbox"
+                  checked={Boolean(draft.useSeparateTranscriptionProvider)}
+                  onChange={(e) => handleToggleSeparateTx(e.target.checked)}
+                />
+                <span>
+                  Transkripsiyon için ayrı sağlayıcı kullan (örn. Anthropic + Groq / Ollama + Yerel Whisper)
+                </span>
+              </label>
+
+              {draft.useSeparateTranscriptionProvider && (
+                <div className="settings-split-fields">
+                  <div className="settings-group">
+                    <label htmlFor="settings-tx-provider">
+                      Transkripsiyon Sağlayıcısı
+                    </label>
+                    <select
+                      id="settings-tx-provider"
+                      value={draft.transcriptionProviderId ?? "local-whisper"}
+                      onChange={(e) => applyTxProvider(e.target.value)}
+                      className="settings-select"
+                    >
+                      {txPresets.map((p) => (
+                        <option key={p.id} value={p.id}>
+                          {p.displayName}
+                        </option>
+                      ))}
+                    </select>
+                    {activeTxPreset?.notes && (
+                      <p className="settings-hint">{activeTxPreset.notes}</p>
+                    )}
+                  </div>
+
+                  <div className="settings-group">
+                    <label htmlFor="settings-tx-api-key">
+                      Transkripsiyon API Key
+                      {activeTxPreset?.auth.style === "none" ? " (opsiyonel)" : ""}
+                    </label>
+                    <div className="settings-input-row">
+                      <input
+                        id="settings-tx-api-key"
+                        type={showTxApiKey ? "text" : "password"}
+                        value={draft.transcriptionApiKey ?? ""}
+                        onChange={(e) => {
+                          setDraft({
+                            ...draft,
+                            transcriptionApiKey: e.target.value,
+                          });
+                          if (errors.transcriptionApiKey) {
+                            setErrors((p) => ({
+                              ...p,
+                              transcriptionApiKey: "",
+                            }));
+                          }
+                        }}
+                        placeholder={
+                          activeTxPreset?.auth.style === "none"
+                            ? "Yerel sunucu için gerekmez"
+                            : "Transkripsiyon API anahtarı"
+                        }
+                        className={`settings-input mono ${
+                          errors.transcriptionApiKey ? "input-error" : ""
+                        }`}
+                      />
+                      <button
+                        type="button"
+                        className="settings-btn-icon"
+                        onClick={() => setShowTxApiKey((v) => !v)}
+                        aria-label="Transkripsiyon API anahtarını göster/gizle"
+                        aria-pressed={showTxApiKey}
+                      >
+                        {showTxApiKey ? (
+                          <EyeOff
+                            size={16}
+                            strokeWidth={1.75}
+                            aria-hidden="true"
+                          />
+                        ) : (
+                          <Eye
+                            size={16}
+                            strokeWidth={1.75}
+                            aria-hidden="true"
+                          />
+                        )}
+                      </button>
+                    </div>
+                    {errors.transcriptionApiKey && (
+                      <p className="settings-error">
+                        {errors.transcriptionApiKey}
+                      </p>
+                    )}
+                  </div>
+
+                  <div className="settings-group">
+                    <label htmlFor="settings-tx-api-url">
+                      Transkripsiyon Base URL
+                    </label>
+                    <input
+                      id="settings-tx-api-url"
+                      type="text"
+                      value={draft.transcriptionApiBaseUrl ?? ""}
+                      onChange={(e) => {
+                        setDraft({
+                          ...draft,
+                          transcriptionApiBaseUrl: e.target.value,
+                        });
+                        if (errors.transcriptionApiBaseUrl) {
+                          setErrors((p) => ({
+                            ...p,
+                            transcriptionApiBaseUrl: "",
+                          }));
+                        }
+                      }}
+                      placeholder={
+                        activeTxPreset?.baseUrl || "http://localhost:8000/v1"
+                      }
+                      className={`settings-input mono ${
+                        errors.transcriptionApiBaseUrl ? "input-error" : ""
+                      }`}
+                    />
+                    {errors.transcriptionApiBaseUrl && (
+                      <p className="settings-error">
+                        {errors.transcriptionApiBaseUrl}
+                      </p>
+                    )}
+                  </div>
+
+                  <div className="settings-group">
+                    <label htmlFor="settings-tx-model">
+                      Transkripsiyon modeli
+                    </label>
+                    <div className="model-fetch-row">
+                      <input
+                        id="settings-tx-model"
+                        type="text"
+                        list="tx-models-list"
+                        value={draft.transcriptionModel ?? ""}
+                        onChange={(e) => {
+                          setDraft({
+                            ...draft,
+                            transcriptionModel: e.target.value || undefined,
+                          });
+                          if (errors.transcriptionModel) {
+                            setErrors((p) => ({ ...p, transcriptionModel: "" }));
+                          }
+                        }}
+                        placeholder={activeTxPreset?.defaultModels.transcription}
+                        className={`settings-input mono ${
+                          errors.transcriptionModel ? "input-error" : ""
+                        }`}
+                      />
+                      <button
+                        type="button"
+                        className="settings-btn-icon btn-fetch-models"
+                        onClick={handleFetchTxModels}
+                        disabled={fetchingTxModels}
+                        aria-label="Transkripsiyon modellerini getir"
+                      >
+                        <RefreshCw
+                          size={14}
+                          strokeWidth={1.75}
+                          className={fetchingTxModels ? "timeline-spinner" : ""}
+                          aria-hidden="true"
+                        />
+                        <span>Modelleri Getir</span>
+                      </button>
+                    </div>
+                    <datalist id="tx-models-list">
+                      {txModels.map((model) => (
+                        <option key={model} value={model} />
+                      ))}
+                    </datalist>
+                    {txModelsMsg && (
+                      <p className="settings-hint">{txModelsMsg}</p>
+                    )}
+                    {errors.transcriptionModel && (
+                      <p className="settings-error">
+                        {errors.transcriptionModel}
+                      </p>
+                    )}
+                  </div>
+
+                  {activeTxPreset?.requiresApiVersion && (
+                    <div className="settings-group">
+                      <label htmlFor="settings-tx-azure-version">
+                        Transkripsiyon Azure API version
+                      </label>
+                      <input
+                        id="settings-tx-azure-version"
+                        type="text"
+                        className="settings-input mono"
+                        value={draft.transcriptionAzureApiVersion ?? "2024-06-01"}
+                        onChange={(e) =>
+                          setDraft({
+                            ...draft,
+                            transcriptionAzureApiVersion: e.target.value,
+                          })
+                        }
+                      />
+                    </div>
+                  )}
+
+                  <div className="settings-test-row">
+                    <button
+                      type="button"
+                      className="settings-btn-secondary"
+                      onClick={handleTestTxConnection}
+                      disabled={txTesting}
+                      aria-label="Transkripsiyon bağlantısını test et"
+                    >
+                      <Plug size={14} strokeWidth={1.75} aria-hidden="true" />
+                      <span>
+                        {txTesting
+                          ? "Test ediliyor…"
+                          : "Transkripsiyon Bağlantısını Test Et"}
+                      </span>
+                    </button>
+                    {txConnectionMsg && (
+                      <p
+                        className={
+                          txConnectionOk ? "settings-success" : "settings-error"
+                        }
+                        role="status"
+                      >
+                        {txConnectionMsg}
+                      </p>
+                    )}
+                  </div>
+                </div>
+              )}
+            </div>
+          </section>
+
+          {/* ── 4. Depolama & Obsidian ── */}
+          <section id="sec-storage" className="settings-section">
+            <div className="settings-section-header">
+              <span className="settings-section-icon" aria-hidden="true">
+                <FolderOpen size={17} strokeWidth={1.75} />
+              </span>
+              <div className="settings-section-heading">
+                <h2 className="settings-section-title">
+                  Depolama &amp; Obsidian
+                </h2>
+                <p className="settings-section-desc">
+                  Toplantı notlarının ve ham ses kayıtlarının saklandığı klasörler.
+                </p>
+              </div>
+            </div>
+
+            <div className="settings-group">
+              <label htmlFor="settings-notes-dir">Notlar Dizini</label>
+              <div className="settings-input-row">
+                <input
+                  id="settings-notes-dir"
+                  type="text"
+                  className="settings-input mono"
+                  value={draft.notesDir}
+                  onChange={(e) =>
+                    setDraft({ ...draft, notesDir: e.target.value })
+                  }
+                />
+                <button
+                  type="button"
+                  className="settings-btn-icon"
+                  onClick={() =>
+                    handleBrowseDir("notesDir", "Notlar dizinini seç")
+                  }
+                  aria-label="Notlar dizini seç"
+                >
+                  <FolderOpen size={15} strokeWidth={1.75} aria-hidden="true" />
+                  <span>Gözat</span>
+                </button>
+              </div>
+            </div>
+
+            <div className="settings-group">
+              <label htmlFor="settings-recordings-dir">Kayıtlar Dizini</label>
+              <div className="settings-input-row">
+                <input
+                  id="settings-recordings-dir"
+                  type="text"
+                  className="settings-input mono"
+                  value={draft.recordingsDir}
+                  onChange={(e) =>
+                    setDraft({ ...draft, recordingsDir: e.target.value })
+                  }
+                />
+                <button
+                  type="button"
+                  className="settings-btn-icon"
+                  onClick={() =>
+                    handleBrowseDir("recordingsDir", "Kayıtlar dizinini seç")
+                  }
+                  aria-label="Kayıtlar dizini seç"
+                >
+                  <FolderOpen size={15} strokeWidth={1.75} aria-hidden="true" />
+                  <span>Gözat</span>
+                </button>
+              </div>
+            </div>
+
+            <div className="settings-subsection-divider" />
+
+            <div className="settings-subsection-heading">
+              <h3 className="settings-subsection-title">Obsidian Entegrasyonu</h3>
+            </div>
+
+            {vaults.length > 0 ? (
+              <div className="settings-group">
+                <label htmlFor="settings-obsidian-vault">Vault Seçin</label>
+                <select
+                  id="settings-obsidian-vault"
+                  value={draft.obsidianVaultPath || ""}
+                  onChange={(e) =>
+                    setDraft({
+                      ...draft,
+                      obsidianVaultPath: e.target.value || undefined,
+                    })
+                  }
+                  className="settings-select"
+                >
+                  <option value="">Kapalı — Obsidian&apos;a gönderme</option>
+                  {vaults.map((v) => (
+                    <option key={v.path} value={v.path}>
+                      {v.name}
+                    </option>
+                  ))}
+                </select>
+                <p className="settings-hint">
+                  {draft.obsidianVaultPath
+                    ? `Notlar "${getBasename(draft.obsidianVaultPath)}" vault'una otomatik kopyalanacak.`
+                    : "Bir vault seçerseniz notlar otomatik olarak Obsidian'a kopyalanır."}
+                </p>
+              </div>
+            ) : (
+              <div className="settings-group">
+                <label htmlFor="settings-obsidian">Vault Yolu (opsiyonel)</label>
+                <div className="settings-input-row">
+                  <input
+                    id="settings-obsidian"
+                    type="text"
+                    className="settings-input mono"
+                    value={draft.obsidianVaultPath || ""}
+                    onChange={(e) =>
+                      setDraft({
+                        ...draft,
+                        obsidianVaultPath: e.target.value || undefined,
+                      })
+                    }
+                    placeholder="/Users/.../ObsidianVault"
+                  />
+                  <button
+                    type="button"
+                    className="settings-btn-icon"
+                    onClick={() =>
+                      handleBrowseDir("obsidianVaultPath", "Obsidian Vault seç")
+                    }
+                    aria-label="Obsidian Vault seç"
+                  >
+                    <FolderOpen
+                      size={15}
+                      strokeWidth={1.75}
+                      aria-hidden="true"
+                    />
+                    <span>Gözat</span>
+                  </button>
+                </div>
+                <p className="settings-hint">
+                  Obsidian kurulu değil veya vault bulunamadı. Manuel yol girebilir veya seçebilirsiniz.
+                </p>
+              </div>
+            )}
+          </section>
+
+          {/* ── 5. Görünüm & Kısayollar ── */}
+          <section id="sec-appearance" className="settings-section">
+            <div className="settings-section-header">
+              <span className="settings-section-icon" aria-hidden="true">
+                <Palette size={17} strokeWidth={1.75} />
+              </span>
+              <div className="settings-section-heading">
+                <h2 className="settings-section-title">
+                  Görünüm &amp; Kısayollar
+                </h2>
+                <p className="settings-section-desc">
+                  Uygulama teması ve sistem geneli klavye kısayolları.
+                </p>
+              </div>
+            </div>
+
+            <div className="settings-group">
+              <label id="theme-selector-label">Tema</label>
+              <div
+                className="settings-theme-grid"
+                role="radiogroup"
+                aria-label="Uygulama teması"
+              >
+                {THEME_OPTIONS.map((option) => {
+                  const selected = activeTheme === option.value;
+                  return (
+                    <button
+                      key={option.value}
+                      type="button"
+                      role="radio"
+                      aria-checked={selected}
+                      className={`settings-theme-card ${selected ? "active" : ""}`}
+                      onClick={() => setDraft({ ...draft, theme: option.value })}
+                    >
+                      <div
+                        className="settings-theme-preview"
+                        data-theme={option.value}
+                        aria-hidden="true"
+                      >
+                        <div className="settings-theme-preview-rail">
+                          <span className="settings-theme-preview-dot" />
+                          <span className="settings-theme-preview-bar accent" />
+                          <span className="settings-theme-preview-bar" />
+                        </div>
+                        <div className="settings-theme-preview-main">
+                          <div className="settings-theme-preview-card">
+                            <span className="settings-theme-preview-line short" />
+                            <span className="settings-theme-preview-line" />
+                          </div>
+                        </div>
+                      </div>
+                      <div className="settings-theme-meta">
+                        <div>
+                          <div className="settings-theme-name">
+                            {option.label}
+                          </div>
+                          <div className="settings-theme-desc">{option.desc}</div>
+                        </div>
+                        {selected && (
+                          <span
+                            className="settings-theme-check"
+                            aria-hidden="true"
+                          >
+                            <Check size={12} strokeWidth={2.5} />
+                          </span>
+                        )}
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div className="settings-subsection-divider" />
+
+            <div className="settings-group">
+              <div className="settings-subsection-heading">
+                <h3
+                  className="settings-subsection-title"
+                  style={{
+                    display: "inline-flex",
+                    alignItems: "center",
+                    gap: "var(--space-2)",
+                  }}
+                >
+                  <Keyboard size={15} strokeWidth={1.75} aria-hidden="true" />
+                  <span>Klavye Kısayolları</span>
+                </h3>
+              </div>
+
+              <table
+                className="settings-shortcuts-table"
+                aria-label="Klavye kısayolları"
+              >
+                <tbody>
+                  {shortcutRows.map((row) => (
+                    <tr key={row.label}>
+                      <td>{row.label}</td>
+                      <td>
+                        <span className="settings-shortcut-scope">
+                          {row.scope}
+                        </span>
+                      </td>
+                      <td>
+                        <span className="settings-kbd-group">
+                          {row.keys.map((keyLabel) => (
+                            <kbd key={keyLabel} className="settings-kbd">
+                              {keyLabel}
+                            </kbd>
+                          ))}
+                        </span>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </section>
+        </div>
       </div>
 
-      <button
-        onClick={handleSave}
-        className={`btn-save ${saved ? "saved" : ""}`}
-        aria-label="Ayarları kaydet"
+      {/* ── Sticky Bottom Save Bar ── */}
+      <div
+        className={`settings-save-bar ${
+          saveError
+            ? "is-error"
+            : saved
+              ? "is-saved"
+              : isDirty
+                ? "is-dirty"
+                : ""
+        }`}
       >
-        {saved ? "Kaydedildi ✓" : "Kaydet"}
-      </button>
+        <span
+          className={`settings-save-status ${
+            saveError ? "error" : saved ? "saved" : isDirty ? "dirty" : ""
+          }`}
+          role={saveError ? "alert" : saved ? "status" : undefined}
+        >
+          {saveError ? (
+            <>
+              <AlertCircle size={15} strokeWidth={2} aria-hidden="true" />
+              <span>{saveError}</span>
+            </>
+          ) : saved ? (
+            <>
+              <Check size={15} strokeWidth={2} aria-hidden="true" />
+              <span>Ayarlar kaydedildi ve uygulandı.</span>
+            </>
+          ) : isDirty ? (
+            <>
+              <span className="settings-dirty-dot" aria-hidden="true" />
+              <span>Kaydedilmemiş değişiklikler var.</span>
+            </>
+          ) : (
+            <span>Tüm ayarlar güncel.</span>
+          )}
+        </span>
+
+        <div className="settings-save-actions">
+          {isDirty && !saving && (
+            <button
+              type="button"
+              onClick={handleRevert}
+              className="settings-btn-secondary"
+            >
+              <RotateCcw size={14} strokeWidth={1.75} aria-hidden="true" />
+              <span>Geri Al</span>
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={handleSave}
+            disabled={saving}
+            className={`settings-save-btn ${saved ? "saved" : ""}`}
+            aria-label="Ayarları kaydet"
+          >
+            {saving ? (
+              <>
+                <Loader2
+                  size={15}
+                  strokeWidth={2}
+                  className="timeline-spinner"
+                  aria-hidden="true"
+                />
+                <span>Kaydediliyor…</span>
+              </>
+            ) : saved ? (
+              <>
+                <Check size={15} strokeWidth={2} aria-hidden="true" />
+                <span>Kaydedildi ✓</span>
+              </>
+            ) : (
+              <span>Kaydet</span>
+            )}
+          </button>
+        </div>
+      </div>
     </div>
   );
 }

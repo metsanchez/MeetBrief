@@ -33,6 +33,23 @@ export async function openaiCompatibleChat(
   return readOpenAISSEStream(response, options.onChunk);
 }
 
+const AUDIO_MIME_BY_EXT: Record<string, string> = {
+  ".wav": "audio/wav",
+  ".mp3": "audio/mpeg",
+  ".m4a": "audio/mp4",
+  ".ogg": "audio/ogg",
+  ".webm": "audio/webm",
+  ".flac": "audio/flac",
+};
+
+function inferAudioMimeType(filename: string): string {
+  const lower = filename.toLowerCase();
+  const dotIdx = lower.lastIndexOf(".");
+  if (dotIdx === -1) return "audio/wav";
+  const ext = lower.slice(dotIdx);
+  return AUDIO_MIME_BY_EXT[ext] ?? "audio/wav";
+}
+
 export async function openaiCompatibleTranscribe(
   endpoints: ResolvedProviderEndpoints,
   audioBytes: Uint8Array,
@@ -40,6 +57,8 @@ export async function openaiCompatibleTranscribe(
     signal: AbortSignal;
     model: string;
     language?: string;
+    filename?: string;
+    prompt?: string;
     fetchImpl?: typeof fetch;
   }
 ): Promise<string> {
@@ -50,12 +69,17 @@ export async function openaiCompatibleTranscribe(
   }
 
   const fetchImpl = options.fetchImpl ?? fetch;
-  const blob = new Blob([audioBytes], { type: "audio/wav" });
+  const filename = options.filename?.trim() || "audio.wav";
+  const blob = new Blob([audioBytes], { type: inferAudioMimeType(filename) });
   const formData = new FormData();
-  formData.append("file", blob, "audio.wav");
+  formData.append("file", blob, filename);
   formData.append("model", options.model);
   if (options.language !== "auto") {
     formData.append("language", options.language ?? "tr");
+  }
+  const prompt = options.prompt?.trim();
+  if (prompt) {
+    formData.append("prompt", prompt);
   }
   formData.append("response_format", "text");
 

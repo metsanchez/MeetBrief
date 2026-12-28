@@ -30,6 +30,7 @@ export interface MLPlatformClientOptions {
   transcriptionModel?: string;
   azureApiVersion?: string;
   transcriptionLanguage?: string;
+  customVocabulary?: string;
   fetchImpl?: typeof fetch;
 }
 
@@ -46,6 +47,7 @@ export interface AppClientConfig {
   transcriptionApiBaseUrl?: string;
   transcriptionAzureApiVersion?: string;
   transcriptionLanguage?: string;
+  customVocabulary?: string;
 }
 
 /**
@@ -55,6 +57,7 @@ export interface AppClientConfig {
 export class MLPlatformClient {
   private runtime: ProviderRuntimeConfig;
   private transcriptionLanguage?: string;
+  private customVocabulary?: string;
   private fetchImpl: typeof fetch;
   private maxRetries = 3;
 
@@ -80,6 +83,7 @@ export class MLPlatformClient {
         azureApiVersion: opts.azureApiVersion,
       };
       this.transcriptionLanguage = opts.transcriptionLanguage;
+      this.customVocabulary = opts.customVocabulary;
       this.fetchImpl = opts.fetchImpl ?? fetch;
     }
   }
@@ -95,7 +99,8 @@ export class MLPlatformClient {
       (this.runtime.transcriptionModel ?? "") ===
         (config.transcriptionModel ?? "") &&
       (this.runtime.azureApiVersion ?? "") === (config.azureApiVersion ?? "") &&
-      (this.transcriptionLanguage ?? "") === (config.transcriptionLanguage ?? "")
+      (this.transcriptionLanguage ?? "") === (config.transcriptionLanguage ?? "") &&
+      (this.customVocabulary ?? "") === (config.customVocabulary ?? "")
     );
   }
 
@@ -113,7 +118,8 @@ export class MLPlatformClient {
         (config.transcriptionModel ?? "") &&
       (this.runtime.azureApiVersion ?? "") ===
         (config.transcriptionAzureApiVersion ?? "") &&
-      (this.transcriptionLanguage ?? "") === (config.transcriptionLanguage ?? "")
+      (this.transcriptionLanguage ?? "") === (config.transcriptionLanguage ?? "") &&
+      (this.customVocabulary ?? "") === (config.customVocabulary ?? "")
     );
   }
 
@@ -127,6 +133,7 @@ export class MLPlatformClient {
       transcriptionModel: runtime.transcriptionModel,
       azureApiVersion: runtime.azureApiVersion,
       transcriptionLanguage: config.transcriptionLanguage,
+      customVocabulary: config.customVocabulary,
     });
   }
 
@@ -148,6 +155,7 @@ export class MLPlatformClient {
       transcriptionModel: runtime.transcriptionModel,
       azureApiVersion: runtime.azureApiVersion,
       transcriptionLanguage: config.transcriptionLanguage,
+      customVocabulary: config.customVocabulary,
     });
   }
 
@@ -239,7 +247,8 @@ export class MLPlatformClient {
     audioBytes: Uint8Array,
     timeoutMs = 180_000,
     model?: string,
-    signal?: AbortSignal
+    signal?: AbortSignal,
+    filename?: string
   ): Promise<string> {
     if (signal?.aborted) {
       throw this.createCancelledError();
@@ -276,6 +285,8 @@ export class MLPlatformClient {
           signal: controller.signal,
           model: resolvedModel,
           language: this.transcriptionLanguage,
+          filename,
+          prompt: this.customVocabulary,
           fetchImpl: this.fetchImpl,
         });
 

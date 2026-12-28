@@ -567,3 +567,57 @@ fn create_chunk_writer(
     eprintln!("Creating WAV chunk: {:?}", path);
     WavWriter::create(path, spec).map_err(|e| format!("Failed to create WAV writer: {}", e))
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn downsamples_48khz_stereo_to_16khz_mono() {
+        let mut state = DownsampleState::new(48000, 2);
+        let frames = 300;
+        let mut input = Vec::with_capacity(frames * 2);
+        for _ in 0..frames {
+            input.push(0.2f32);
+            input.push(0.6f32);
+        }
+
+        let output = state.process(&input);
+        assert_eq!(output.len(), frames / 3);
+        for sample in output {
+            assert!((sample - 0.4).abs() < 1e-5, "expected ~0.4, got {}", sample);
+        }
+    }
+
+    #[test]
+    fn passes_through_16khz_mono() {
+        let mut state = DownsampleState::new(16000, 1);
+        let input = vec![0.1f32, -0.25, 0.5, 0.8, -1.0];
+
+        let output = state.process(&input);
+        assert_eq!(output.len(), input.len());
+        for (got, expected) in output.iter().zip(input.iter()) {
+            assert!((got - expected).abs() < 1e-6);
+        }
+    }
+
+    #[test]
+    fn upsamples_8khz_mono_to_16khz_without_panic() {
+        let mut state = DownsampleState::new(8000, 1);
+        let input: Vec<f32> = (0..100).map(|i| (i as f32) / 100.0).collect();
+
+        let output = state.process(&input);
+        assert!(
+            output.len() >= 198 && output.len() <= 202,
+            "expected ~200 samples, got {}",
+            output.len()
+        );
+    }
+
+    #[test]
+    fn guards_zero_sample_rate_and_zero_channels() {
+        let mut state = DownsampleState::new(0, 0);
+        let output = state.process(&[0.5f32, -0.5]);
+        assert!(!output.is_empty());
+    }
+}

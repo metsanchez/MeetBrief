@@ -1,4 +1,16 @@
 import { useState, useRef, useEffect } from "react";
+import {
+  Sparkles,
+  Send,
+  Square,
+  Copy,
+  Check,
+  PlusCircle,
+  Trash2,
+  Bot,
+  User,
+  AlertCircle,
+} from "lucide-react";
 import { MLPlatformClient } from "../services/api";
 import { isChatProviderReady } from "../services/settingsApi";
 import {
@@ -9,6 +21,7 @@ import {
   type NoteReformatKind,
 } from "../services/noteChat";
 import type { AppConfig } from "../types";
+import "../styles/notes.css";
 
 interface Props {
   noteTitle: string;
@@ -37,6 +50,8 @@ export function NoteAiPanel({
 
   const abortRef = useRef<AbortController | null>(null);
   const chatEndRef = useRef<HTMLDivElement | null>(null);
+  const copiedTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const appendedTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const ready = isChatProviderReady(config);
 
   useEffect(() => {
@@ -49,6 +64,8 @@ export function NoteAiPanel({
   useEffect(() => {
     return () => {
       abortRef.current?.abort();
+      if (copiedTimerRef.current) clearTimeout(copiedTimerRef.current);
+      if (appendedTimerRef.current) clearTimeout(appendedTimerRef.current);
     };
   }, []);
 
@@ -65,7 +82,9 @@ export function NoteAiPanel({
 
   async function handleReformat(kind: NoteReformatKind) {
     if (!ready) {
-      setError("AI Asistan için önce Ayarlar'dan bir chat sağlayıcısı yapılandırın.");
+      setError(
+        "AI Asistan için önce Ayarlar'dan bir chat sağlayıcısı yapılandırın."
+      );
       return;
     }
 
@@ -107,7 +126,9 @@ export function NoteAiPanel({
     const q = question.trim();
     if (!q || chatLoading) return;
     if (!ready) {
-      setError("AI Asistan için önce Ayarlar'dan bir chat sağlayıcısı yapılandırın.");
+      setError(
+        "AI Asistan için önce Ayarlar'dan bir chat sağlayıcısı yapılandırın."
+      );
       return;
     }
 
@@ -170,38 +191,60 @@ export function NoteAiPanel({
     try {
       await navigator.clipboard.writeText(reformatOutput);
       setCopiedOutput(true);
-      setTimeout(() => setCopiedOutput(false), 2000);
-    } catch { /* ignore */ }
+      if (copiedTimerRef.current) clearTimeout(copiedTimerRef.current);
+      copiedTimerRef.current = setTimeout(() => {
+        copiedTimerRef.current = null;
+        setCopiedOutput(false);
+      }, 2000);
+    } catch {
+      setError("Panoya kopyalanamadı.");
+    }
   }
 
   async function handleAppendOutput() {
     if (!reformatOutput) return;
     const label =
       REFORMAT_OPTIONS.find((o) => o.id === reformatKind)?.label ?? "AI Çıktısı";
-    await onAppendToNote(`\n\n---\n\n## ✨ ${label}\n\n${reformatOutput}\n`);
+    await onAppendToNote(`\n\n---\n\n## ${label}\n\n${reformatOutput}\n`);
     setAppended(true);
-    setTimeout(() => setAppended(false), 2500);
+    if (appendedTimerRef.current) clearTimeout(appendedTimerRef.current);
+    appendedTimerRef.current = setTimeout(() => {
+      appendedTimerRef.current = null;
+      setAppended(false);
+    }, 2500);
   }
 
   return (
     <div className="ai-panel" aria-label="AI Asistan">
       {!ready && (
         <div className="config-warning-banner" role="alert">
+          <AlertCircle size={15} strokeWidth={1.75} aria-hidden="true" />
           <span>
-            AI Asistan için Ayarlar&apos;dan bir chat sağlayıcısı (API anahtarı veya yerel Ollama/LM Studio) yapılandırın.
+            AI Asistan için Ayarlar&apos;dan bir chat sağlayıcısı (API anahtarı
+            veya yerel Ollama/LM Studio) yapılandırın.
           </span>
         </div>
       )}
 
-      <div className="ai-section">
+      <section className="ai-section">
         <div className="ai-section-header">
-          <span>Hızlı Dönüştür / Yeniden Özetle</span>
+          <span className="ai-section-title">
+            <Sparkles
+              size={14}
+              strokeWidth={1.75}
+              className="ai-section-title-icon"
+              aria-hidden="true"
+            />
+            <span>Hızlı Dönüştür / Yeniden Özetle</span>
+          </span>
           {(reformatLoading || chatLoading) && (
             <button type="button" className="btn-action" onClick={stopStreaming}>
-              Durdur
+              <Square size={12} strokeWidth={2} aria-hidden="true" />
+              <span>Durdur</span>
             </button>
           )}
         </div>
+
         <div className="reformat-grid">
           {REFORMAT_OPTIONS.map((opt) => (
             <button
@@ -212,7 +255,8 @@ export function NoteAiPanel({
               disabled={reformatLoading}
               title={opt.description}
             >
-              {opt.label}
+              <span className="reformat-btn-label">{opt.label}</span>
+              <span className="reformat-btn-desc">{opt.description}</span>
             </button>
           ))}
         </div>
@@ -220,21 +264,45 @@ export function NoteAiPanel({
         {(reformatOutput || reformatLoading) && (
           <div className="ai-output-card">
             <div className="ai-output-header">
-              <span>
-                {REFORMAT_OPTIONS.find((o) => o.id === reformatKind)?.label ?? "Çıktı"}
-                {reformatLoading ? " — üretiliyor..." : ""}
+              <span className="ai-output-title">
+                {reformatLoading && (
+                  <span className="ai-streaming-dot" aria-hidden="true" />
+                )}
+                <span>
+                  {REFORMAT_OPTIONS.find((o) => o.id === reformatKind)?.label ??
+                    "Çıktı"}
+                  {reformatLoading ? " — üretiliyor..." : ""}
+                </span>
               </span>
               {reformatOutput && !reformatLoading && (
                 <div className="ai-output-actions">
-                  <button type="button" className="btn-action" onClick={handleCopyOutput}>
-                    {copiedOutput ? "Kopyalandı ✓" : "Kopyala"}
+                  <button
+                    type="button"
+                    className="btn-action"
+                    onClick={handleCopyOutput}
+                  >
+                    {copiedOutput ? (
+                      <Check size={13} strokeWidth={1.75} aria-hidden="true" />
+                    ) : (
+                      <Copy size={13} strokeWidth={1.75} aria-hidden="true" />
+                    )}
+                    <span>{copiedOutput ? "Kopyalandı" : "Kopyala"}</span>
                   </button>
                   <button
                     type="button"
                     className="btn-action btn-action-primary"
                     onClick={handleAppendOutput}
                   >
-                    {appended ? "Nota Eklendi ✓" : "Nota Ekle"}
+                    {appended ? (
+                      <Check size={13} strokeWidth={2} aria-hidden="true" />
+                    ) : (
+                      <PlusCircle
+                        size={13}
+                        strokeWidth={1.75}
+                        aria-hidden="true"
+                      />
+                    )}
+                    <span>{appended ? "Nota Eklendi" : "Nota Ekle"}</span>
                   </button>
                 </div>
               )}
@@ -242,18 +310,27 @@ export function NoteAiPanel({
             <pre className="ai-output-content">{reformatOutput || "..."}</pre>
           </div>
         )}
-      </div>
+      </section>
 
-      <div className="ai-section ai-chat-section">
+      <section className="ai-section ai-chat-section">
         <div className="ai-section-header">
-          <span>Toplantı Notu ile Sohbet</span>
+          <span className="ai-section-title">
+            <Bot
+              size={14}
+              strokeWidth={1.75}
+              className="ai-section-title-icon"
+              aria-hidden="true"
+            />
+            <span>Toplantı Notu ile Sohbet</span>
+          </span>
           {messages.length > 0 && (
             <button
               type="button"
               className="btn-link-muted"
               onClick={() => setMessages([])}
             >
-              Temizle
+              <Trash2 size={12} strokeWidth={1.75} aria-hidden="true" />
+              <span>Temizle</span>
             </button>
           )}
         </div>
@@ -261,16 +338,29 @@ export function NoteAiPanel({
         <div className="ai-chat-messages" role="log" aria-live="polite">
           {messages.length === 0 ? (
             <p className="ai-chat-empty">
-              Örn: &ldquo;Bütçeyle ilgili hangi kararlar alındı?&rdquo; veya &ldquo;Benim sorumluluğumdaki işler neler?&rdquo;
+              Örn: &ldquo;Bütçeyle ilgili hangi kararlar alındı?&rdquo; veya
+              &ldquo;Benim sorumluluğumdaki işler neler?&rdquo;
             </p>
           ) : (
             messages.map((m) => (
               <div
                 key={m.id}
-                className={`ai-chat-bubble ${m.role === "user" ? "user" : "assistant"}`}
+                className={`ai-chat-bubble ${
+                  m.role === "user" ? "user" : "assistant"
+                }`}
               >
                 <div className="ai-chat-role">
-                  {m.role === "user" ? "Sen" : "MeetBrief AI"}
+                  {m.role === "user" ? (
+                    <>
+                      <User size={12} strokeWidth={1.75} aria-hidden="true" />
+                      <span>Sen</span>
+                    </>
+                  ) : (
+                    <>
+                      <Bot size={12} strokeWidth={1.75} aria-hidden="true" />
+                      <span>MeetBrief AI</span>
+                    </>
+                  )}
                 </div>
                 <div className="ai-chat-text">{m.content || "..."}</div>
               </div>
@@ -294,13 +384,15 @@ export function NoteAiPanel({
             className="btn-action btn-action-primary"
             disabled={chatLoading || !question.trim()}
           >
-            Sor
+            <Send size={13} strokeWidth={1.75} aria-hidden="true" />
+            <span>Sor</span>
           </button>
         </form>
-      </div>
+      </section>
 
       {error && (
         <div className="error-message" role="alert">
+          <AlertCircle size={15} strokeWidth={1.75} aria-hidden="true" />
           <p>{error}</p>
         </div>
       )}

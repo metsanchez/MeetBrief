@@ -6,7 +6,11 @@ interface ChunkInfo {
   path: string;
   source: "sys" | "mic" | "chunk";
   index: number;
+  filename?: string;
 }
+
+const STANDARD_CHUNK_RE = /^(sys|mic|chunk)-(\d+)\.wav$/;
+const SUPPORTED_AUDIO_EXT_RE = /\.(wav|mp3|m4a|ogg|webm|flac)$/i;
 
 const PARALLEL_LIMIT = 5;
 
@@ -67,9 +71,17 @@ export class TranscriptionService {
               `Ses dosyası çok büyük (${sizeMB}MB). API limiti 25MB. Daha kısa chunk süresi deneyin.`
             );
           }
-          const text = signal
-            ? await this.client.transcribeAudio(audioBytes, undefined, undefined, signal)
-            : await this.client.transcribeAudio(audioBytes);
+          const text = chunk.filename
+            ? await this.client.transcribeAudio(
+                audioBytes,
+                undefined,
+                undefined,
+                signal,
+                chunk.filename
+              )
+            : signal
+              ? await this.client.transcribeAudio(audioBytes, undefined, undefined, signal)
+              : await this.client.transcribeAudio(audioBytes);
           return { key: `${chunk.source}-${chunk.index}`, text };
         })
       );
@@ -85,19 +97,41 @@ export class TranscriptionService {
   }
 
   private parseChunkPaths(paths: string[]): ChunkInfo[] {
-    return paths
-      .map((p) => {
-        const filename = getBasename(p);
-        const match = filename.match(/^(sys|mic|chunk)-(\d+)\.wav$/);
-        if (!match) return null;
-        return {
+    const standard: ChunkInfo[] = [];
+    const standalone: { path: string; filename: string }[] = [];
+
+    for (const p of paths) {
+      const filename = getBasename(p);
+      const match = filename.match(STANDARD_CHUNK_RE);
+      if (match) {
+        standard.push({
           path: p,
           source: match[1] as ChunkInfo["source"],
           index: parseInt(match[2], 10),
-        };
-      })
-      .filter((c): c is ChunkInfo => c !== null)
-      .sort((a, b) => a.index - b.index || a.source.localeCompare(b.source));
+        });
+      } else if (SUPPORTED_AUDIO_EXT_RE.test(filename)) {
+        standalone.push({ path: p, filename });
+      }
+    }
+
+    let nextIndex =
+      standard.length > 0
+        ? Math.max(
+            -1,
+            ...standard.filter((c) => c.source === "chunk").map((c) => c.index)
+          ) + 1
+        : 0;
+
+    const imported: ChunkInfo[] = standalone.map((item) => ({
+      path: item.path,
+      source: "chunk",
+      index: nextIndex++,
+      filename: item.filename,
+    }));
+
+    return [...standard, ...imported].sort(
+      (a, b) => a.index - b.index || a.source.localeCompare(b.source)
+    );
   }
 
   private assembleTranscript(

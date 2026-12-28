@@ -1,0 +1,235 @@
+import { describe, it, expect, vi, beforeEach } from "vitest";
+import { render, screen, fireEvent, waitFor } from "@testing-library/react";
+import { exists, readDir, readTextFile, writeTextFile } from "@tauri-apps/plugin-fs";
+import { invoke } from "@tauri-apps/api/core";
+import App from "../../src/App";
+import { NoteDetailScreen } from "../../src/components/NoteDetailScreen";
+import { NotesListScreen } from "../../src/components/NotesListScreen";
+import { SettingsScreen } from "../../src/components/SettingsScreen";
+import { ActionItemsScreen } from "../../src/components/ActionItemsScreen";
+import { OnboardingModal } from "../../src/components/OnboardingModal";
+import type { AppConfig, SavedNote } from "../../src/types";
+
+vi.mock("@tauri-apps/api/event", () => ({
+  listen: vi.fn().mockResolvedValue(() => {}),
+}));
+
+vi.mock("@tauri-apps/api/path", () => ({
+  homeDir: vi.fn().mockResolvedValue("/Users/alice"),
+}));
+
+vi.mock("@tauri-apps/plugin-global-shortcut", () => ({
+  register: vi.fn().mockResolvedValue(undefined),
+  unregister: vi.fn().mockResolvedValue(undefined),
+}));
+
+vi.mock("@tauri-apps/plugin-notification", () => ({
+  isPermissionGranted: vi.fn().mockResolvedValue(false),
+  requestPermission: vi.fn().mockResolvedValue("denied"),
+  sendNotification: vi.fn(),
+}));
+
+const baseConfig: AppConfig = {
+  apiKey: "sk-test",
+  apiBaseUrl: "https://api.openai.com/v1",
+  providerId: "openai",
+  chatModel: "gpt-4o",
+  transcriptionModel: "gpt-4o-transcribe",
+  notesDir: "/Users/alice/.meetbrief/notes",
+  recordingsDir: "/Users/alice/.meetbrief/recordings",
+  useLoopback: true,
+  liveTranscription: true,
+  theme: "dark",
+};
+
+describe("MeetBrief redesign integration", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    document.documentElement.dataset.theme = "dark";
+    vi.mocked(invoke).mockResolvedValue([]);
+    vi.mocked(exists).mockResolvedValue(false);
+    vi.mocked(readDir).mockResolvedValue([]);
+    vi.mocked(readTextFile).mockResolvedValue("");
+    vi.mocked(writeTextFile).mockResolvedValue(undefined);
+  });
+
+  it("renders left sidebar rail, toggles dark/light theme, and opens/closes CommandPalette with Ctrl+K / Escape", async () => {
+    render(<App />);
+
+    // Left rail tabs exist
+    expect(screen.getByRole("tab", { name: /Kayıt/i })).toBeInTheDocument();
+    expect(screen.getByRole("tab", { name: /Notlar/i })).toBeInTheDocument();
+    expect(screen.getByRole("tab", { name: /Ayarlar/i })).toBeInTheDocument();
+
+    // Theme toggle flips dataset.theme
+    const themeToggle = screen.getByRole("button", { name: "Temayı değiştir" });
+    expect(document.documentElement.dataset.theme).toBe("dark");
+    fireEvent.click(themeToggle);
+    await waitFor(() => {
+      expect(document.documentElement.dataset.theme).toBe("light");
+    });
+
+    // Open CommandPalette via Ctrl+K
+    fireEvent.keyDown(window, { key: "k", ctrlKey: true });
+    expect(screen.getByRole("dialog", { name: "Komut paleti" })).toBeInTheDocument();
+
+    // Close via Escape
+    fireEvent.keyDown(screen.getByRole("dialog", { name: "Komut paleti" }), {
+      key: "Escape",
+    });
+    await waitFor(() => {
+      expect(screen.queryByRole("dialog", { name: "Komut paleti" })).not.toBeInTheDocument();
+    });
+
+    // Re-open and navigate to Notes via CommandPalette action
+    fireEvent.keyDown(window, { key: "k", ctrlKey: true });
+    const paletteInput = screen.getByRole("dialog", { name: "Komut paleti" }).querySelector("input")!;
+    fireEvent.change(paletteInput, { target: { value: "Notlar" } });
+    fireEvent.keyDown(paletteInput, { key: "Enter" });
+
+    await waitFor(() => {
+      expect(screen.getByRole("heading", { name: "Toplantı Notları" })).toBeInTheDocument();
+    });
+  });
+
+  it("renders speaker-attributed transcript segments and Lucide callout cards in NoteDetailScreen", async () => {
+    const note: SavedNote = {
+      filename: "2026-12-27_sync.md",
+      title: "Haftalık Sync",
+      date: "2026-12-27",
+      path: "/notes/2026-12-27_sync.md",
+    };
+
+    const transcript = [
+      "--- Bölüm 1 ---",
+      "",
+      "[Karşı taraf]",
+      "Yeni tasarımı beğendim.",
+      "",
+      "[Ben]",
+      "Teşekkürler, ışık temasını da ekledik.",
+    ].join("\n");
+
+    vi.mocked(readTextFile).mockImplementation(async (path: string | URL) => {
+      const p = String(path);
+      if (p.endsWith("sync.md")) {
+        return "# Sync\n\n> [!abstract] Özet\n> Tasarım onaylandı.";
+      }
+      if (p.endsWith("sync.transcript.txt")) {
+        return transcript;
+      }
+      return "";
+    });
+    vi.mocked(exists).mockResolvedValue(true);
+
+    const { container } = render(
+      <NoteDetailScreen
+        note={note}
+        config={baseConfig}
+        onBack={vi.fn()}
+        onDelete={vi.fn()}
+      />
+    );
+
+    await waitFor(() => {
+      expect(screen.getByText("Tasarım onaylandı.")).toBeInTheDocument();
+    });
+    expect(container.querySelector(".md-callout.callout-abstract")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Transkript" }));
+    expect(screen.getByText("Bölüm 1")).toBeInTheDocument();
+    expect(screen.getByText("Karşı taraf")).toBeInTheDocument();
+    expect(screen.getByText("Ben")).toBeInTheDocument();
+    expect(screen.getByText("Yeni tasarımı beğendim.")).toBeInTheDocument();
+    expect(screen.getByText("Teşekkürler, ışık temasını da ekledik.")).toBeInTheDocument();
+  });
+
+  it("updates draft.theme from SettingsScreen visual theme cards and saves", async () => {
+    const onSave = vi.fn().mockResolvedValue(true);
+    render(<SettingsScreen config={baseConfig} onSave={onSave} />);
+
+    const lightRadio = screen.getByRole("radio", { name: /Editöryal Açık/i });
+    fireEvent.click(lightRadio);
+    expect(lightRadio).toHaveAttribute("aria-checked", "true");
+
+    fireEvent.click(screen.getByRole("button", { name: "Ayarları kaydet" }));
+    await waitFor(() => {
+      expect(onSave).toHaveBeenCalledTimes(1);
+    });
+    expect((onSave.mock.calls[0][0] as AppConfig).theme).toBe("light");
+  });
+
+  it("renders ActionItemsScreen, filters open/completed items and toggles checkboxes to disk", async () => {
+    const raw = "# Plan\n\n> [!todo] Görevler\n> - [ ] Teklif hazırla\n> - [x] Mail gönder";
+    vi.mocked(readDir).mockResolvedValueOnce([
+      { name: "2026-12-28_plan.md", isFile: true, isDirectory: false, isSymlink: false },
+    ]);
+    vi.mocked(readTextFile).mockResolvedValue(raw);
+
+    const onCountChange = vi.fn();
+    render(
+      <ActionItemsScreen
+        notesDir="/notes"
+        onOpenNote={vi.fn()}
+        onCountChange={onCountChange}
+      />
+    );
+
+    await waitFor(() => {
+      expect(screen.getByText("Teklif hazırla")).toBeInTheDocument();
+    });
+    expect(onCountChange).toHaveBeenCalledWith(1);
+
+    fireEvent.click(screen.getByRole("checkbox"));
+    await waitFor(() => {
+      expect(writeTextFile).toHaveBeenCalledWith(
+        "/notes/2026-12-28_plan.md",
+        expect.stringContaining("> - [x] Teklif hazırla")
+      );
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: /^Tamamlanan\s*\d+$/i }));
+    expect(screen.getByText("Mail gönder")).toBeInTheDocument();
+  });
+
+  it("opens OnboardingModal, switches to Local mode and closes cleanly", () => {
+    const onClose = vi.fn();
+    render(
+      <OnboardingModal
+        open={true}
+        config={baseConfig}
+        onSave={vi.fn()}
+        onClose={onClose}
+      />
+    );
+
+    expect(screen.getByRole("dialog", { name: "Hızlı kurulum sihirbazı" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /%100 Yerel & Çevrimdışı/i }));
+    expect(screen.getByRole("button", { name: /Yerel Sunucuları Tara/i })).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Şimdi Değil" }));
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it("renders pin button on NotesListScreen and persists toggleNotePinned", async () => {
+    vi.mocked(readDir).mockResolvedValueOnce([
+      { name: "2026-12-28_pinned-test.md", isFile: true, isDirectory: false, isSymlink: false },
+    ]);
+    vi.mocked(readTextFile).mockResolvedValue("---\ntags: [\"toplantı\"]\n---\n\n# Pin Test");
+
+    render(<NotesListScreen notesDir="/notes" onSelectNote={vi.fn()} />);
+
+    await waitFor(() => {
+      expect(screen.getByText("pinned test")).toBeInTheDocument();
+    });
+
+    const pinBtn = screen.getByRole("button", { name: "Notu sabitle" });
+    fireEvent.click(pinBtn);
+    await waitFor(() => {
+      expect(writeTextFile).toHaveBeenCalledWith(
+        "/notes/2026-12-28_pinned-test.md",
+        expect.stringContaining("pinned: true")
+      );
+    });
+  });
+});

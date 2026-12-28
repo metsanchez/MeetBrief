@@ -47,3 +47,24 @@ export async function pickSavePath(
 
   return typeof result === "string" && result.trim() ? result : null;
 }
+
+export async function pickAudioFile(): Promise<string | null> {
+  const result = await invoke<string | string[] | null>("plugin:dialog|open", {
+    options: {
+      multiple: false,
+      directory: false,
+      title: "Ses dosyası seç",
+      filters: [
+        {
+          name: "Ses Dosyaları",
+          extensions: ["wav", "mp3", "m4a", "ogg", "webm", "flac"],
+        },
+      ],
+    },
+  });
+
+  if (Array.isArray(result)) {
+    return result[0] ?? null;
+  }
+  return typeof result === "string" && result.trim() ? result : null;
+}

@@ -1,6 +1,28 @@
 import { useState, useEffect, useCallback, useRef } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
+import {
+  AlertCircle,
+  Check,
+  CheckSquare,
+  FileText,
+  Info,
+  Loader2,
+  Mic,
+  Moon,
+  Pause,
+  Play,
+  Search,
+  SlidersHorizontal,
+  Square,
+  Sun,
+  Wand2,
+  X,
+} from "lucide-react";
+import { BrandMark } from "./components/BrandMark";
+import { CommandPalette } from "./components/CommandPalette";
+import { ActionItemsScreen } from "./components/ActionItemsScreen";
+import { OnboardingModal } from "./components/OnboardingModal";
 import { RecordingScreen } from "./components/RecordingScreen";
 import { ProcessingScreen } from "./components/ProcessingScreen";
 import { NotesListScreen } from "./components/NotesListScreen";
@@ -12,13 +34,22 @@ import type {
   MeetingType,
   RecordingBookmark,
   SavedNote,
+  ThemeMode,
 } from "./types";
 import {
   DEFAULT_CONFIG,
   loadConfigWithMigration,
   saveConfigToDisk,
 } from "./services/config";
-import { getBasename } from "./utils/path";
+import { loadAllActionItems } from "./services/actionItems";
+import { pickAudioFile } from "./services/dialog";
+import { StorageService } from "./services/storage";
+import {
+  getProviderPreset,
+  isChatProviderReady,
+  isTranscriptionProviderReady,
+} from "./services/settingsApi";
+import { getBasename, isMacPlatform } from "./utils/path";
 import "./App.css";
 
 const SHORTCUTS = [
@@ -28,12 +59,28 @@ const SHORTCUTS = [
   "CommandOrControl+Shift+B",
 ] as const;
 
+export type ToastTone = "info" | "success" | "error";
+
 type Screen =
   | "recording"
   | "processing"
   | "notes"
   | "note-detail"
+  | "actions"
   | "settings";
+
+function noteFromPath(notePath: string): SavedNote {
+  const filename = getBasename(notePath);
+  return {
+    filename,
+    title: filename
+      .replace(/^\d{4}-\d{2}-\d{2}_/, "")
+      .replace(/\.md$/, "")
+      .replace(/-/g, " "),
+    date: filename.substring(0, 10),
+    path: notePath,
+  };
+}
 
 export default function App() {
   const [screen, setScreen] = useState<Screen>("recording");
@@ -46,20 +93,129 @@ export default function App() {
     new Map()
   );
   const [selectedNote, setSelectedNote] = useState<SavedNote | null>(null);
+  const [recentNotes, setRecentNotes] = useState<SavedNote[]>([]);
+  const [openTaskCount, setOpenTaskCount] = useState(0);
   const [detectedMeetings, setDetectedMeetings] = useState<DetectedMeeting[]>([]);
   const [isRecording, setIsRecording] = useState(false);
+  const [recMeta, setRecMeta] = useState<{
+    isPaused: boolean;
+    formattedTime: string;
+  }>({ isPaused: false, formattedTime: "00:00" });
   const [isProcessing, setIsProcessing] = useState(false);
+  const [commandOpen, setCommandOpen] = useState(false);
+  const [onboardingOpen, setOnboardingOpen] = useState(false);
+  const [toast, setToast] = useState<{ message: string; tone: ToastTone } | null>(
+    null
+  );
+
+  const isWebPreview =
+    typeof window !== "undefined" && !("__TAURI_INTERNALS__" in window);
 
   const completeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const notifiedAppsRef = useRef<Set<string>>(new Set());
   const isRecordingRef = useRef(false);
   const isProcessingRef = useRef(false);
+  const checkingMeetingsRef = useRef(false);
   const notifyEnabledRef = useRef(true);
+  const configRef = useRef<AppConfig>(DEFAULT_CONFIG);
 
   isRecordingRef.current = isRecording;
   isProcessingRef.current = isProcessing;
   notifyEnabledRef.current = config.meetingDetectionNotifications !== false;
+  configRef.current = config;
+
+  const theme: ThemeMode = config.theme ?? "dark";
+  const isMac = isMacPlatform();
+
+  const chatPreset = getProviderPreset(config.providerId ?? "openai");
+  const txPreset = config.useSeparateTranscriptionProvider
+    ? getProviderPreset(config.transcriptionProviderId ?? "local-whisper")
+    : chatPreset;
+  const chatReady = isChatProviderReady(config);
+  const txReady = isTranscriptionProviderReady(config);
+  const providerReady = chatReady && txReady;
+  const isLocalMode = Boolean(
+    providerReady && chatPreset?.isLocal && (!txPreset || txPreset.isLocal)
+  );
+  const providerChipLabel = !providerReady
+    ? "Kurulum gerekli"
+    : isLocalMode
+    ? "Yerel mod"
+    : chatPreset?.displayName ?? "Hazır";
+  const providerChipTitle = !providerReady
+    ? "API sağlayıcısı yapılandırması gerekli — Ayarlar'a gitmek için tıklayın"
+    : isLocalMode
+    ? "Yerel / çevrimdışı mod hazır — Ayarlar için tıklayın"
+    : `Aktif sağlayıcı: ${chatPreset?.displayName ?? config.providerId ?? "OpenAI"}`;
+
+  // Sync active theme attribute onto document root
+  useEffect(() => {
+    document.documentElement.dataset.theme = config.theme ?? "dark";
+  }, [config.theme]);
+
+  const refreshOverviewData = useCallback(async (notesDir: string) => {
+    if (!notesDir) {
+      setRecentNotes([]);
+      setOpenTaskCount(0);
+      return;
+    }
+    try {
+      const notes = await StorageService.listNotes(notesDir);
+      setRecentNotes(notes.slice(0, 3));
+    } catch {
+      setRecentNotes([]);
+    }
+    try {
+      const items = await loadAllActionItems(notesDir);
+      setOpenTaskCount(items.filter((item) => !item.checked).length);
+    } catch {
+      setOpenTaskCount(0);
+    }
+  }, []);
+
+  useEffect(() => {
+    void refreshOverviewData(config.notesDir);
+  }, [config.notesDir, refreshOverviewData]);
+
+  // Track live recording status metadata for floating mini pill
+  useEffect(() => {
+    function handleRecordingMeta(e: Event) {
+      const detail = (
+        e as CustomEvent<{
+          isRecording?: boolean;
+          isPaused?: boolean;
+          formattedTime?: string;
+        }>
+      ).detail;
+      if (!detail) return;
+      setRecMeta({
+        isPaused: Boolean(detail.isPaused),
+        formattedTime: detail.formattedTime ?? "00:00",
+      });
+    }
+    window.addEventListener("recording-meta", handleRecordingMeta);
+    return () =>
+      window.removeEventListener("recording-meta", handleRecordingMeta);
+  }, []);
+
+  useEffect(() => {
+    if (!isRecording) {
+      setRecMeta({ isPaused: false, formattedTime: "00:00" });
+    }
+  }, [isRecording]);
+
+  // Global Cmd/Ctrl+K shortcut for Command Palette
+  useEffect(() => {
+    function handleKeyDown(e: KeyboardEvent) {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        setCommandOpen((prev) => !prev);
+      }
+    }
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, []);
 
   const clearCompleteTimer = useCallback(() => {
     if (completeTimerRef.current) {
@@ -87,50 +243,56 @@ export default function App() {
   }, []);
 
   const checkMeetings = useCallback(async () => {
-    let meetings: DetectedMeeting[] = [];
+    if (checkingMeetingsRef.current) return;
+    checkingMeetingsRef.current = true;
     try {
-      const detected = await invoke<DetectedMeeting[]>("detect_active_meetings");
-      if (Array.isArray(detected)) {
-        meetings = detected;
-      }
-    } catch {
+      let meetings: DetectedMeeting[] = [];
       try {
-        const running = await invoke<boolean>("check_zoom_running");
-        if (running) {
-          meetings = [{ app_id: "zoom", app_name: "Zoom", badge: "Z" }];
+        const detected = await invoke<DetectedMeeting[]>("detect_active_meetings");
+        if (Array.isArray(detected)) {
+          meetings = detected;
         }
-      } catch { /* non-critical */ }
-    }
-
-    setDetectedMeetings(meetings);
-
-    const activeIds = new Set(meetings.map((m) => m.app_id));
-    for (const prevId of Array.from(notifiedAppsRef.current)) {
-      if (!activeIds.has(prevId)) {
-        notifiedAppsRef.current.delete(prevId);
+      } catch {
+        try {
+          const running = await invoke<boolean>("check_zoom_running");
+          if (running) {
+            meetings = [{ app_id: "zoom", app_name: "Zoom", badge: "Z" }];
+          }
+        } catch { /* non-critical */ }
       }
-    }
 
-    if (
-      notifyEnabledRef.current &&
-      !isRecordingRef.current &&
-      !isProcessingRef.current
-    ) {
-      for (const meeting of meetings) {
-        if (!notifiedAppsRef.current.has(meeting.app_id)) {
-          notifiedAppsRef.current.add(meeting.app_id);
-          notifyMeetingDetected(meeting);
-          break;
+      setDetectedMeetings(meetings);
+
+      const activeIds = new Set(meetings.map((m) => m.app_id));
+      for (const prevId of Array.from(notifiedAppsRef.current)) {
+        if (!activeIds.has(prevId)) {
+          notifiedAppsRef.current.delete(prevId);
         }
       }
+
+      if (
+        notifyEnabledRef.current &&
+        !isRecordingRef.current &&
+        !isProcessingRef.current
+      ) {
+        for (const meeting of meetings) {
+          if (!notifiedAppsRef.current.has(meeting.app_id)) {
+            notifiedAppsRef.current.add(meeting.app_id);
+            notifyMeetingDetected(meeting);
+            break;
+          }
+        }
+      }
+    } finally {
+      checkingMeetingsRef.current = false;
     }
   }, [notifyMeetingDetected]);
 
   useEffect(() => {
-    loadConfig();
+    loadConfig().catch((e) => console.warn("Config load failed:", e));
     registerGlobalShortcut();
+    const initialMeetingTimer = setTimeout(checkMeetings, 1500);
     const meetingInterval = setInterval(checkMeetings, 10000);
-    checkMeetings();
 
     const unlistenTray = listen<{ action: string }>("tray-action", (event) => {
       const { action } = event.payload;
@@ -146,6 +308,7 @@ export default function App() {
     });
 
     return () => {
+      clearTimeout(initialMeetingTimer);
       clearInterval(meetingInterval);
       clearCompleteTimer();
       if (toastTimerRef.current) {
@@ -204,10 +367,36 @@ export default function App() {
       homeDir,
       fs: { exists, readTextFile, writeTextFile, mkdir },
     });
-    setConfig(loaded);
+    setConfig((prev) =>
+      prev.theme !== undefined && loaded.theme === undefined
+        ? { ...loaded, theme: prev.theme }
+        : loaded
+    );
   }
 
-  async function saveConfig(newConfig: AppConfig): Promise<boolean> {
+  const showToast = useCallback((msg: string, tone: ToastTone = "info") => {
+    if (toastTimerRef.current) {
+      clearTimeout(toastTimerRef.current);
+    }
+    setToast({ message: msg, tone });
+    toastTimerRef.current = setTimeout(() => {
+      toastTimerRef.current = null;
+      setToast(null);
+    }, 3500);
+  }, []);
+
+  const dismissToast = useCallback(() => {
+    if (toastTimerRef.current) {
+      clearTimeout(toastTimerRef.current);
+      toastTimerRef.current = null;
+    }
+    setToast(null);
+  }, []);
+
+  async function saveConfig(
+    newConfig: AppConfig,
+    options?: { silent?: boolean; successMessage?: string }
+  ): Promise<boolean> {
     try {
       const { homeDir } = await import("@tauri-apps/api/path");
       const { writeTextFile, mkdir } = await import("@tauri-apps/plugin-fs");
@@ -216,13 +405,35 @@ export default function App() {
         fs: { writeTextFile, mkdir },
       });
       setConfig(newConfig);
+      if (!options?.silent) {
+        const message =
+          options?.successMessage ??
+          (!isChatProviderReady(newConfig)
+            ? "Ayarlar kaydedildi (AI için API anahtarını daha sonra ekleyebilirsiniz)"
+            : "Ayarlar kaydedildi");
+        showToast(message, "success");
+      }
       return true;
     } catch (e) {
       const msg = e instanceof Error ? e.message : String(e);
-      showToast(`Ayarlar kaydedilemedi: ${msg}`);
+      showToast(`Ayarlar kaydedilemedi: ${msg}`, "error");
       return false;
     }
   }
+
+  const handleToggleTheme = useCallback(() => {
+    const current = configRef.current;
+    const nextTheme: ThemeMode = (current.theme ?? "dark") === "dark" ? "light" : "dark";
+    const nextConfig: AppConfig = { ...current, theme: nextTheme };
+    configRef.current = nextConfig;
+    setConfig(nextConfig);
+    void saveConfig(nextConfig, {
+      successMessage:
+        nextTheme === "light"
+          ? "Editöryal Açık tema etkin"
+          : "Studio Koyu tema etkin",
+    });
+  }, []);
 
   const handleRecordingStopped = useCallback(
     (
@@ -250,6 +461,43 @@ export default function App() {
     []
   );
 
+  const handleImportAudioFiles = useCallback(
+    (paths: string[], title: string, type: MeetingType) => {
+      setChunks(paths);
+      setMeetingTitle(title);
+      setMeetingType(type);
+      setBookmarks([]);
+      setPreTranscribed(new Map());
+      setIsProcessing(true);
+      setScreen("processing");
+      invoke("update_tray_state", {
+        recording: false,
+        micMuted: false,
+        timerText: "",
+        processing: true,
+        paused: false,
+      }).catch(() => {});
+    },
+    []
+  );
+
+  const handleImportAudioFromPalette = useCallback(async () => {
+    try {
+      const path = await pickAudioFile();
+      if (!path) return;
+      const baseName =
+        getBasename(path).replace(/\.[^.]+$/, "") || "İçe Aktarılan Kayıt";
+      handleImportAudioFiles(
+        [path],
+        baseName,
+        configRef.current.defaultMeetingType ?? "general"
+      );
+    } catch (e) {
+      const msg = e instanceof Error ? e.message : String(e);
+      showToast(`Dosya seçilemedi: ${msg}`, "error");
+    }
+  }, [handleImportAudioFiles]);
+
   async function handleProcessingComplete(_notePath: string) {
     try {
       const { sendNotification, isPermissionGranted, requestPermission } =
@@ -274,6 +522,7 @@ export default function App() {
       paused: false,
     }).catch(() => {});
     clearCompleteTimer();
+    void refreshOverviewData(configRef.current.notesDir);
     completeTimerRef.current = setTimeout(() => {
       completeTimerRef.current = null;
       setIsProcessing(false);
@@ -283,19 +532,6 @@ export default function App() {
 
   function handleProcessingError(error: string) {
     console.error("Processing failed:", error);
-  }
-
-  const [toastMessage, setToastMessage] = useState<string | null>(null);
-
-  function showToast(msg: string) {
-    if (toastTimerRef.current) {
-      clearTimeout(toastTimerRef.current);
-    }
-    setToastMessage(msg);
-    toastTimerRef.current = setTimeout(() => {
-      toastTimerRef.current = null;
-      setToastMessage(null);
-    }, 3000);
   }
 
   async function handleDeleteNote(note: SavedNote) {
@@ -310,78 +546,200 @@ export default function App() {
       } catch { /* companion transcript cleanup is best-effort */ }
       setSelectedNote(null);
       setScreen("notes");
-      showToast("Not silindi");
+      void refreshOverviewData(configRef.current.notesDir);
+      showToast("Not silindi", "success");
     } catch (e) {
       const msg = e instanceof Error ? e.message : String(e);
-      showToast(`Silinemedi: ${msg}`);
+      showToast(`Silinemedi: ${msg}`, "error");
     }
   }
 
-  return (
-    <div className="app">
-      <nav className="app-nav" role="tablist" aria-label="Ana navigasyon">
-        <button
-          role="tab"
-          aria-selected={screen === "recording" || screen === "processing"}
-          className={
-            screen === "recording" || screen === "processing" ? "active" : ""
-          }
-          onClick={() => setScreen(isProcessing ? "processing" : "recording")}
-        >
-          <span className="nav-icon" aria-hidden="true">
-            &#9679;
-          </span>
-          {isProcessing ? "İşleniyor" : "Kayıt"}
-          {isRecording && screen !== "recording" && (
-            <span
-              className="nav-recording-dot"
-              aria-label="Kayıt aktif"
-              title="Kayıt devam ediyor"
-            />
-          )}
-          {!isProcessing &&
-            detectedMeetings.slice(0, 2).map((m) => (
-              <span
-                key={m.app_id}
-                className={
-                  m.app_id === "zoom"
-                    ? "zoom-badge"
-                    : `meeting-badge meeting-badge-${m.app_id}`
-                }
-                aria-label={`${m.app_name} açık`}
-                title={`${m.app_name} çalışıyor`}
-              >
-                {m.badge}
-              </span>
-            ))}
-        </button>
-        <button
-          role="tab"
-          aria-selected={screen === "notes" || screen === "note-detail"}
-          className={
-            screen === "notes" || screen === "note-detail" ? "active" : ""
-          }
-          onClick={() => setScreen("notes")}
-        >
-          <span className="nav-icon" aria-hidden="true">
-            &#9776;
-          </span>
-          Notlar
-        </button>
-        <button
-          role="tab"
-          aria-selected={screen === "settings"}
-          className={screen === "settings" ? "active" : ""}
-          onClick={() => setScreen("settings")}
-        >
-          <span className="nav-icon" aria-hidden="true">
-            &#9881;
-          </span>
-          Ayarlar
-        </button>
-      </nav>
+  const handlePaletteSelectNote = useCallback((note: SavedNote) => {
+    setSelectedNote(note);
+    setScreen("note-detail");
+  }, []);
 
-      <main className="app-content" role="tabpanel">
+  const handleOpenNoteByPath = useCallback((notePath: string) => {
+    setSelectedNote(noteFromPath(notePath));
+    setScreen("note-detail");
+  }, []);
+
+  const handleToggleRecordingEvent = useCallback(() => {
+    window.dispatchEvent(new CustomEvent("toggle-recording"));
+  }, []);
+
+  const handleStopRecordingEvent = useCallback(() => {
+    window.dispatchEvent(new CustomEvent("stop-recording"));
+  }, []);
+
+  const handleTogglePauseEvent = useCallback(() => {
+    window.dispatchEvent(new CustomEvent("toggle-pause"));
+  }, []);
+
+  const handleToggleMicMuteEvent = useCallback(() => {
+    window.dispatchEvent(new CustomEvent("toggle-mic-mute"));
+  }, []);
+
+  return (
+    <div className="app-shell">
+      <aside className="app-rail">
+        <div className="rail-brand">
+          <BrandMark size={24} />
+          <span className="rail-wordmark">MeetBrief</span>
+        </div>
+
+        <button
+          type="button"
+          className="rail-cmd-btn"
+          onClick={() => setCommandOpen(true)}
+          aria-label="Komut paletini aç"
+        >
+          <Search size={14} strokeWidth={1.75} aria-hidden="true" />
+          <span className="rail-cmd-label">Komutlar</span>
+          <kbd className="rail-kbd">{isMac ? "⌘K" : "Ctrl K"}</kbd>
+        </button>
+
+        <nav className="rail-nav" role="tablist" aria-label="Ana navigasyon">
+          <button
+            type="button"
+            role="tab"
+            aria-selected={screen === "recording" || screen === "processing"}
+            className={
+              screen === "recording" || screen === "processing" ? "active" : ""
+            }
+            onClick={() => setScreen(isProcessing ? "processing" : "recording")}
+          >
+            <span className="nav-icon" aria-hidden="true">
+              {isProcessing ? (
+                <Loader2 size={16} strokeWidth={1.75} className="nav-spin" />
+              ) : (
+                <Mic size={16} strokeWidth={1.75} />
+              )}
+            </span>
+            <span className="nav-label">
+              {isProcessing ? "İşleniyor" : "Kayıt"}
+            </span>
+            {isRecording && screen !== "recording" && (
+              <span
+                className="nav-recording-dot"
+                aria-label="Kayıt aktif"
+                title="Kayıt devam ediyor"
+              />
+            )}
+            {!isProcessing &&
+              detectedMeetings.slice(0, 2).map((m) => (
+                <span
+                  key={m.app_id}
+                  className={
+                    m.app_id === "zoom"
+                      ? "zoom-badge"
+                      : `meeting-badge meeting-badge-${m.app_id}`
+                  }
+                  aria-label={`${m.app_name} açık`}
+                  title={`${m.app_name} çalışıyor`}
+                >
+                  {m.badge}
+                </span>
+              ))}
+          </button>
+
+          <button
+            type="button"
+            role="tab"
+            aria-selected={screen === "notes" || screen === "note-detail"}
+            className={
+              screen === "notes" || screen === "note-detail" ? "active" : ""
+            }
+            onClick={() => setScreen("notes")}
+          >
+            <span className="nav-icon" aria-hidden="true">
+              <FileText size={16} strokeWidth={1.75} />
+            </span>
+            <span className="nav-label">Notlar</span>
+          </button>
+
+          <button
+            type="button"
+            role="tab"
+            aria-selected={screen === "actions"}
+            className={screen === "actions" ? "active" : ""}
+            onClick={() => setScreen("actions")}
+          >
+            <span className="nav-icon" aria-hidden="true">
+              <CheckSquare size={16} strokeWidth={1.75} />
+            </span>
+            <span className="nav-label">Görevler</span>
+            {openTaskCount > 0 && (
+              <span
+                className="rail-badge"
+                aria-label={`${openTaskCount} açık görev`}
+              >
+                {openTaskCount > 99 ? "99+" : openTaskCount}
+              </span>
+            )}
+          </button>
+
+          <button
+            type="button"
+            role="tab"
+            aria-selected={screen === "settings"}
+            className={screen === "settings" ? "active" : ""}
+            onClick={() => setScreen("settings")}
+          >
+            <span className="nav-icon" aria-hidden="true">
+              <SlidersHorizontal size={16} strokeWidth={1.75} />
+            </span>
+            <span className="nav-label">Ayarlar</span>
+          </button>
+        </nav>
+
+        <div className="rail-footer">
+          {isWebPreview && (
+            <span className="web-preview-pill" role="status">
+              Web Önizleme
+            </span>
+          )}
+
+          {(!chatReady || !txReady) && (
+            <button
+              type="button"
+              className="rail-setup-btn"
+              onClick={() => setOnboardingOpen(true)}
+            >
+              <Wand2 size={14} strokeWidth={1.75} aria-hidden="true" />
+              <span>Kurulumu Başlat</span>
+            </button>
+          )}
+
+          <div className="rail-footer-row">
+            <button
+              type="button"
+              className={`rail-status-chip ${providerReady ? "ready" : "missing"}`}
+              onClick={() => setScreen("settings")}
+              title={providerChipTitle}
+            >
+              <span className="rail-status-dot" aria-hidden="true" />
+              <span className="rail-status-text">{providerChipLabel}</span>
+            </button>
+
+            <button
+              type="button"
+              className="rail-theme-btn"
+              onClick={handleToggleTheme}
+              aria-label="Temayı değiştir"
+              title={theme === "dark" ? "Açık temaya geç" : "Koyu temaya geç"}
+            >
+              {theme === "dark" ? (
+                <Sun size={16} strokeWidth={1.75} aria-hidden="true" />
+              ) : (
+                <Moon size={16} strokeWidth={1.75} aria-hidden="true" />
+              )}
+            </button>
+          </div>
+        </div>
+      </aside>
+
+      <main className="app-main" role="tabpanel">
         <div style={{ display: screen === "recording" ? "block" : "none" }}>
           <RecordingScreen
             recordingsDir={config.recordingsDir}
@@ -389,9 +747,16 @@ export default function App() {
             config={config}
             detectedMeetings={detectedMeetings}
             isProcessing={isProcessing}
+            recentNotes={recentNotes}
+            openTaskCount={openTaskCount}
             onRecordingChange={setIsRecording}
             onOpenSettings={() => setScreen("settings")}
+            onOpenActions={() => setScreen("actions")}
+            onOpenOnboarding={() => setOnboardingOpen(true)}
+            onSelectNote={handlePaletteSelectNote}
+            onImportAudioFiles={handleImportAudioFiles}
             onRecordingStopped={handleRecordingStopped}
+            onNotify={showToast}
           />
         </div>
         {isProcessing && (
@@ -419,16 +784,7 @@ export default function App() {
               }}
               onViewNote={(notePath) => {
                 clearCompleteTimer();
-                const filename = getBasename(notePath);
-                setSelectedNote({
-                  filename,
-                  title: filename
-                    .replace(/^\d{4}-\d{2}-\d{2}_/, "")
-                    .replace(/\.md$/, "")
-                    .replace(/-/g, " "),
-                  date: filename.substring(0, 10),
-                  path: notePath,
-                });
+                setSelectedNote(noteFromPath(notePath));
                 setIsProcessing(false);
                 setScreen("note-detail");
               }}
@@ -442,6 +798,8 @@ export default function App() {
               setSelectedNote(note);
               setScreen("note-detail");
             }}
+            onNotify={showToast}
+            onNotesChanged={() => void refreshOverviewData(configRef.current.notesDir)}
           />
         )}
         {screen === "note-detail" && selectedNote && (
@@ -450,19 +808,124 @@ export default function App() {
             config={config}
             onBack={() => setScreen("notes")}
             onDelete={handleDeleteNote}
+            onNotify={showToast}
+            onNoteUpdated={() => void refreshOverviewData(configRef.current.notesDir)}
+          />
+        )}
+        {screen === "actions" && (
+          <ActionItemsScreen
+            notesDir={config.notesDir}
+            onOpenNote={handleOpenNoteByPath}
+            onCountChange={setOpenTaskCount}
+            onNotify={showToast}
           />
         )}
         {screen === "settings" && (
-          <SettingsScreen config={config} onSave={saveConfig} />
+          <SettingsScreen
+            config={config}
+            onSave={saveConfig}
+            onOpenOnboarding={() => setOnboardingOpen(true)}
+            onNotify={showToast}
+          />
         )}
       </main>
 
+      {isRecording && screen !== "recording" && (
+        <div
+          className={`floating-rec-pill ${recMeta.isPaused ? "paused" : ""}`}
+          role="region"
+          aria-label="Aktif kayıt kontrolleri"
+        >
+          <span className="floating-rec-dot" aria-hidden="true" />
+          <span className="floating-rec-timer">{recMeta.formattedTime}</span>
+          <span className="floating-rec-divider" aria-hidden="true" />
+          <button
+            type="button"
+            className="floating-rec-btn"
+            onClick={handleTogglePauseEvent}
+            aria-label={recMeta.isPaused ? "Kayda devam et" : "Kaydı duraklat"}
+            title={recMeta.isPaused ? "Devam et" : "Duraklat"}
+          >
+            {recMeta.isPaused ? (
+              <Play size={14} strokeWidth={1.75} aria-hidden="true" />
+            ) : (
+              <Pause size={14} strokeWidth={1.75} aria-hidden="true" />
+            )}
+          </button>
+          <button
+            type="button"
+            className="floating-rec-btn danger"
+            onClick={handleStopRecordingEvent}
+            aria-label="Kaydı durdur"
+            title="Durdur"
+          >
+            <Square size={12} strokeWidth={1.75} aria-hidden="true" />
+          </button>
+          <button
+            type="button"
+            className="floating-rec-btn return"
+            onClick={() => setScreen("recording")}
+            aria-label="Stüdyoya Dön"
+            title="Stüdyoya Dön"
+          >
+            <Mic size={13} strokeWidth={1.75} aria-hidden="true" />
+            <span>Stüdyoya Dön</span>
+          </button>
+        </div>
+      )}
+
+      <OnboardingModal
+        open={onboardingOpen}
+        config={config}
+        onSave={saveConfig}
+        onClose={() => setOnboardingOpen(false)}
+      />
+
+      <CommandPalette
+        open={commandOpen}
+        onClose={() => setCommandOpen(false)}
+        isRecording={isRecording}
+        isProcessing={isProcessing}
+        theme={theme}
+        notesDir={config.notesDir}
+        onNavigate={setScreen}
+        onSelectNote={handlePaletteSelectNote}
+        onToggleRecording={handleToggleRecordingEvent}
+        onTogglePause={handleTogglePauseEvent}
+        onToggleMicMute={handleToggleMicMuteEvent}
+        onToggleTheme={handleToggleTheme}
+        onOpenActions={() => setScreen("actions")}
+        onOpenOnboarding={() => setOnboardingOpen(true)}
+        onImportAudio={handleImportAudioFromPalette}
+      />
+
       <div
-        className={`toast ${toastMessage ? "visible" : ""}`}
-        role="status"
-        aria-live="polite"
+        className={`toast toast-${toast?.tone ?? "info"} ${toast ? "visible" : ""}`}
+        role={toast?.tone === "error" ? "alert" : "status"}
+        aria-live={toast?.tone === "error" ? "assertive" : "polite"}
       >
-        {toastMessage}
+        {toast && (
+          <>
+            <span className="toast-icon" aria-hidden="true">
+              {toast.tone === "success" ? (
+                <Check size={14} strokeWidth={2.25} />
+              ) : toast.tone === "error" ? (
+                <AlertCircle size={14} strokeWidth={2} />
+              ) : (
+                <Info size={14} strokeWidth={2} />
+              )}
+            </span>
+            <span className="toast-message">{toast.message}</span>
+            <button
+              type="button"
+              className="toast-dismiss"
+              onClick={dismissToast}
+              aria-label="Bildirimi kapat"
+            >
+              <X size={13} strokeWidth={2} aria-hidden="true" />
+            </button>
+          </>
+        )}
       </div>
     </div>
   );

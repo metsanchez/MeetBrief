@@ -1,4 +1,12 @@
 import { useEffect, useRef, useState, useMemo } from "react";
+import {
+  Check,
+  X,
+  Loader2,
+  RotateCcw,
+  ArrowLeft,
+  FileText,
+} from "lucide-react";
 import { MLPlatformClient } from "../services/api";
 import { TranscriptionService } from "../services/transcription";
 import { NoteGeneratorService } from "../services/noteGenerator";
@@ -43,36 +51,40 @@ function formatStreamPreview(raw: string): string {
     const obj = JSON.parse(jsonStr) as Record<string, unknown>;
     const lines: string[] = [];
 
-    if (obj.meeting_title) lines.push(`📋 ${obj.meeting_title}`);
-    if (obj.duration) lines.push(`⏱ Süre: ${obj.duration}`);
+    if (obj.meeting_title) lines.push(`${obj.meeting_title}`);
+    if (obj.duration) lines.push(`Süre: ${obj.duration}`);
     if (Array.isArray(obj.participants) && obj.participants.length > 0)
-      lines.push(`👥 ${obj.participants.join(", ")}`);
-    if (obj.summary) lines.push(`\n📝 Özet\n${obj.summary}`);
+      lines.push(`Katılımcılar: ${obj.participants.join(", ")}`);
+    if (obj.summary) lines.push(`\nÖzet\n${obj.summary}`);
     if (Array.isArray(obj.topics)) {
       for (const t of obj.topics) {
         const topic = t as Record<string, unknown>;
-        lines.push(`\n🔹 ${topic.title ?? "Konu"}${topic.timestamp ? ` (${topic.timestamp})` : ""}`);
-        if (topic.discussion) lines.push(`   ${topic.discussion}`);
+        lines.push(
+          `\n— ${topic.title ?? "Konu"}${topic.timestamp ? ` (${topic.timestamp})` : ""}`
+        );
+        if (topic.discussion) lines.push(`  ${topic.discussion}`);
         if (Array.isArray(topic.decisions) && topic.decisions.length > 0)
-          lines.push(`   ✅ Kararlar: ${topic.decisions.join("; ")}`);
+          lines.push(`  Kararlar: ${topic.decisions.join("; ")}`);
         if (Array.isArray(topic.action_items)) {
           for (const ai of topic.action_items) {
             const item = ai as Record<string, unknown>;
-            lines.push(`   📌 ${item.task ?? ""}${item.assignee ? ` → ${item.assignee}` : ""}`);
+            lines.push(
+              `  • ${item.task ?? ""}${item.assignee ? ` → ${item.assignee}` : ""}`
+            );
           }
         }
       }
     }
     if (Array.isArray(obj.key_decisions) && obj.key_decisions.length > 0) {
-      lines.push(`\n✅ Önemli Kararlar`);
+      lines.push(`\nÖnemli Kararlar`);
       for (const d of obj.key_decisions) lines.push(`  • ${d}`);
     }
     if (Array.isArray(obj.open_questions) && obj.open_questions.length > 0) {
-      lines.push(`\n❓ Açık Sorular`);
+      lines.push(`\nAçık Sorular`);
       for (const q of obj.open_questions) lines.push(`  • ${q}`);
     }
     if (Array.isArray(obj.next_steps) && obj.next_steps.length > 0) {
-      lines.push(`\n➡️ Sonraki Adımlar`);
+      lines.push(`\nSonraki Adımlar`);
       for (const s of obj.next_steps) lines.push(`  • ${s}`);
     }
 
@@ -94,6 +106,24 @@ interface Props {
   onBack: () => void;
   onViewNote?: (notePath: string) => void;
 }
+
+const STEP_META: Record<
+  keyof ProcessingState["steps"],
+  { label: string; hint: string }
+> = {
+  transcribing: {
+    label: "Transkripsiyon",
+    hint: "Ses kayıtları metne dönüştürülüyor",
+  },
+  generating_notes: {
+    label: "Not Üretimi",
+    hint: "Yapay zekâ özet ve aksiyonları çıkarıyor",
+  },
+  saving: {
+    label: "Kayıt",
+    hint: "Markdown not ve transkript diske yazılıyor",
+  },
+};
 
 export function ProcessingScreen({
   chunks,
@@ -126,7 +156,10 @@ export function ProcessingScreen({
   const noteRef = useRef<MeetingNote | null>(null);
   const abortRef = useRef<AbortController | null>(null);
 
-  const formattedPreview = useMemo(() => formatStreamPreview(streamPreview), [streamPreview]);
+  const formattedPreview = useMemo(
+    () => formatStreamPreview(streamPreview),
+    [streamPreview]
+  );
 
   useEffect(() => {
     if (startedRef.current) return;
@@ -153,7 +186,11 @@ export function ProcessingScreen({
         setState((s) => ({
           ...s,
           currentStep: "transcribing",
-          steps: { transcribing: "processing", generating_notes: "pending", saving: "pending" },
+          steps: {
+            transcribing: "processing",
+            generating_notes: "pending",
+            saving: "pending",
+          },
           errorMessage: undefined,
         }));
         setProgress(`0/${chunks.length} chunk işleniyor...`);
@@ -325,20 +362,21 @@ export function ProcessingScreen({
     onBack();
   }
 
-  const stepLabels: Record<string, string> = {
-    transcribing: "Transkripsiyon",
-    generating_notes: "Not Üretimi",
-    saving: "Kayıt",
-  };
-
   function renderStepIcon(status: string) {
     switch (status) {
       case "processing":
-        return <div className="spinner" />;
+        return (
+          <Loader2
+            size={15}
+            strokeWidth={2}
+            className="timeline-spinner"
+            aria-hidden={true}
+          />
+        );
       case "completed":
-        return <span>&#10003;</span>;
+        return <Check size={15} strokeWidth={2.25} aria-hidden={true} />;
       case "error":
-        return <span>&#10005;</span>;
+        return <X size={15} strokeWidth={2.25} aria-hidden={true} />;
       default:
         return null;
     }
@@ -348,85 +386,113 @@ export function ProcessingScreen({
 
   return (
     <div className="screen processing-screen" role="status" aria-live="polite">
-      <h1>İşleniyor...</h1>
+      <header className="capture-header">
+        <h1>{completedPath ? "Notlar Hazır" : "İşleniyor"}</h1>
+        {meetingTitle.trim() && (
+          <p className="capture-subtitle">{meetingTitle.trim()}</p>
+        )}
+      </header>
 
-      <div className="timeline" aria-label="İşlem adımları">
-        {stepKeys.map((step, i) => {
-          const status = state.steps[step];
-          return (
-            <div key={step} className={`timeline-step step-${status}`}>
-              <div className="timeline-marker">
-                <div className="timeline-dot" aria-hidden="true">
-                  {renderStepIcon(status)}
+      <div className="processing-card">
+        <div className="timeline" aria-label="İşlem adımları">
+          {stepKeys.map((step, i) => {
+            const status = state.steps[step];
+            const meta = STEP_META[step];
+            return (
+              <div key={step} className={`timeline-step step-${status}`}>
+                <div className="timeline-marker">
+                  <div className="timeline-dot" aria-hidden="true">
+                    {renderStepIcon(status)}
+                  </div>
+                  {i < stepKeys.length - 1 && (
+                    <div className="timeline-line" aria-hidden="true" />
+                  )}
                 </div>
-                {i < stepKeys.length - 1 && (
-                  <div className="timeline-line" aria-hidden="true" />
-                )}
+                <div className="timeline-content">
+                  <span className="timeline-label">{meta.label}</span>
+                  {status === "processing" && (
+                    <span className="timeline-sublabel">{meta.hint}</span>
+                  )}
+                </div>
               </div>
-              <div className="timeline-content">
-                <span className="timeline-label">{stepLabels[step]}</span>
-              </div>
-            </div>
-          );
-        })}
+            );
+          })}
+        </div>
+
+        {progress && !completedPath && <p className="progress-text">{progress}</p>}
+
+        {!completedPath && !state.errorMessage && (
+          <button
+            type="button"
+            onClick={handleCancelProcessing}
+            className="btn-cancel-processing"
+            aria-label="İşlemi iptal et"
+          >
+            <X size={14} strokeWidth={1.75} aria-hidden={true} />
+            <span>İptal Et</span>
+          </button>
+        )}
+
+        {completedPath && !state.errorMessage && (
+          <div className="processing-complete-actions">
+            <span className="processing-complete-badge">
+              <Check size={15} strokeWidth={2} aria-hidden={true} />
+              <span>Notlar hazır!</span>
+            </span>
+            {onViewNote && (
+              <button
+                type="button"
+                onClick={() => onViewNote(completedPath)}
+                className="capture-btn-action capture-btn-action-primary"
+              >
+                <FileText size={14} strokeWidth={1.75} aria-hidden={true} />
+                <span>Notu Görüntüle</span>
+              </button>
+            )}
+          </div>
+        )}
       </div>
-
-      <p className="progress-text">{progress}</p>
-
-      {!completedPath && !state.errorMessage && (
-        <button
-          onClick={handleCancelProcessing}
-          className="btn-cancel-processing"
-          aria-label="İşlemi iptal et"
-        >
-          ✕ İptal Et
-        </button>
-      )}
 
       {streamPreview && state.currentStep === "generating_notes" && (
         <div className="stream-preview" ref={previewRef}>
           <div className="stream-preview-header">
-            <span className="stream-preview-dot" />
-            Canlı Önizleme
+            <span className="stream-preview-dot" aria-hidden="true" />
+            <span>Canlı Önizleme</span>
           </div>
           <pre className="stream-preview-content">{formattedPreview}</pre>
         </div>
       )}
 
-      {completedPath && !state.errorMessage && (
-        <div className="processing-complete-actions">
-          <p className="progress-text" style={{ color: "var(--accent-success)", fontWeight: 500 }}>
-            ✓ Notlar hazır!
-          </p>
-          {onViewNote && (
-            <button
-              onClick={() => onViewNote(completedPath)}
-              className="btn-action btn-action-primary"
-            >
-              Notu Görüntüle
-            </button>
-          )}
-        </div>
-      )}
-
       {state.errorMessage && (
-        <div className="error-message" role="alert">
-          <p>Hata: {state.errorMessage}</p>
-          <div className="error-actions">
+        <div className="capture-alert" role="alert">
+          <div className="capture-alert-content">
+            <X
+              size={16}
+              strokeWidth={2}
+              className="capture-alert-icon"
+              aria-hidden={true}
+            />
+            <p>Hata: {state.errorMessage}</p>
+          </div>
+          <div className="capture-alert-actions">
             <button
+              type="button"
               onClick={handleRetry}
               disabled={retrying}
-              className="btn-action btn-action-primary"
+              className="capture-btn-action capture-btn-action-primary"
               aria-label="Başarısız adımdan yeniden dene"
             >
-              {retrying ? "Deneniyor..." : "↻ Yeniden Dene"}
+              <RotateCcw size={14} strokeWidth={1.75} aria-hidden={true} />
+              <span>{retrying ? "Deneniyor..." : "Yeniden Dene"}</span>
             </button>
             <button
+              type="button"
               onClick={onBack}
-              className="btn-action"
+              className="capture-btn-action"
               aria-label="Kayıt ekranına geri dön"
             >
-              ← Geri Dön
+              <ArrowLeft size={14} strokeWidth={1.75} aria-hidden={true} />
+              <span>Geri Dön</span>
             </button>
           </div>
         </div>

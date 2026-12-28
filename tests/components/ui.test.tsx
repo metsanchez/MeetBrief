@@ -276,6 +276,83 @@ describe("UI components", () => {
       expect(savedDraft.customTemplates).toHaveLength(1);
       expect(savedDraft.notesDir).toBe("/selected/notes");
     });
+
+    it("allows saving non-AI changes when apiKey is empty and supports dirty/revert bar", async () => {
+      const onSave = vi.fn().mockResolvedValue(true);
+      const onNotify = vi.fn();
+      render(
+        <SettingsScreen
+          config={{ ...baseConfig, apiKey: "" }}
+          onSave={onSave}
+          onNotify={onNotify}
+        />
+      );
+
+      expect(screen.getByText("Tüm ayarlar güncel.")).toBeInTheDocument();
+
+      fireEvent.click(screen.getByRole("radio", { name: "Sadece Mikrofon" }));
+      expect(screen.getByText("Kaydedilmemiş değişiklikler var.")).toBeInTheDocument();
+
+      // Revert restores original value
+      fireEvent.click(screen.getByRole("button", { name: "Geri Al" }));
+      expect(screen.getByText("Tüm ayarlar güncel.")).toBeInTheDocument();
+      expect(screen.getByRole("radio", { name: "Toplantı Modu" })).toHaveAttribute(
+        "aria-checked",
+        "true"
+      );
+      expect(onNotify).toHaveBeenCalledWith(
+        "Kaydedilmemiş değişiklikler geri alındı",
+        "info"
+      );
+
+      // Change again and save with empty API key
+      fireEvent.click(screen.getByRole("radio", { name: "Sadece Mikrofon" }));
+      fireEvent.click(screen.getByRole("button", { name: "Ayarları kaydet" }));
+
+      await waitFor(() => {
+        expect(onSave).toHaveBeenCalledTimes(1);
+      });
+      expect((onSave.mock.calls[0][0] as AppConfig).useLoopback).toBe(false);
+      expect(screen.getByRole("button", { name: "Ayarları kaydet" })).toHaveTextContent(
+        "Kaydedildi ✓"
+      );
+    });
+
+    it("shows inline alert in save bar and notifies error when URL is malformed", async () => {
+      const onSave = vi.fn();
+      const onNotify = vi.fn();
+      render(
+        <SettingsScreen
+          config={{ ...baseConfig, apiBaseUrl: "not-a-url" }}
+          onSave={onSave}
+          onNotify={onNotify}
+        />
+      );
+
+      fireEvent.click(screen.getByRole("button", { name: "Ayarları kaydet" }));
+
+      await waitFor(() => {
+        expect(screen.getByRole("alert")).toHaveTextContent(
+          "Kaydedilemedi: Geçerli bir URL girin"
+        );
+      });
+      expect(onSave).not.toHaveBeenCalled();
+      expect(onNotify).toHaveBeenCalledWith(
+        "Kaydedilemedi: Geçerli bir URL girin",
+        "error"
+      );
+    });
+
+    it("shows validation feedback next to connection test button when apiKey is empty", () => {
+      render(
+        <SettingsScreen config={{ ...baseConfig, apiKey: "" }} onSave={vi.fn()} />
+      );
+
+      fireEvent.click(screen.getByRole("button", { name: "Bağlantıyı test et" }));
+      expect(screen.getByRole("status")).toHaveTextContent(
+        "API Key boş bırakılamaz"
+      );
+    });
   });
 
   describe("NotesListScreen", () => {

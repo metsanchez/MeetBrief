@@ -3,7 +3,7 @@ mod commands;
 mod tray;
 
 use commands::RecorderState;
-use std::sync::Mutex;
+use std::sync::{Arc, Mutex};
 use tray::TrayStateHolder;
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
@@ -16,7 +16,7 @@ pub fn run() {
             tauri_plugin_global_shortcut::Builder::new().build(),
         )
         .plugin(tauri_plugin_notification::init())
-        .manage(RecorderState(Mutex::new(None)))
+        .manage(RecorderState(Arc::new(Mutex::new(None))))
         .manage(TrayStateHolder(Mutex::new(tray::TrayState::default())))
         .setup(|app| {
             tray::create_tray(&app.handle())?;
