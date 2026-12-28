@@ -1,5 +1,4 @@
-# MeetBrief unsigned Win/Mac release (GEL-17)
-# Code signing KAPSAM DIŞI — unsigned artifact kabul.
+# MeetBrief cross-platform release workflow (unsigned beta builds)
 name: release
 
 on:
@@ -20,6 +19,10 @@ jobs:
           - platform: windows-latest
             args: ""
           - platform: macos-latest
+            args: "--target aarch64-apple-darwin"
+          - platform: macos-latest
+            args: "--target x86_64-apple-darwin"
+          - platform: ubuntu-22.04
             args: ""
 
     runs-on: ${{ matrix.platform }}
@@ -36,16 +39,31 @@ jobs:
 
       - name: Install Rust stable
         uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.platform == 'macos-latest' && 'aarch64-apple-darwin,x86_64-apple-darwin' || '' }}
 
       - name: Rust cache
         uses: swatinem/rust-cache@v2
         with:
           workspaces: "./src-tauri -> target"
 
+      - name: Install Linux dependencies
+        if: matrix.platform == 'ubuntu-22.04'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            libwebkit2gtk-4.1-dev \
+            libappindicator3-dev \
+            librsvg2-dev \
+            patchelf \
+            libasound2-dev \
+            libxdo-dev \
+            xdg-utils
+
       - name: Install frontend dependencies
         run: npm ci
 
-      - name: Build and upload (tauri-action)
+      - name: Build and upload release (tauri-action)
         uses: tauri-apps/tauri-action@v1
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -53,9 +71,15 @@ jobs:
           tagName: v__VERSION__
           releaseName: "MeetBrief v__VERSION__"
           releaseBody: |
-            Unsigned Win/Mac build (code signing out of scope).
+            ## MeetBrief v__VERSION__ (Unsigned Beta)
 
-            Install checklist: docs/install-first-run.md
+            - **Privacy:** Temporary audio chunks are deleted automatically after saving the Markdown note. Externally imported files are untouched.
+            - **17 AI Providers:** OpenAI, Anthropic, Google Gemini, OpenRouter, Groq, DeepSeek, Mistral, Together AI, xAI, Azure OpenAI, Custom, Ollama, LM Studio, llama.cpp, Jan, and Local Whisper.
+            - **Split Chat & Transcription:** Pick separate providers and models for note generation and speech-to-text.
+            - **16 Meeting Detectors:** Desktop and browser detection (non-blocking Win32 APIs on Windows).
+
+            > These beta installers are unsigned, so Windows SmartScreen or macOS Gatekeeper may ask for confirmation on first launch.
+            > Checklist: `docs/install-first-run.md`
           releaseDraft: false
           prerelease: false
           args: ${{ matrix.args }}

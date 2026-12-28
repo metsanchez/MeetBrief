@@ -1,7 +1,7 @@
 {
   "name": "meetbrief",
   "private": true,
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "MeetBrief — Toplantı sesi yakalama ve yapılandırılmış AI not asistanı (Tauri + React)",
   "license": "MIT",
   "author": "Metehan Yanık",

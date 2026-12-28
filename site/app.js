@@ -1,23 +1,170 @@
 (function () {
   "use strict";
 
+  // Detect active GitHub repository so links work before and after repo rename
+  var pathParts = window.location.pathname.split("/").filter(Boolean);
+  var hostIsPages = window.location.hostname.endsWith("github.io");
+  var detectedRepo =
+    hostIsPages && pathParts.length > 0 && pathParts[0] === "zoominout"
+      ? "metsanchez/zoominout"
+      : "metsanchez/meetbrief";
+  var fallbackRepo =
+    detectedRepo === "metsanchez/meetbrief"
+      ? "metsanchez/zoominout"
+      : "metsanchez/meetbrief";
+
   var PROVIDERS = {
-    openrouter: { url: "https://openrouter.ai/api/v1", local: false },
-    openai: { url: "https://api.openai.com/v1", local: false },
-    anthropic: { url: "https://api.anthropic.com", local: false },
-    gemini: { url: "https://generativelanguage.googleapis.com/v1beta/openai", local: false },
-    groq: { url: "https://api.groq.com/openai/v1", local: false },
-    deepseek: { url: "https://api.deepseek.com/v1", local: false },
-    mistral: { url: "https://api.mistral.ai/v1", local: false },
-    together: { url: "https://api.together.xyz/v1", local: false },
-    xai: { url: "https://api.x.ai/v1", local: false },
-    "azure-openai": { url: "https://<resource>.openai.azure.com/...", local: false },
-    ollama: { url: "http://localhost:11434/v1", local: true },
-    "lm-studio": { url: "http://localhost:1234/v1", local: true },
-    "llama-cpp": { url: "http://localhost:9931/v1", local: true },
-    jan: { url: "http://localhost:1337/v1", local: true },
-    "local-whisper": { url: "http://localhost:8000/v1", local: true },
-    "custom-openai": { url: "https://your-gateway.example/v1", local: false }
+    openrouter: { url: "https://openrouter.ai/api/v1", chatModel: "anthropic/claude-sonnet-4", sttModel: "", local: false },
+    openai: { url: "https://api.openai.com/v1", chatModel: "gpt-4o", sttModel: "gpt-4o-transcribe", local: false },
+    anthropic: { url: "https://api.anthropic.com", chatModel: "claude-sonnet-4-20250514", sttModel: "", local: false },
+    gemini: { url: "https://generativelanguage.googleapis.com/v1beta/openai", chatModel: "gemini-2.0-flash", sttModel: "gemini-2.0-flash", local: false },
+    groq: { url: "https://api.groq.com/openai/v1", chatModel: "llama-3.3-70b-versatile", sttModel: "whisper-large-v3-turbo", local: false },
+    deepseek: { url: "https://api.deepseek.com/v1", chatModel: "deepseek-chat", sttModel: "", local: false },
+    mistral: { url: "https://api.mistral.ai/v1", chatModel: "mistral-large-latest", sttModel: "", local: false },
+    together: { url: "https://api.together.xyz/v1", chatModel: "meta-llama/Llama-3.3-70B-Instruct-Turbo", sttModel: "openai/whisper-large-v3", local: false },
+    xai: { url: "https://api.x.ai/v1", chatModel: "grok-2-latest", sttModel: "", local: false },
+    "azure-openai": { url: "https://<resource>.openai.azure.com/openai/deployments/<name>", chatModel: "gpt-4o", sttModel: "whisper", local: false },
+    ollama: { url: "http://localhost:11434/v1", chatModel: "llama3.1", sttModel: "", local: true },
+    "lm-studio": { url: "http://localhost:1234/v1", chatModel: "local-model", sttModel: "", local: true },
+    "llama-cpp": { url: "http://localhost:9931/v1", chatModel: "local-model", sttModel: "", local: true },
+    jan: { url: "http://localhost:1337/v1", chatModel: "llama3.1", sttModel: "", local: true },
+    "local-whisper": { url: "http://localhost:8000/v1", chatModel: "", sttModel: "whisper-1", local: true },
+    "custom-openai": { url: "https://your-gateway.example/v1", chatModel: "gpt-4o", sttModel: "whisper-1", local: false }
+  };
+
+  var BUILD_SNIPPETS = {
+    windows: {
+      shell: "powershell",
+      code:
+        "git clone https://github.com/metsanchez/meetbrief.git\n" +
+        "cd meetbrief\n" +
+        "npm install\n" +
+        "npm run tauri dev"
+    },
+    macos: {
+      shell: "bash",
+      code:
+        "git clone https://github.com/metsanchez/meetbrief.git\n" +
+        "cd meetbrief\n" +
+        "npm install\n" +
+        "npm run tauri dev"
+    },
+    linux: {
+      shell: "bash",
+      code:
+        "sudo apt install libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf libasound2-dev\n" +
+        "git clone https://github.com/metsanchez/meetbrief.git\n" +
+        "cd meetbrief && npm install\n" +
+        "npm run tauri dev"
+    }
+  };
+
+  var REFORMAT_SAMPLES = {
+    en: {
+      exec: "Summary\nShipped v0.2.0 with automatic temporary audio deletion, 17 AI providers, and split STT/Chat setup.\n\nNext step\nVerify unsigned builds on Windows, macOS, and Linux.",
+      slack: "*Q4 Planning Sync*\n• Temporary WAV chunks auto-delete right after note save\n• Split providers verified (OpenRouter + Groq / Ollama + Local Whisper)\n• Action: Publish v0.2.0 installers",
+      email: "Subject: Q4 Planning Sync — Recap\n\nHi team,\n\nWe confirmed v0.2.0 ships with auto audio cleanup and split AI provider support. Beta builds are queued for Windows, macOS, and Linux.\n\nBest,"
+    },
+    tr: {
+      exec: "Özet\nv0.2.0 ile geçici ses dosyaları otomatik siliniyor; 17 AI sağlayıcısı ve ayrık Chat/STT ayarları hazır.\n\nSonraki adım\nWindows, macOS ve Linux paketlerini test et.",
+      slack: "*Q4 Planlama Toplantısı*\n• Geçici WAV dosyaları not kaydedilince siliniyor\n• Ayrık sağlayıcı akışı doğrulandı (OpenRouter + Groq / Ollama + Yerel Whisper)\n• Aksiyon: v0.2.0 paketlerini yayınla",
+      email: "Konu: Q4 Planlama Toplantısı Özeti\n\nMerhaba,\n\nv0.2.0 sürümünde geçici ses temizleme ve ayrık sağlayıcı desteğini tamamladık. Beta paketleri Windows, macOS ve Linux için hazırlanıyor.\n\nSelamlar,"
+    }
+  };
+
+  var FS_STATES = {
+    en: {
+      1: {
+        badge: "Step 1 — Recording",
+        wiped: false,
+        summary: "Raw audio chunks are stored temporarily only while the meeting is active.",
+        rows: [
+          { path: "config.json", state: "local keys", cls: "" },
+          { path: "recordings/q4-sync/sys-000.wav", state: "writing (4.2 MB)", cls: "is-active" },
+          { path: "recordings/q4-sync/mic-000.wav", state: "writing (3.8 MB)", cls: "is-active" },
+          { path: "Downloads/interview.mp3", state: "external (safe)", cls: "" }
+        ]
+      },
+      2: {
+        badge: "Step 2 — Processing",
+        wiped: false,
+        summary: "Audio goes only to your selected STT endpoint (or localhost Whisper). No MeetBrief server exists.",
+        rows: [
+          { path: "config.json", state: "local keys", cls: "" },
+          { path: "recordings/q4-sync/sys-000.wav", state: "transcribing…", cls: "is-active" },
+          { path: "recordings/q4-sync/mic-000.wav", state: "transcribing…", cls: "is-active" },
+          { path: "Downloads/interview.mp3", state: "external (safe)", cls: "" }
+        ]
+      },
+      3: {
+        badge: "Step 3 — Saved",
+        wiped: false,
+        summary: "Your structured Markdown note and companion transcript are written to ~/.meetbrief/notes/.",
+        rows: [
+          { path: "config.json", state: "local keys", cls: "" },
+          { path: "notes/2026-12-28_q4-sync.md", state: "saved (14 KB)", cls: "is-saved" },
+          { path: "recordings/q4-sync/", state: "queued for cleanup", cls: "is-active" },
+          { path: "Downloads/interview.mp3", state: "external (safe)", cls: "" }
+        ]
+      },
+      4: {
+        badge: "Step 4 — Audio wiped",
+        wiped: true,
+        summary: "Temporary WAV chunks and their session folder are deleted automatically. 0 B of recorded audio remains.",
+        rows: [
+          { path: "config.json", state: "local keys", cls: "" },
+          { path: "notes/2026-12-28_q4-sync.md", state: "kept (14 KB)", cls: "is-saved" },
+          { path: "recordings/q4-sync/", state: "deleted (0 B left)", cls: "is-deleted" },
+          { path: "Downloads/interview.mp3", state: "untouched", cls: "" }
+        ]
+      }
+    },
+    tr: {
+      1: {
+        badge: "Adım 1 — Kayıtta",
+        wiped: false,
+        summary: "Ham ses parçaları yalnızca toplantı sürerken geçici olarak yazılır.",
+        rows: [
+          { path: "config.json", state: "yerel anahtar", cls: "" },
+          { path: "recordings/q4-sync/sys-000.wav", state: "yazılıyor (4.2 MB)", cls: "is-active" },
+          { path: "recordings/q4-sync/mic-000.wav", state: "yazılıyor (3.8 MB)", cls: "is-active" },
+          { path: "Downloads/interview.mp3", state: "dış dosya (korunur)", cls: "" }
+        ]
+      },
+      2: {
+        badge: "Adım 2 — İşleniyor",
+        wiped: false,
+        summary: "Ses yalnızca seçtiğiniz transkripsiyon adresine (veya localhost Whisper'a) gider. MeetBrief sunucusu yoktur.",
+        rows: [
+          { path: "config.json", state: "yerel anahtar", cls: "" },
+          { path: "recordings/q4-sync/sys-000.wav", state: "metne çevriliyor…", cls: "is-active" },
+          { path: "recordings/q4-sync/mic-000.wav", state: "metne çevriliyor…", cls: "is-active" },
+          { path: "Downloads/interview.mp3", state: "dış dosya (korunur)", cls: "" }
+        ]
+      },
+      3: {
+        badge: "Adım 3 — Kaydedildi",
+        wiped: false,
+        summary: "Toplantı notu ve transkript ~/.meetbrief/notes/ klasörüne düz Markdown olarak yazılır.",
+        rows: [
+          { path: "config.json", state: "yerel anahtar", cls: "" },
+          { path: "notes/2026-12-28_q4-sync.md", state: "kaydedildi (14 KB)", cls: "is-saved" },
+          { path: "recordings/q4-sync/", state: "silinmeye hazır", cls: "is-active" },
+          { path: "Downloads/interview.mp3", state: "dış dosya (korunur)", cls: "" }
+        ]
+      },
+      4: {
+        badge: "Adım 4 — Ses silindi",
+        wiped: true,
+        summary: "Geçici WAV parçaları ve oturum klasörü otomatik silinir. Diskte 0 B ham kayıt kalır.",
+        rows: [
+          { path: "config.json", state: "yerel anahtar", cls: "" },
+          { path: "notes/2026-12-28_q4-sync.md", state: "saklandı (14 KB)", cls: "is-saved" },
+          { path: "recordings/q4-sync/", state: "silindi (0 B kaldı)", cls: "is-deleted" },
+          { path: "Downloads/interview.mp3", state: "dokunulmadı", cls: "" }
+        ]
+      }
+    }
   };
 
   var I18N = {
@@ -25,69 +172,100 @@
       pageTitle: "MeetBrief — Local-First Meeting Recorder & Markdown Notes",
       "nav.privacy": "Privacy",
       "nav.providers": "Providers",
-      "nav.install": "Install",
+      "nav.downloads": "Downloads",
+      "nav.search": "Commands",
       "hero.title": "Meeting notes that stay on your machine.",
       "hero.lead": "MeetBrief records system audio and your microphone together, writes structured Markdown notes using any cloud or offline model, and deletes temporary audio files automatically as soon as the note is saved.",
-      "hero.ctaPrimary": "Download beta",
-      "hero.ctaSecondary": "View source on GitHub",
+      "hero.ctaPrimary": "Download v0.2.0",
+      "hero.ctaDemo": "Try live simulator",
       "hero.meta": "Windows, macOS, and Linux. MIT licensed. Built with Tauri 2 and Rust.",
       "preview.tabCapture": "Capture",
       "preview.tabNotes": "Notes",
       "preview.tabSplit": "Split AI",
       "preview.detected": "Google Meet detected in browser",
       "preview.meetingTitle": "Q4 Planning Sync",
-      "preview.captureMode": "System audio + Microphone",
+      "preview.captureReady": "Ready to simulate recording",
       "preview.systemLabel": "System",
       "preview.micLabel": "Mic",
-      "preview.bmKind": "Decision",
-      "preview.bmText": "Ship offline Whisper preset in v0.1",
+      "preview.bmText": "Ship offline Whisper preset in v0.2",
       "preview.cleanupNotice": "Temporary WAV chunks are deleted once the note saves.",
       "preview.noteHeading": "Action items",
-      "preview.task1": "Publish Windows and macOS beta builds",
+      "preview.task1": "Publish Windows, macOS, and Linux v0.2 builds",
       "preview.task2": "Test Ollama + Local Whisper offline flow",
       "preview.task3": "Share notes to Obsidian vault",
       "preview.txHeading": "Transcript",
+      "preview.aiHeading": "AI Reformat",
       "preview.speakerOther": "Other",
       "preview.speakerSelf": "You",
       "preview.lineOther": "Can we keep audio off disk once the summary is written?",
       "preview.lineSelf": "Yes, chunks are deleted right after saving Markdown.",
+      "preview.rfExec": "Executive",
+      "preview.rfSlack": "Slack",
+      "preview.rfEmail": "Email",
       "preview.chatRole": "Note generation (Chat)",
       "preview.cloudTag": "Cloud",
       "preview.sttRole": "Transcription (STT)",
       "preview.fastTag": "Fast STT",
       "preview.offlineOption": "Or run 100% offline",
-      "preview.localTag": "Local",
+      "preview.tryOffline": "Try offline",
+      "sim.start": "Start recording",
+      "sim.pause": "Pause",
+      "sim.resume": "Resume",
+      "sim.mute": "Mute mic",
+      "sim.unmute": "Unmute mic",
+      "sim.stopProcess": "Stop & process",
+      "sim.recording": "Recording system + mic",
+      "sim.paused": "Paused",
+      "sim.processing": "Processing session…",
+      "sim.bmPrompt": "Drop bookmark:",
+      "sim.bmHighlight": "Highlight",
+      "sim.bmDecision": "Decision",
+      "sim.bmAction": "Action",
+      "sim.bmQuestion": "Question",
+      "sim.bmDefaultText": "Captured during live simulation",
+      "sim.pipe1": "Transcribing audio chunks…",
+      "sim.pipe2": "Generating structured Markdown note…",
+      "sim.pipe3": "Saving ~/.meetbrief/notes/q4-sync.md…",
+      "sim.pipe4": "Temporary WAV chunks wiped — 0 B left on disk",
+      "sim.wipedBanner": "Session processed — temporary audio deleted, Markdown saved.",
       "privacy.title": "Temporary audio disappears when processing ends",
-      "privacy.lead": "Most meeting tools store recordings in a vendor cloud or quietly pile up gigabytes of WAV files. MeetBrief treats raw audio as scratch data that is removed as soon as your Markdown note is safely written.",
+      "privacy.lead": "Click each step below to see what lives on your disk during a meeting. Raw audio is treated as scratch data and removed as soon as your Markdown note is written.",
       "privacy.s1Title": "Capture",
-      "privacy.s1Desc": "System and mic streams save to temporary chunks under ~/.meetbrief/recordings/ while you talk.",
+      "privacy.s1Desc": "System and mic streams write temporary chunks under ~/.meetbrief/recordings/.",
       "privacy.s2Title": "Transcribe & summarize",
-      "privacy.s2Desc": "Chunks go strictly to the speech and chat endpoints you configured, or stay on localhost.",
+      "privacy.s2Desc": "Chunks go strictly to the endpoints you configured, or stay on localhost.",
       "privacy.s3Title": "Save Markdown",
-      "privacy.s3Desc": "The structured summary, tasks, and transcript save locally in ~/.meetbrief/notes/.",
+      "privacy.s3Desc": "Summary, tasks, and transcript save locally in ~/.meetbrief/notes/.",
       "privacy.s4Title": "Wipe audio",
-      "privacy.s4Desc": "Every temporary recording chunk and its session folder are deleted automatically. External imported files are never touched.",
-      "privacy.f1Title": "No MeetBrief backend",
-      "privacy.f1Desc": "No sign-up, no subscription, and no telemetry sent anywhere.",
-      "privacy.f2Title": "Keys stay local",
-      "privacy.f2Desc": "API credentials live solely in ~/.meetbrief/config.json.",
-      "privacy.f3Title": "100% offline capable",
-      "privacy.f3Desc": "Run Ollama or LM Studio with Local Whisper so nothing leaves your device.",
+      "privacy.s4Desc": "Recording chunks and session folder are deleted. Imported files stay untouched.",
       "providers.title": "Use separate models for notes and transcription",
-      "providers.lead": "17 built-in cloud and local presets let you pick the best speech engine independently from the LLM writing your summaries. Test your own combination below.",
+      "providers.lead": "17 built-in cloud and local presets let you pair any speech engine with any note-writing LLM. Pick your setup below and copy the ready-to-use config snippet.",
       "providers.presetFast": "Fast cloud: OpenRouter + Groq",
       "providers.presetOffline": "100% offline: Ollama + Local Whisper",
       "providers.presetEnterprise": "Work: Anthropic + OpenAI",
       "providers.chatLabel": "Note generation (Chat)",
       "providers.sttLabel": "Transcription (STT)",
-      "providers.chatEndpointLabel": "Notes",
-      "providers.sttEndpointLabel": "Speech",
+      "providers.copyConfig": "Copy JSON",
+      "providers.copied": "Copied",
       "combo.modeOffline": "100% offline — nothing leaves your device",
       "combo.modeHybrid": "Hybrid (local + cloud)",
       "combo.modeCloud": "Cloud providers",
       "combo.keyNone": "No API key needed",
       "combo.keyOne": "1 API key required",
       "combo.keyTwo": "Bring your own API key(s)",
+      "downloads.title": "Download MeetBrief",
+      "downloads.lead": "Unsigned beta installers are built automatically for Windows, macOS (Apple Silicon & Intel), and Linux on every release tag.",
+      "downloads.detectedOs": "Your OS",
+      "downloads.winDesc": "Windows 10/11 (x64) · .exe / .msi installer",
+      "downloads.getWin": "Download for Windows",
+      "downloads.macDesc": "macOS 12+ · Apple Silicon & Intel .dmg",
+      "downloads.linuxDesc": "Ubuntu / Debian / Arch · .AppImage / .deb",
+      "downloads.getLinux": "Download for Linux",
+      "downloads.buildingMeta": "Release build pending — open Releases",
+      "install.title": "Build from source",
+      "install.unsignedNote": "Note: v0.2.0 beta builds are unsigned, so Windows SmartScreen or macOS Gatekeeper may ask for confirmation on first launch.",
+      "install.copy": "Copy",
+      "install.copied": "Copied",
       "features.title": "Built for real meetings, not demos",
       "features.f1Title": "Live bookmarks & custom templates",
       "features.f1Desc": "Tag highlights, decisions, questions, or tasks mid-call with Ctrl/Cmd+Shift+B and tailor summary prompts to your team.",
@@ -104,12 +282,6 @@
       "detect.desktopHeading": "Desktop apps (7)",
       "detect.browserHeading": "Browser meetings (9)",
       "detect.tech": "On Windows, detection calls Win32 ToolHelp and EnumWindows on a background thread so the interface never stalls. macOS uses ps and osascript; Linux uses ps and wmctrl.",
-      "install.title": "Install or build from source",
-      "install.lead": "Download the latest unsigned v0.1 beta binary from GitHub Releases, or run locally with Node.js 20+ and Rust.",
-      "install.downloadBtn": "Open GitHub Releases",
-      "install.unsignedNote": "Note: v0.1 beta builds are unsigned, so Windows SmartScreen or macOS Gatekeeper may ask for confirmation on first launch.",
-      "install.copy": "Copy",
-      "install.copied": "Copied",
       "shortcuts.title": "Keyboard shortcuts",
       "shortcuts.record": "Start / stop recording",
       "shortcuts.pause": "Pause / resume",
@@ -119,75 +291,115 @@
       "shortcuts.save": "Save settings / note",
       "footer.copy": "MIT License — Metehan Yanık",
       "footer.releases": "Releases",
-      "footer.security": "Security"
+      "footer.security": "Security",
+      "cmd.placeholder": "Search actions...",
+      "cmd.empty": "No matching actions",
+      "cmd.sim": "Start live recording simulator",
+      "cmd.offline": "Switch AI preview to 100% offline",
+      "cmd.downloads": "Jump to Downloads",
+      "cmd.privacy": "Inspect audio cleanup lifecycle",
+      "cmd.theme": "Toggle dark / light theme",
+      "cmd.lang": "Switch language to Türkçe",
+      "cmd.copyClone": "Copy build command"
     },
     tr: {
       pageTitle: "MeetBrief — Toplantı Ses Kaydı ve Markdown Not Uygulaması",
       "nav.privacy": "Gizlilik",
       "nav.providers": "Sağlayıcılar",
-      "nav.install": "Kurulum",
+      "nav.downloads": "İndir",
+      "nav.search": "Komutlar",
       "hero.title": "Bilgisayarınızdan çıkmayan toplantı notları.",
       "hero.lead": "MeetBrief sistem sesini ve mikrofonunuzu birlikte kaydeder, seçtiğiniz bulut veya yerel modelle düzenli Markdown notları çıkarır ve not kaydedildikten sonra geçici ses dosyalarını cihazdan otomatik siler.",
-      "hero.ctaPrimary": "Beta sürümü indir",
-      "hero.ctaSecondary": "GitHub'da kaynak kodu",
+      "hero.ctaPrimary": "v0.2.0 indir",
+      "hero.ctaDemo": "Simülatörü dene",
       "hero.meta": "Windows, macOS ve Linux. MIT lisanslı. Tauri 2 ve Rust ile yazıldı.",
       "preview.tabCapture": "Kayıt",
       "preview.tabNotes": "Notlar",
       "preview.tabSplit": "Ayrık AI",
       "preview.detected": "Tarayıcıda Google Meet algılandı",
       "preview.meetingTitle": "Q4 Planlama Toplantısı",
-      "preview.captureMode": "Sistem sesi + Mikrofon",
+      "preview.captureReady": "Simülasyonu başlatmaya hazır",
       "preview.systemLabel": "Sistem",
       "preview.micLabel": "Mikrofon",
-      "preview.bmKind": "Karar",
-      "preview.bmText": "v0.1 sürümünde yerel Whisper hazır gelsin",
+      "preview.bmText": "v0.2 sürümünde yerel Whisper hazır gelsin",
       "preview.cleanupNotice": "Not kaydedilince geçici WAV dosyaları silinir.",
       "preview.noteHeading": "Aksiyon maddeleri",
-      "preview.task1": "Windows ve macOS beta paketlerini yayınla",
+      "preview.task1": "Windows, macOS ve Linux v0.2 paketlerini yayınla",
       "preview.task2": "Ollama + Yerel Whisper çevrimdışı akışını dene",
       "preview.task3": "Notları Obsidian vault'una kopyala",
       "preview.txHeading": "Transkript",
+      "preview.aiHeading": "AI Özet Biçimi",
       "preview.speakerOther": "Karşı taraf",
       "preview.speakerSelf": "Ben",
       "preview.lineOther": "Özet yazıldıktan sonra ses dosyaları diskte kalmasın.",
       "preview.lineSelf": "Evet, Markdown kaydedildiği anda siliniyor.",
+      "preview.rfExec": "Yönetici",
+      "preview.rfSlack": "Slack",
+      "preview.rfEmail": "E-posta",
       "preview.chatRole": "Not üretimi (Chat)",
       "preview.cloudTag": "Bulut",
       "preview.sttRole": "Transkripsiyon (STT)",
       "preview.fastTag": "Hızlı STT",
       "preview.offlineOption": "İsterseniz %100 çevrimdışı çalıştırın",
-      "preview.localTag": "Yerel",
+      "preview.tryOffline": "Çevrimdışı dene",
+      "sim.start": "Kaydı başlat",
+      "sim.pause": "Duraklat",
+      "sim.resume": "Devam et",
+      "sim.mute": "Mikrofonu kapat",
+      "sim.unmute": "Mikrofonu aç",
+      "sim.stopProcess": "Durdur ve işle",
+      "sim.recording": "Sistem + mikrofon kaydediliyor",
+      "sim.paused": "Duraklatıldı",
+      "sim.processing": "Toplantı işleniyor…",
+      "sim.bmPrompt": "Yer imi ekle:",
+      "sim.bmHighlight": "Önemli",
+      "sim.bmDecision": "Karar",
+      "sim.bmAction": "Aksiyon",
+      "sim.bmQuestion": "Soru",
+      "sim.bmDefaultText": "Canlı deneme sırasında eklendi",
+      "sim.pipe1": "Ses parçaları metne çevriliyor…",
+      "sim.pipe2": "Markdown not üretiliyor…",
+      "sim.pipe3": "~/.meetbrief/notes/q4-sync.md kaydediliyor…",
+      "sim.pipe4": "Geçici WAV parçaları silindi — diskte 0 B kaldı",
+      "sim.wipedBanner": "İşlem bitti — geçici ses silindi, Markdown not kaydedildi.",
       "privacy.title": "İşlem bitince geçici ses dosyaları silinir",
-      "privacy.lead": "Çoğu toplantı uygulaması sesi kendi sunucusuna yükler ya da diskte büyük WAV dosyaları biriktirir. MeetBrief ham sesi yalnızca not üretilene kadar geçici olarak tutar, sonra siler.",
+      "privacy.lead": "Aşağıdaki adımlara tıklayarak toplantı sırasında diskinizde ne tutulduğunu görebilirsiniz. Ham ses yalnızca not üretilene kadar durur, sonra silinir.",
       "privacy.s1Title": "Kayıt",
-      "privacy.s1Desc": "Görüşme sürerken sistem ve mikrofon sesi ~/.meetbrief/recordings/ altında geçici parçalara yazılır.",
+      "privacy.s1Desc": "Sistem ve mikrofon sesi ~/.meetbrief/recordings/ altında geçici parçalara yazılır.",
       "privacy.s2Title": "Transkripsiyon ve özet",
-      "privacy.s2Desc": "Parçalar yalnızca seçtiğiniz ses ve chat adresine gider ya da localhost'ta kalır.",
+      "privacy.s2Desc": "Parçalar yalnızca seçtiğiniz adreslere gider ya da localhost'ta kalır.",
       "privacy.s3Title": "Markdown kayıt",
-      "privacy.s3Desc": "Özet, görevler ve transkript ~/.meetbrief/notes/ klasörüne düz Markdown olarak kaydedilir.",
+      "privacy.s3Desc": "Özet, görevler ve transkript ~/.meetbrief/notes/ klasörüne düz Markdown olarak yazılır.",
       "privacy.s4Title": "Ses dosyalarını temizle",
-      "privacy.s4Desc": "Geçici kayıt parçaları ve oturum klasörü otomatik silinir. Dışarıdan eklediğiniz ses dosyalarına dokunulmaz.",
-      "privacy.f1Title": "MeetBrief sunucusu yok",
-      "privacy.f1Desc": "Üyelik, abonelik veya izleme verisi gönderimi yoktur.",
-      "privacy.f2Title": "Anahtarlar sizde kalır",
-      "privacy.f2Desc": "API anahtarları yalnızca yerel ~/.meetbrief/config.json dosyasında durur.",
-      "privacy.f3Title": "Tamamen çevrimdışı seçenek",
-      "privacy.f3Desc": "Ollama veya LM Studio'yu Yerel Whisper ile eşleştirip veriyi cihaz dışına hiç çıkarmayın.",
+      "privacy.s4Desc": "Geçici parçalar ve oturum klasörü silinir. Dışarıdan eklediğiniz dosyalara dokunulmaz.",
       "providers.title": "Not ve transkripsiyon için farklı modeller seçin",
-      "providers.lead": "17 hazır bulut ve yerel sağlayıcı sayesinde konuşmayı metne çeviren motoru, özeti yazan modelden bağımsız ayarlayabilirsiniz. Aşağıdan deneyebilirsiniz.",
+      "providers.lead": "17 hazır bulut ve yerel sağlayıcı sayesinde konuşmayı metne çeviren motoru, özeti yazan modelden bağımsız seçebilirsiniz. Aşağıdan seçip config.json dosyasını kopyalayın.",
       "providers.presetFast": "Hızlı bulut: OpenRouter + Groq",
       "providers.presetOffline": "%100 çevrimdışı: Ollama + Yerel Whisper",
       "providers.presetEnterprise": "İş: Anthropic + OpenAI",
       "providers.chatLabel": "Not üretimi (Chat)",
       "providers.sttLabel": "Transkripsiyon (STT)",
-      "providers.chatEndpointLabel": "Not",
-      "providers.sttEndpointLabel": "Ses",
+      "providers.copyConfig": "JSON Kopyala",
+      "providers.copied": "Kopyalandı",
       "combo.modeOffline": "%100 çevrimdışı — veri cihazdan çıkmaz",
       "combo.modeHybrid": "Karma (yerel + bulut)",
       "combo.modeCloud": "Bulut sağlayıcıları",
       "combo.keyNone": "API anahtarı gerekmez",
       "combo.keyOne": "1 API anahtarı gerekir",
       "combo.keyTwo": "Kendi API anahtarınızı kullanırsınız",
+      "downloads.title": "MeetBrief'i indir",
+      "downloads.lead": "Her yeni sürüm etiketinde Windows, macOS (Apple Silicon ve Intel) ve Linux için imzasız beta paketleri otomatik derlenir.",
+      "downloads.detectedOs": "Cihazınız",
+      "downloads.winDesc": "Windows 10/11 (x64) · .exe / .msi kurulumu",
+      "downloads.getWin": "Windows için indir",
+      "downloads.macDesc": "macOS 12+ · Apple Silicon ve Intel .dmg",
+      "downloads.linuxDesc": "Ubuntu / Debian / Arch · .AppImage / .deb",
+      "downloads.getLinux": "Linux için indir",
+      "downloads.buildingMeta": "Paket hazırlanıyor — Releases sayfasına gidin",
+      "install.title": "Kaynaktan derle",
+      "install.unsignedNote": "Not: v0.2.0 beta paketleri imzasız olduğu için ilk açılışta Windows SmartScreen veya macOS Gatekeeper onay isteyebilir.",
+      "install.copy": "Kopyala",
+      "install.copied": "Kopyalandı",
       "features.title": "Günlük toplantı akışına göre yapıldı",
       "features.f1Title": "Canlı yer imi ve özel şablonlar",
       "features.f1Desc": "Görüşme sırasında Ctrl/Cmd+Shift+B ile önemli anları işaretleyin, özet yönergelerini ekibinize göre düzenleyin.",
@@ -204,12 +416,6 @@
       "detect.desktopHeading": "Masaüstü uygulamaları (7)",
       "detect.browserHeading": "Tarayıcı toplantıları (9)",
       "detect.tech": "Windows'ta alt süreç çalıştırmadan arka planda Win32 ToolHelp ve EnumWindows çağrılır; arayüz donmaz. macOS'te ps + osascript, Linux'ta ps + wmctrl kullanılır.",
-      "install.title": "İndirin veya kaynaktan çalıştırın",
-      "install.lead": "Son imzasız v0.1 beta paketini GitHub Releases üzerinden indirin veya Node.js 20+ ve Rust ile yerel olarak derleyin.",
-      "install.downloadBtn": "GitHub Releases sayfası",
-      "install.unsignedNote": "Not: v0.1 beta paketleri imzasız olduğu için ilk açılışta Windows SmartScreen veya macOS Gatekeeper onay isteyebilir.",
-      "install.copy": "Kopyala",
-      "install.copied": "Kopyalandı",
       "shortcuts.title": "Klavye kısayolları",
       "shortcuts.record": "Kaydı başlat / durdur",
       "shortcuts.pause": "Duraklat / devam ettir",
@@ -219,11 +425,139 @@
       "shortcuts.save": "Ayarları / notu kaydet",
       "footer.copy": "MIT Lisansı — Metehan Yanık",
       "footer.releases": "Sürümler",
-      "footer.security": "Güvenlik"
+      "footer.security": "Güvenlik",
+      "cmd.placeholder": "Eylem ara...",
+      "cmd.empty": "Eşleşen eylem yok",
+      "cmd.sim": "Canlı kayıt simülatörünü başlat",
+      "cmd.offline": "AI önizlemesini %100 çevrimdışı yap",
+      "cmd.downloads": "İndirme bölümüne git",
+      "cmd.privacy": "Ses temizleme adımlarını incele",
+      "cmd.theme": "Koyu / açık tema değiştir",
+      "cmd.lang": "Switch language to English",
+      "cmd.copyClone": "Kurulum komutunu kopyala"
     }
   };
 
   var currentLang = document.documentElement.lang === "tr" ? "tr" : "en";
+  var currentLifeStep = "1";
+  var currentReformat = "exec";
+  var currentBuildOs = "windows";
+  var activeRepo = detectedRepo;
+  var toastTimer = null;
+
+  function showToast(msg) {
+    var el = document.getElementById("site-toast");
+    if (!el) return;
+    el.textContent = msg;
+    el.hidden = false;
+    if (toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () {
+      el.hidden = true;
+    }, 2400);
+  }
+
+  function applyRepoLinks(repoSlug) {
+    activeRepo = repoSlug;
+    var map = {
+      repo: "https://github.com/" + repoSlug,
+      releases: "https://github.com/" + repoSlug + "/releases",
+      readmeTr: "https://github.com/" + repoSlug + "/blob/main/README.tr.md",
+      security: "https://github.com/" + repoSlug + "/blob/main/SECURITY.md",
+      changelog: "https://github.com/" + repoSlug + "/blob/main/CHANGELOG.md"
+    };
+    document.querySelectorAll("[data-repo-link]").forEach(function (a) {
+      var key = a.getAttribute("data-repo-link");
+      if (key && map[key] && !a.dataset.directAsset) {
+        a.setAttribute("href", map[key]);
+      }
+    });
+  }
+
+  function formatBytes(bytes) {
+    if (!bytes) return "";
+    return (bytes / (1024 * 1024)).toFixed(1) + " MB";
+  }
+
+  function detectVisitorOs() {
+    var ua = (navigator.userAgent || "").toLowerCase();
+    if (ua.includes("win")) return "windows";
+    if (ua.includes("mac")) return "macos";
+    if (ua.includes("linux")) return "linux";
+    return "windows";
+  }
+
+  function applyOsHighlight() {
+    var os = detectVisitorOs();
+    var card = document.querySelector('.dl-card[data-os="' + os + '"]');
+    if (card) card.classList.add("is-recommended");
+    var badge = document.querySelector('[data-os-badge="' + os + '"]');
+    if (badge) badge.hidden = false;
+    var kbd = document.getElementById("cmd-kbd-hint");
+    if (kbd) kbd.textContent = os === "macos" ? "⌘K" : "Ctrl K";
+    currentBuildOs = os;
+    renderBuildSnippet();
+  }
+
+  function fetchReleaseAssets(repoSlug, triedFallback) {
+    fetch("https://api.github.com/repos/" + repoSlug + "/releases/latest", {
+      headers: { Accept: "application/vnd.github+json" }
+    })
+      .then(function (res) {
+        if (!res.ok) throw new Error("No latest release");
+        return res.json();
+      })
+      .then(function (release) {
+        applyRepoLinks(repoSlug);
+        var tag = release.tag_name || "v0.2.0";
+        var pill = document.getElementById("release-pill-text");
+        if (pill) pill.textContent = "MeetBrief " + tag;
+        var assets = Array.isArray(release.assets) ? release.assets : [];
+        if (assets.length === 0) return;
+
+        var winAsset = assets.find(function (a) { return /setup\.exe$|\.msi$/i.test(a.name); });
+        var macArm = assets.find(function (a) { return /aarch64.*\.dmg$/i.test(a.name); });
+        var macX64 = assets.find(function (a) { return /(x64|x86_64).*\.dmg$/i.test(a.name); });
+        var linuxAsset = assets.find(function (a) { return /\.AppImage$|\.deb$/i.test(a.name); });
+
+        if (winAsset) {
+          var winLink = document.getElementById("dl-win");
+          winLink.href = winAsset.browser_download_url;
+          winLink.dataset.directAsset = "1";
+          document.getElementById("dl-win-meta").textContent = winAsset.name + " · " + formatBytes(winAsset.size);
+        }
+        if (macArm) {
+          var armLink = document.getElementById("dl-mac-arm");
+          armLink.href = macArm.browser_download_url;
+          armLink.dataset.directAsset = "1";
+        }
+        if (macX64) {
+          var x64Link = document.getElementById("dl-mac-x64");
+          x64Link.href = macX64.browser_download_url;
+          x64Link.dataset.directAsset = "1";
+        }
+        if (macArm || macX64) {
+          var metaText = [macArm ? "ARM64 " + formatBytes(macArm.size) : "", macX64 ? "x64 " + formatBytes(macX64.size) : ""].filter(Boolean).join(" · ");
+          document.getElementById("dl-mac-meta").textContent = tag + " · " + metaText;
+        }
+        if (linuxAsset) {
+          var lLink = document.getElementById("dl-linux");
+          lLink.href = linuxAsset.browser_download_url;
+          lLink.dataset.directAsset = "1";
+          document.getElementById("dl-linux-meta").textContent = linuxAsset.name + " · " + formatBytes(linuxAsset.size);
+        }
+      })
+      .catch(function () {
+        if (!triedFallback) {
+          fetchReleaseAssets(fallbackRepo, true);
+        } else {
+          var metaMsg = I18N[currentLang]["downloads.buildingMeta"];
+          ["dl-win-meta", "dl-mac-meta", "dl-linux-meta"].forEach(function (id) {
+            var el = document.getElementById(id);
+            if (el) el.textContent = metaMsg;
+          });
+        }
+      });
+  }
 
   function applyLanguage(lang) {
     currentLang = lang === "tr" ? "tr" : "en";
@@ -245,101 +579,322 @@
       btn.setAttribute("aria-pressed", btn.getAttribute("data-lang") === currentLang ? "true" : "false");
     });
 
+    var cmdInput = document.getElementById("cmd-input");
+    if (cmdInput) cmdInput.placeholder = dict["cmd.placeholder"];
+
+    renderFsState(currentLifeStep);
+    renderReformatSample(currentReformat);
     updateCombinator();
+    syncSimButtons();
   }
 
-  // Theme toggle
-  var themeBtn = document.getElementById("theme-toggle");
-  if (themeBtn) {
-    themeBtn.addEventListener("click", function () {
-      var next = document.documentElement.dataset.theme === "light" ? "dark" : "light";
-      document.documentElement.dataset.theme = next;
-      try {
-        localStorage.setItem("meetbrief-site-theme", next);
-      } catch (e) {}
+  function switchPreviewTab(target) {
+    document.querySelectorAll(".preview-tab").forEach(function (t) {
+      var active = t.getAttribute("data-preview") === target;
+      t.classList.toggle("active", active);
+      t.setAttribute("aria-selected", active ? "true" : "false");
+    });
+    document.querySelectorAll(".preview-panel").forEach(function (panel) {
+      var match = panel.getAttribute("data-panel") === target;
+      panel.classList.toggle("active", match);
+      panel.hidden = !match;
     });
   }
 
-  // Language buttons
+  // Theme & Language toggles
+  var themeBtn = document.getElementById("theme-toggle");
+  function toggleTheme() {
+    var next = document.documentElement.dataset.theme === "light" ? "dark" : "light";
+    document.documentElement.dataset.theme = next;
+    try { localStorage.setItem("meetbrief-site-theme", next); } catch (e) {}
+  }
+  if (themeBtn) themeBtn.addEventListener("click", toggleTheme);
+
   document.querySelectorAll(".lang-btn").forEach(function (btn) {
     btn.addEventListener("click", function () {
       applyLanguage(btn.getAttribute("data-lang"));
     });
   });
 
-  // Preview tabs
   document.querySelectorAll(".preview-tab").forEach(function (tab) {
     tab.addEventListener("click", function () {
-      var target = tab.getAttribute("data-preview");
-      document.querySelectorAll(".preview-tab").forEach(function (t) {
-        var active = t === tab;
-        t.classList.toggle("active", active);
-        t.setAttribute("aria-selected", active ? "true" : "false");
-      });
-      document.querySelectorAll(".preview-panel").forEach(function (panel) {
-        var match = panel.getAttribute("data-panel") === target;
-        panel.classList.toggle("active", match);
-        panel.hidden = !match;
-      });
+      switchPreviewTab(tab.getAttribute("data-preview"));
     });
   });
 
-  // Interactive demo checkboxes
-  function updateDemoTasks() {
-    var boxes = document.querySelectorAll(".demo-tasks input[type='checkbox']");
-    var checked = 0;
-    boxes.forEach(function (box) {
-      if (box.checked) checked += 1;
-    });
-    var total = boxes.length || 1;
-    var countEl = document.getElementById("demo-task-count");
-    var barEl = document.getElementById("demo-task-bar");
-    if (countEl) countEl.textContent = checked + "/" + total;
-    if (barEl) barEl.style.width = Math.round((checked / total) * 100) + "%";
+  // Live Recording Simulator
+  var simState = "idle"; // idle | recording | paused | processing
+  var simSeconds = 0;
+  var simMuted = false;
+  var simTimer = null;
+  var simMeterTimer = null;
+  var pipeTimers = [];
+
+  function fmtTime(sec) {
+    var h = String(Math.floor(sec / 3600)).padStart(2, "0");
+    var m = String(Math.floor((sec % 3600) / 60)).padStart(2, "0");
+    var s = String(sec % 60).padStart(2, "0");
+    return h + ":" + m + ":" + s;
   }
 
-  document.querySelectorAll(".demo-tasks input[type='checkbox']").forEach(function (box) {
+  function syncSimButtons() {
+    var dict = I18N[currentLang];
+    var recBtn = document.getElementById("sim-rec-btn");
+    var pauseBtn = document.getElementById("sim-pause-btn");
+    var muteBtn = document.getElementById("sim-mute-btn");
+    var stopBtn = document.getElementById("sim-stop-btn");
+    var statusEl = document.getElementById("sim-status-text");
+    var clockEl = document.getElementById("sim-clock");
+    var dotEl = document.getElementById("sim-live-dot");
+
+    if (!recBtn) return;
+    var active = simState === "recording" || simState === "paused";
+    recBtn.hidden = active || simState === "processing";
+    pauseBtn.hidden = !active;
+    muteBtn.hidden = !active;
+    stopBtn.hidden = !active;
+
+    pauseBtn.textContent = simState === "paused" ? dict["sim.resume"] : dict["sim.pause"];
+    muteBtn.textContent = simMuted ? dict["sim.unmute"] : dict["sim.mute"];
+    clockEl.classList.toggle("is-recording", simState === "recording");
+    dotEl.classList.toggle("is-recording", simState === "recording");
+
+    if (simState === "recording") statusEl.textContent = dict["sim.recording"];
+    else if (simState === "paused") statusEl.textContent = dict["sim.paused"];
+    else if (simState === "processing") statusEl.textContent = dict["sim.processing"];
+    else statusEl.textContent = dict["preview.captureReady"];
+  }
+
+  function stopSimTimers() {
+    if (simTimer) { clearInterval(simTimer); simTimer = null; }
+    if (simMeterTimer) { clearInterval(simMeterTimer); simMeterTimer = null; }
+    document.getElementById("sim-meter-sys").style.width = "12%";
+    document.getElementById("sim-meter-mic").style.width = "8%";
+  }
+
+  function startSimRecording() {
+    switchPreviewTab("capture");
+    pipeTimers.forEach(clearTimeout);
+    pipeTimers = [];
+    document.getElementById("sim-pipeline").hidden = true;
+    document.querySelectorAll(".pipe-step").forEach(function (el) { el.classList.remove("is-done"); });
+    document.getElementById("notes-wiped-banner").hidden = true;
+
+    simState = "recording";
+    simSeconds = 0;
+    simMuted = false;
+    document.getElementById("sim-clock").textContent = "00:00:00";
+    syncSimButtons();
+
+    stopSimTimers();
+    simTimer = setInterval(function () {
+      if (simState === "recording") {
+        simSeconds += 1;
+        document.getElementById("sim-clock").textContent = fmtTime(simSeconds);
+      }
+    }, 1000);
+    simMeterTimer = setInterval(function () {
+      if (simState !== "recording") return;
+      var sysW = 28 + Math.floor(Math.random() * 62);
+      var micW = simMuted ? 0 : 18 + Math.floor(Math.random() * 68);
+      document.getElementById("sim-meter-sys").style.width = sysW + "%";
+      document.getElementById("sim-meter-mic").style.width = micW + "%";
+    }, 240);
+  }
+
+  function stopAndProcessSim() {
+    stopSimTimers();
+    simState = "processing";
+    syncSimButtons();
+    var pipeEl = document.getElementById("sim-pipeline");
+    pipeEl.hidden = false;
+    var steps = pipeEl.querySelectorAll(".pipe-step");
+    steps.forEach(function (s) { s.classList.remove("is-done"); });
+
+    [250, 700, 1150, 1650].forEach(function (delay, idx) {
+      pipeTimers.push(setTimeout(function () {
+        if (steps[idx]) steps[idx].classList.add("is-done");
+      }, delay));
+    });
+
+    pipeTimers.push(setTimeout(function () {
+      simState = "idle";
+      syncSimButtons();
+      document.getElementById("notes-wiped-banner").hidden = false;
+      switchPreviewTab("notes");
+      showToast(I18N[currentLang]["sim.wipedBanner"]);
+    }, 2350));
+  }
+
+  document.getElementById("sim-rec-btn").addEventListener("click", startSimRecording);
+  document.getElementById("hero-try-demo-btn").addEventListener("click", function () {
+    document.querySelector(".app-preview").scrollIntoView({ behavior: "smooth", block: "center" });
+    startSimRecording();
+  });
+  document.getElementById("sim-pause-btn").addEventListener("click", function () {
+    simState = simState === "paused" ? "recording" : "paused";
+    if (simState === "paused") {
+      document.getElementById("sim-meter-sys").style.width = "0%";
+      document.getElementById("sim-meter-mic").style.width = "0%";
+    }
+    syncSimButtons();
+  });
+  document.getElementById("sim-mute-btn").addEventListener("click", function () {
+    simMuted = !simMuted;
+    if (simMuted) document.getElementById("sim-meter-mic").style.width = "0%";
+    syncSimButtons();
+  });
+  document.getElementById("sim-stop-btn").addEventListener("click", stopAndProcessSim);
+
+  // Live bookmark buttons
+  document.querySelectorAll(".bm-chip").forEach(function (chip) {
+    chip.addEventListener("click", function () {
+      var kind = chip.getAttribute("data-bm-kind");
+      var dict = I18N[currentLang];
+      var labelMap = {
+        highlight: dict["sim.bmHighlight"],
+        decision: dict["sim.bmDecision"],
+        action: dict["sim.bmAction"],
+        question: dict["sim.bmQuestion"]
+      };
+      var li = document.createElement("li");
+      li.className = "bookmark-sample";
+      var ts = document.createElement("span");
+      ts.className = "mono";
+      ts.textContent = fmtTime(simSeconds);
+      var tag = document.createElement("span");
+      tag.className = "bm-tag";
+      tag.textContent = labelMap[kind] || kind;
+      var txt = document.createElement("span");
+      txt.textContent = dict["sim.bmDefaultText"];
+      li.appendChild(ts);
+      li.appendChild(tag);
+      li.appendChild(txt);
+      var list = document.getElementById("sim-bookmark-list");
+      list.insertBefore(li, list.firstChild);
+    });
+  });
+
+  // Notes checkboxes & right-pane switcher
+  function updateDemoTasks() {
+    var boxes = document.querySelectorAll("#demo-tasks-list input[type='checkbox']");
+    var checked = 0;
+    boxes.forEach(function (box) { if (box.checked) checked += 1; });
+    var total = boxes.length || 1;
+    document.getElementById("demo-task-count").textContent = checked + "/" + total;
+    document.getElementById("demo-task-bar").style.width = Math.round((checked / total) * 100) + "%";
+  }
+  document.querySelectorAll("#demo-tasks-list input[type='checkbox']").forEach(function (box) {
     box.addEventListener("change", updateDemoTasks);
   });
 
-  // Split AI Provider combinator
+  function renderReformatSample(kind) {
+    currentReformat = kind;
+    var out = document.getElementById("rf-output");
+    if (out) out.textContent = REFORMAT_SAMPLES[currentLang][kind];
+    document.querySelectorAll(".rf-btn").forEach(function (b) {
+      b.classList.toggle("active", b.getAttribute("data-rf") === kind);
+    });
+  }
+
+  document.querySelectorAll(".rp-tab").forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      var target = btn.getAttribute("data-rp");
+      document.querySelectorAll(".rp-tab").forEach(function (t) {
+        t.classList.toggle("active", t === btn);
+      });
+      document.querySelectorAll(".rp-panel").forEach(function (p) {
+        p.hidden = p.getAttribute("data-rp-panel") !== target;
+      });
+    });
+  });
+
+  document.querySelectorAll(".rf-btn").forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      renderReformatSample(btn.getAttribute("data-rf"));
+    });
+  });
+
+  // Privacy Filesystem Visualizer
+  function renderFsState(step) {
+    currentLifeStep = String(step);
+    var data = FS_STATES[currentLang][currentLifeStep] || FS_STATES.en["1"];
+    var badge = document.getElementById("fs-step-badge");
+    badge.textContent = data.badge;
+    badge.classList.toggle("is-wiped", data.wiped);
+    var tree = document.getElementById("fs-tree");
+    tree.innerHTML = "";
+    data.rows.forEach(function (row) {
+      var li = document.createElement("li");
+      li.className = "fs-row " + row.cls;
+      var pathSpan = document.createElement("span");
+      pathSpan.className = "fs-path";
+      pathSpan.textContent = row.path;
+      var stateSpan = document.createElement("span");
+      stateSpan.className = "fs-state";
+      stateSpan.textContent = row.state;
+      li.appendChild(pathSpan);
+      li.appendChild(stateSpan);
+      tree.appendChild(li);
+    });
+    document.getElementById("fs-summary").textContent = data.summary;
+    document.querySelectorAll(".life-btn").forEach(function (b) {
+      b.classList.toggle("active", b.getAttribute("data-life") === currentLifeStep);
+    });
+  }
+
+  document.querySelectorAll(".life-btn").forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      renderFsState(btn.getAttribute("data-life"));
+    });
+  });
+
+  // Split AI Combinator + Live config.json
   var chatSelect = document.getElementById("chat-provider-select");
   var sttSelect = document.getElementById("stt-provider-select");
 
+  function buildConfigJson(chatId, sttId) {
+    var chat = PROVIDERS[chatId] || PROVIDERS.openrouter;
+    var stt = PROVIDERS[sttId] || PROVIDERS.groq;
+    return JSON.stringify({
+      providerId: chatId,
+      apiBaseUrl: chat.url,
+      apiKey: chat.local ? "" : "YOUR_CHAT_API_KEY",
+      chatModel: chat.chatModel || "local-model",
+      useSeparateTranscriptionProvider: chatId !== sttId,
+      transcriptionProviderId: sttId,
+      transcriptionApiBaseUrl: stt.url,
+      transcriptionApiKey: stt.local ? "" : "YOUR_STT_API_KEY",
+      transcriptionModel: stt.sttModel || "whisper-1"
+    }, null, 2);
+  }
+
   function updateCombinator() {
-    if (!chatSelect || !sttSelect) return;
     var chatId = chatSelect.value;
     var sttId = sttSelect.value;
     var chat = PROVIDERS[chatId] || PROVIDERS.openrouter;
     var stt = PROVIDERS[sttId] || PROVIDERS.groq;
     var dict = I18N[currentLang];
 
-    var output = document.getElementById("combinator-output");
-    var modeEl = document.getElementById("combo-mode");
-    var keyEl = document.getElementById("combo-key-note");
-    var chatUrlEl = document.getElementById("combo-chat-url");
-    var sttUrlEl = document.getElementById("combo-stt-url");
-
     var bothLocal = chat.local && stt.local;
     var oneLocal = chat.local !== stt.local;
+    document.getElementById("combinator-output").classList.toggle("is-offline", bothLocal);
+    document.getElementById("combo-mode").textContent = bothLocal
+      ? dict["combo.modeOffline"]
+      : oneLocal
+        ? dict["combo.modeHybrid"]
+        : dict["combo.modeCloud"];
+    document.getElementById("combo-key-note").textContent = bothLocal
+      ? dict["combo.keyNone"]
+      : oneLocal
+        ? dict["combo.keyOne"]
+        : dict["combo.keyTwo"];
 
-    if (output) output.classList.toggle("is-offline", bothLocal);
-    if (modeEl) {
-      modeEl.textContent = bothLocal
-        ? dict["combo.modeOffline"]
-        : oneLocal
-          ? dict["combo.modeHybrid"]
-          : dict["combo.modeCloud"];
-    }
-    if (keyEl) {
-      keyEl.textContent = bothLocal
-        ? dict["combo.keyNone"]
-        : oneLocal
-          ? dict["combo.keyOne"]
-          : dict["combo.keyTwo"];
-    }
-    if (chatUrlEl) chatUrlEl.textContent = chat.url;
-    if (sttUrlEl) sttUrlEl.textContent = stt.url;
+    document.getElementById("config-preview-code").textContent = buildConfigJson(chatId, sttId);
+    document.getElementById("preview-chat-route").textContent = chatId + " · " + (chat.chatModel || "local-model");
+    document.getElementById("preview-stt-route").textContent = sttId + " · " + (stt.sttModel || "whisper-1");
+    document.getElementById("preview-chat-tag").textContent = chat.local ? "Local" : dict["preview.cloudTag"];
+    document.getElementById("preview-stt-tag").textContent = stt.local ? "Local" : dict["preview.fastTag"];
   }
 
   var PRESETS = {
@@ -348,8 +903,16 @@
     enterprise: { chat: "anthropic", stt: "openai" }
   };
 
+  function setPreset(name) {
+    var p = PRESETS[name];
+    if (!p) return;
+    chatSelect.value = p.chat;
+    sttSelect.value = p.stt;
+    syncPresetHighlight();
+    updateCombinator();
+  }
+
   function syncPresetHighlight() {
-    if (!chatSelect || !sttSelect) return;
     document.querySelectorAll(".preset-btn").forEach(function (btn) {
       var p = PRESETS[btn.getAttribute("data-preset")];
       btn.classList.toggle("active", Boolean(p && p.chat === chatSelect.value && p.stt === sttSelect.value));
@@ -358,47 +921,151 @@
 
   document.querySelectorAll(".preset-btn").forEach(function (btn) {
     btn.addEventListener("click", function () {
-      var p = PRESETS[btn.getAttribute("data-preset")];
-      if (!p || !chatSelect || !sttSelect) return;
-      chatSelect.value = p.chat;
-      sttSelect.value = p.stt;
-      syncPresetHighlight();
-      updateCombinator();
+      setPreset(btn.getAttribute("data-preset"));
+    });
+  });
+  document.getElementById("preview-switch-offline").addEventListener("click", function () {
+    setPreset("offline");
+    updateCombinator();
+    showToast(I18N[currentLang]["combo.modeOffline"]);
+  });
+  chatSelect.addEventListener("change", function () { syncPresetHighlight(); updateCombinator(); });
+  sttSelect.addEventListener("change", function () { syncPresetHighlight(); updateCombinator(); });
+
+  document.getElementById("copy-config-btn").addEventListener("click", function () {
+    var btn = this;
+    var text = document.getElementById("config-preview-code").textContent || "";
+    if (!navigator.clipboard) return;
+    navigator.clipboard.writeText(text).then(function () {
+      btn.textContent = I18N[currentLang]["providers.copied"];
+      setTimeout(function () { btn.textContent = I18N[currentLang]["providers.copyConfig"]; }, 1800);
     });
   });
 
-  if (chatSelect) {
-    chatSelect.addEventListener("change", function () {
-      syncPresetHighlight();
-      updateCombinator();
+  // OS Build tabs & copy
+  function renderBuildSnippet() {
+    var data = BUILD_SNIPPETS[currentBuildOs] || BUILD_SNIPPETS.windows;
+    document.getElementById("build-shell-label").textContent = data.shell;
+    document.getElementById("install-commands").textContent = data.code;
+    document.querySelectorAll(".os-tab").forEach(function (t) {
+      t.classList.toggle("active", t.getAttribute("data-build-os") === currentBuildOs);
     });
   }
-  if (sttSelect) {
-    sttSelect.addEventListener("change", function () {
-      syncPresetHighlight();
-      updateCombinator();
+  document.querySelectorAll(".os-tab").forEach(function (tab) {
+    tab.addEventListener("click", function () {
+      currentBuildOs = tab.getAttribute("data-build-os");
+      renderBuildSnippet();
     });
+  });
+  document.getElementById("copy-cmd-btn").addEventListener("click", function () {
+    var btn = this;
+    var text = document.getElementById("install-commands").textContent || "";
+    if (!navigator.clipboard) return;
+    navigator.clipboard.writeText(text).then(function () {
+      btn.textContent = I18N[currentLang]["install.copied"];
+      setTimeout(function () { btn.textContent = I18N[currentLang]["install.copy"]; }, 1800);
+    });
+  });
+
+  // Interactive Command Palette (Ctrl+K / Cmd+K)
+  var cmdOverlay = document.getElementById("cmd-overlay");
+  var cmdInput = document.getElementById("cmd-input");
+  var cmdList = document.getElementById("cmd-list");
+  var cmdActiveIdx = 0;
+
+  function getCmdActions() {
+    var dict = I18N[currentLang];
+    return [
+      { id: "sim", label: dict["cmd.sim"], hint: "Hero", run: function () { startSimRecording(); document.querySelector(".app-preview").scrollIntoView({ behavior: "smooth", block: "center" }); } },
+      { id: "offline", label: dict["cmd.offline"], hint: "Ollama + Whisper", run: function () { setPreset("offline"); document.getElementById("providers").scrollIntoView({ behavior: "smooth" }); } },
+      { id: "privacy", label: dict["cmd.privacy"], hint: "#privacy", run: function () { renderFsState("4"); document.getElementById("privacy").scrollIntoView({ behavior: "smooth" }); } },
+      { id: "downloads", label: dict["cmd.downloads"], hint: "v0.2.0", run: function () { document.getElementById("downloads").scrollIntoView({ behavior: "smooth" }); } },
+      { id: "copy", label: dict["cmd.copyClone"], hint: "CLI", run: function () { if (navigator.clipboard) navigator.clipboard.writeText(BUILD_SNIPPETS[currentBuildOs].code).then(function () { showToast(dict["install.copied"]); }); } },
+      { id: "theme", label: dict["cmd.theme"], hint: "UI", run: toggleTheme },
+      { id: "lang", label: dict["cmd.lang"], hint: currentLang === "en" ? "TR" : "EN", run: function () { applyLanguage(currentLang === "en" ? "tr" : "en"); } }
+    ];
   }
 
-  // Copy install command button
-  var copyBtn = document.getElementById("copy-cmd-btn");
-  var cmdEl = document.getElementById("install-commands");
-  if (copyBtn && cmdEl) {
-    copyBtn.addEventListener("click", function () {
-      var text = cmdEl.textContent || "";
-      if (!navigator.clipboard) return;
-      navigator.clipboard.writeText(text).then(function () {
-        var dict = I18N[currentLang];
-        copyBtn.textContent = dict["install.copied"];
-        window.setTimeout(function () {
-          copyBtn.textContent = I18N[currentLang]["install.copy"];
-        }, 1800);
-      });
+  function renderCmdList() {
+    var q = (cmdInput.value || "").toLowerCase().trim();
+    var actions = getCmdActions().filter(function (a) {
+      return !q || a.label.toLowerCase().includes(q) || a.hint.toLowerCase().includes(q);
     });
+    if (cmdActiveIdx >= actions.length) cmdActiveIdx = 0;
+    cmdList.innerHTML = "";
+    if (actions.length === 0) {
+      var empty = document.createElement("div");
+      empty.className = "cmd-empty";
+      empty.textContent = I18N[currentLang]["cmd.empty"];
+      cmdList.appendChild(empty);
+      return actions;
+    }
+    actions.forEach(function (action, idx) {
+      var btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "cmd-item" + (idx === cmdActiveIdx ? " active" : "");
+      var labelSpan = document.createElement("span");
+      labelSpan.textContent = action.label;
+      var hintSpan = document.createElement("span");
+      hintSpan.className = "cmd-item-hint mono";
+      hintSpan.textContent = action.hint;
+      btn.appendChild(labelSpan);
+      btn.appendChild(hintSpan);
+      btn.addEventListener("mouseenter", function () { cmdActiveIdx = idx; renderCmdList(); });
+      btn.addEventListener("click", function () { closeCmd(); action.run(); });
+      cmdList.appendChild(btn);
+    });
+    return actions;
   }
 
-  // Initialize language & widgets
+  function openCmd() {
+    cmdOverlay.hidden = false;
+    cmdInput.value = "";
+    cmdActiveIdx = 0;
+    renderCmdList();
+    cmdInput.focus();
+  }
+  function closeCmd() {
+    cmdOverlay.hidden = true;
+  }
+
+  document.getElementById("cmd-open-btn").addEventListener("click", openCmd);
+  cmdOverlay.addEventListener("click", function (e) { if (e.target === cmdOverlay) closeCmd(); });
+  cmdInput.addEventListener("input", function () { cmdActiveIdx = 0; renderCmdList(); });
+  window.addEventListener("keydown", function (e) {
+    if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+      e.preventDefault();
+      if (cmdOverlay.hidden) openCmd();
+      else closeCmd();
+      return;
+    }
+    if (cmdOverlay.hidden) return;
+    if (e.key === "Escape") { closeCmd(); return; }
+    var actions = getCmdActions().filter(function (a) {
+      var q = (cmdInput.value || "").toLowerCase().trim();
+      return !q || a.label.toLowerCase().includes(q) || a.hint.toLowerCase().includes(q);
+    });
+    if (e.key === "ArrowDown" && actions.length) {
+      e.preventDefault();
+      cmdActiveIdx = (cmdActiveIdx + 1) % actions.length;
+      renderCmdList();
+    } else if (e.key === "ArrowUp" && actions.length) {
+      e.preventDefault();
+      cmdActiveIdx = (cmdActiveIdx - 1 + actions.length) % actions.length;
+      renderCmdList();
+    } else if (e.key === "Enter" && actions[cmdActiveIdx]) {
+      e.preventDefault();
+      var chosen = actions[cmdActiveIdx];
+      closeCmd();
+      chosen.run();
+    }
+  });
+
+  // Initialize
+  applyRepoLinks(activeRepo);
+  applyOsHighlight();
   applyLanguage(currentLang);
   updateDemoTasks();
   syncPresetHighlight();
+  fetchReleaseAssets(detectedRepo, false);
 })();

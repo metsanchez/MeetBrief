@@ -58,15 +58,25 @@
         <nav class="header-nav" aria-label="Primary navigation">
           <a href="#privacy" data-i18n="nav.privacy">Privacy</a>
           <a href="#providers" data-i18n="nav.providers">Providers</a>
-          <a href="#install" data-i18n="nav.install">Install</a>
-          <a href="https://github.com/metsanchez/meetbrief" target="_blank" rel="noreferrer">GitHub</a>
+          <a href="#downloads" data-i18n="nav.downloads">Downloads</a>
+          <a data-repo-link="repo" href="https://github.com/metsanchez/meetbrief" target="_blank" rel="noreferrer">GitHub</a>
         </nav>
 
         <div class="header-controls">
+          <button type="button" class="cmd-trigger" id="cmd-open-btn" aria-label="Open command palette">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="11" cy="11" r="8"></circle>
+              <path d="m21 21-4.3-4.3"></path>
+            </svg>
+            <span class="cmd-trigger-label" data-i18n="nav.search">Commands</span>
+            <kbd id="cmd-kbd-hint">Ctrl K</kbd>
+          </button>
+
           <div class="lang-switch" role="group" aria-label="Language">
             <button type="button" class="lang-btn" data-lang="en" aria-pressed="true">EN</button>
             <button type="button" class="lang-btn" data-lang="tr" aria-pressed="false">TR</button>
           </div>
+
           <button
             type="button"
             class="theme-btn"
@@ -87,10 +97,15 @@
     </header>
 
     <main id="top">
-      <!-- Hero + Interactive App Window -->
+      <!-- Hero + Interactive Desktop Window Simulator -->
       <section class="hero">
         <div class="container hero-grid">
           <div class="hero-copy">
+            <a class="release-pill" data-repo-link="releases" href="https://github.com/metsanchez/meetbrief/releases" target="_blank" rel="noreferrer">
+              <span class="pill-dot" aria-hidden="true"></span>
+              <span id="release-pill-text">MeetBrief v0.2.0 beta</span>
+            </a>
+
             <h1 data-i18n="hero.title">Meeting notes that stay on your machine.</h1>
             <p class="hero-lead" data-i18n="hero.lead">
               MeetBrief records system audio and your microphone together, writes structured Markdown notes using any cloud or offline model, and deletes temporary audio files automatically as soon as the note is saved.
@@ -98,22 +113,20 @@
             <div class="hero-actions">
               <a
                 class="btn btn-primary"
-                href="https://github.com/metsanchez/meetbrief/releases"
-                target="_blank"
-                rel="noreferrer"
+                id="hero-download-btn"
+                href="#downloads"
                 data-i18n="hero.ctaPrimary"
               >
-                Download beta
+                Download v0.2.0
               </a>
-              <a
+              <button
+                type="button"
                 class="btn btn-secondary"
-                href="https://github.com/metsanchez/meetbrief"
-                target="_blank"
-                rel="noreferrer"
-                data-i18n="hero.ctaSecondary"
+                id="hero-try-demo-btn"
+                data-i18n="hero.ctaDemo"
               >
-                View source on GitHub
-              </a>
+                Try live simulator
+              </button>
             </div>
             <p class="hero-meta" data-i18n="hero.meta">
               Windows, macOS, and Linux. MIT licensed. Built with Tauri 2 and Rust.
@@ -139,40 +152,76 @@
                 </button>
               </div>
               <span class="window-status">
-                <span class="dot-live" aria-hidden="true"></span>
+                <span class="dot-live" id="sim-live-dot" aria-hidden="true"></span>
                 <span>MeetBrief</span>
               </span>
             </div>
 
             <div class="window-body">
-              <!-- Tab 1: Capture Studio -->
+              <!-- Tab 1: Interactive Capture Simulator -->
               <div class="preview-panel active" data-panel="capture" role="tabpanel">
                 <div class="detected-strip">
                   <span class="detected-badge" aria-hidden="true">M</span>
                   <span data-i18n="preview.detected">Google Meet detected in browser</span>
                 </div>
+
                 <div class="capture-timer-row">
                   <div>
                     <div class="capture-title" data-i18n="preview.meetingTitle">Q4 Planning Sync</div>
-                    <div class="capture-sub" data-i18n="preview.captureMode">System audio + Microphone</div>
+                    <div class="capture-sub" id="sim-status-text" data-i18n="preview.captureReady">Ready to simulate recording</div>
                   </div>
-                  <div class="capture-clock">00:18:42</div>
+                  <div class="capture-clock mono" id="sim-clock">00:00:00</div>
                 </div>
+
                 <div class="meter-group">
                   <div class="meter-row">
                     <span data-i18n="preview.systemLabel">System</span>
-                    <div class="meter-track"><div class="meter-fill meter-sys" style="width: 68%"></div></div>
+                    <div class="meter-track"><div class="meter-fill meter-sys" id="sim-meter-sys" style="width: 14%"></div></div>
                   </div>
                   <div class="meter-row">
                     <span data-i18n="preview.micLabel">Mic</span>
-                    <div class="meter-track"><div class="meter-fill meter-mic" style="width: 46%"></div></div>
+                    <div class="meter-track"><div class="meter-fill meter-mic" id="sim-meter-mic" style="width: 10%"></div></div>
                   </div>
                 </div>
-                <div class="bookmark-sample">
-                  <span class="mono">00:18:10</span>
-                  <span class="bm-tag" data-i18n="preview.bmKind">Decision</span>
-                  <span data-i18n="preview.bmText">Ship offline Whisper preset in v0.1</span>
+
+                <div class="sim-controls">
+                  <button type="button" class="sim-btn sim-btn-rec" id="sim-rec-btn" data-i18n="sim.start">
+                    Start recording
+                  </button>
+                  <button type="button" class="sim-btn" id="sim-pause-btn" hidden data-i18n="sim.pause">
+                    Pause
+                  </button>
+                  <button type="button" class="sim-btn" id="sim-mute-btn" hidden data-i18n="sim.mute">
+                    Mute mic
+                  </button>
+                  <button type="button" class="sim-btn sim-btn-stop" id="sim-stop-btn" hidden data-i18n="sim.stopProcess">
+                    Stop &amp; process
+                  </button>
                 </div>
+
+                <div class="sim-bookmark-bar" aria-label="Live bookmarks">
+                  <span class="sim-bm-label" data-i18n="sim.bmPrompt">Drop bookmark:</span>
+                  <button type="button" class="bm-chip" data-bm-kind="highlight" data-i18n="sim.bmHighlight">Highlight</button>
+                  <button type="button" class="bm-chip" data-bm-kind="decision" data-i18n="sim.bmDecision">Decision</button>
+                  <button type="button" class="bm-chip" data-bm-kind="action" data-i18n="sim.bmAction">Action</button>
+                  <button type="button" class="bm-chip" data-bm-kind="question" data-i18n="sim.bmQuestion">Question</button>
+                </div>
+
+                <div class="sim-pipeline" id="sim-pipeline" hidden aria-live="polite">
+                  <div class="pipe-step" data-pipe="1" data-i18n="sim.pipe1">Transcribing audio chunks…</div>
+                  <div class="pipe-step" data-pipe="2" data-i18n="sim.pipe2">Generating structured Markdown note…</div>
+                  <div class="pipe-step" data-pipe="3" data-i18n="sim.pipe3">Saving ~/.meetbrief/notes/q4-sync.md…</div>
+                  <div class="pipe-step pipe-wipe" data-pipe="4" data-i18n="sim.pipe4">Temporary WAV chunks wiped — 0 B left on disk</div>
+                </div>
+
+                <ul class="sim-bookmark-list" id="sim-bookmark-list">
+                  <li class="bookmark-sample">
+                    <span class="mono">00:00:12</span>
+                    <span class="bm-tag" data-i18n="sim.bmDecision">Decision</span>
+                    <span data-i18n="preview.bmText">Ship offline Whisper preset in v0.2</span>
+                  </li>
+                </ul>
+
                 <div class="privacy-footnote">
                   <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                     <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
@@ -182,8 +231,11 @@
                 </div>
               </div>
 
-              <!-- Tab 2: Notes & Transcript -->
+              <!-- Tab 2: Interactive Notes, Checkboxes & AI Reformat -->
               <div class="preview-panel" data-panel="notes" role="tabpanel" hidden>
+                <div class="notes-wiped-banner" id="notes-wiped-banner" hidden data-i18n="sim.wipedBanner">
+                  Session processed — temporary audio deleted, Markdown saved.
+                </div>
                 <div class="notes-preview-grid">
                   <div class="notes-pane">
                     <div class="pane-head">
@@ -193,11 +245,11 @@
                     <div class="task-progress-track">
                       <div class="task-progress-fill" id="demo-task-bar" style="width: 33%"></div>
                     </div>
-                    <ul class="demo-tasks">
+                    <ul class="demo-tasks" id="demo-tasks-list">
                       <li>
                         <label>
                           <input type="checkbox" checked />
-                          <span data-i18n="preview.task1">Publish Windows and macOS beta builds</span>
+                          <span data-i18n="preview.task1">Publish Windows, macOS, and Linux v0.2 builds</span>
                         </label>
                       </li>
                       <li>
@@ -216,16 +268,29 @@
                   </div>
 
                   <div class="transcript-pane">
-                    <div class="pane-head">
-                      <span data-i18n="preview.txHeading">Transcript</span>
+                    <div class="right-pane-tabs" role="tablist" aria-label="Right panel view">
+                      <button type="button" class="rp-tab active" data-rp="transcript" data-i18n="preview.txHeading">Transcript</button>
+                      <button type="button" class="rp-tab" data-rp="ai" data-i18n="preview.aiHeading">AI Reformat</button>
                     </div>
-                    <div class="bubble bubble-other">
-                      <span class="bubble-who" data-i18n="preview.speakerOther">Other</span>
-                      <p data-i18n="preview.lineOther">Can we keep audio off disk once the summary is written?</p>
+
+                    <div class="rp-panel" data-rp-panel="transcript">
+                      <div class="bubble bubble-other">
+                        <span class="bubble-who" data-i18n="preview.speakerOther">Other</span>
+                        <p data-i18n="preview.lineOther">Can we keep audio off disk once the summary is written?</p>
+                      </div>
+                      <div class="bubble bubble-self">
+                        <span class="bubble-who" data-i18n="preview.speakerSelf">You</span>
+                        <p data-i18n="preview.lineSelf">Yes, chunks are deleted right after saving Markdown.</p>
+                      </div>
                     </div>
-                    <div class="bubble bubble-self">
-                      <span class="bubble-who" data-i18n="preview.speakerSelf">You</span>
-                      <p data-i18n="preview.lineSelf">Yes, chunks are deleted right after saving Markdown.</p>
+
+                    <div class="rp-panel" data-rp-panel="ai" hidden>
+                      <div class="reformat-pills">
+                        <button type="button" class="rf-btn active" data-rf="exec" data-i18n="preview.rfExec">Executive</button>
+                        <button type="button" class="rf-btn" data-rf="slack" data-i18n="preview.rfSlack">Slack</button>
+                        <button type="button" class="rf-btn" data-rf="email" data-i18n="preview.rfEmail">Email</button>
+                      </div>
+                      <pre class="rf-output" id="rf-output"></pre>
                     </div>
                   </div>
                 </div>
@@ -237,17 +302,17 @@
                   <div class="route-row">
                     <div>
                       <div class="route-label" data-i18n="preview.chatRole">Note generation (Chat)</div>
-                      <div class="route-model mono">openrouter · anthropic/claude-sonnet-4</div>
+                      <div class="route-model mono" id="preview-chat-route">openrouter · anthropic/claude-sonnet-4</div>
                     </div>
-                    <span class="route-pill" data-i18n="preview.cloudTag">Cloud</span>
+                    <span class="route-pill" id="preview-chat-tag" data-i18n="preview.cloudTag">Cloud</span>
                   </div>
                   <div class="route-divider" aria-hidden="true"></div>
                   <div class="route-row">
                     <div>
                       <div class="route-label" data-i18n="preview.sttRole">Transcription (STT)</div>
-                      <div class="route-model mono">groq · whisper-large-v3-turbo</div>
+                      <div class="route-model mono" id="preview-stt-route">groq · whisper-large-v3-turbo</div>
                     </div>
-                    <span class="route-pill" data-i18n="preview.fastTag">Fast STT</span>
+                    <span class="route-pill" id="preview-stt-tag" data-i18n="preview.fastTag">Fast STT</span>
                   </div>
                 </div>
                 <div class="route-card route-card-alt">
@@ -256,7 +321,9 @@
                       <div class="route-label" data-i18n="preview.offlineOption">Or run 100% offline</div>
                       <div class="route-model mono">ollama (llama3.1) + local-whisper (8000)</div>
                     </div>
-                    <span class="route-pill route-pill-ok" data-i18n="preview.localTag">Local</span>
+                    <button type="button" class="route-switch-btn" id="preview-switch-offline" data-i18n="preview.tryOffline">
+                      Try offline
+                    </button>
                   </div>
                 </div>
               </div>
@@ -265,63 +332,67 @@
         </div>
       </section>
 
-      <!-- Privacy & Automatic Audio Lifecycle -->
+      <!-- Interactive Privacy & Filesystem Lifecycle -->
       <section class="section" id="privacy">
         <div class="container">
           <div class="section-intro">
             <h2 data-i18n="privacy.title">Temporary audio disappears when processing ends</h2>
             <p data-i18n="privacy.lead">
-              Most meeting tools store recordings in a vendor cloud or quietly pile up gigabytes of WAV files. MeetBrief treats raw audio as scratch data that is removed as soon as your Markdown note is safely written.
+              Click each step below to see what lives on your disk during a meeting. Raw audio is treated as scratch data and removed as soon as your Markdown note is written.
             </p>
           </div>
 
-          <ol class="lifecycle-steps">
-            <li>
-              <span class="step-num">1</span>
-              <h3 data-i18n="privacy.s1Title">Capture</h3>
-              <p data-i18n="privacy.s1Desc">System and mic streams save to temporary chunks under <code class="mono">~/.meetbrief/recordings/</code> while you talk.</p>
-            </li>
-            <li>
-              <span class="step-num">2</span>
-              <h3 data-i18n="privacy.s2Title">Transcribe &amp; summarize</h3>
-              <p data-i18n="privacy.s2Desc">Chunks go strictly to the speech and chat endpoints you configured, or stay on localhost.</p>
-            </li>
-            <li>
-              <span class="step-num">3</span>
-              <h3 data-i18n="privacy.s3Title">Save Markdown</h3>
-              <p data-i18n="privacy.s3Desc">The structured summary, tasks, and transcript save locally in <code class="mono">~/.meetbrief/notes/</code>.</p>
-            </li>
-            <li>
-              <span class="step-num">4</span>
-              <h3 data-i18n="privacy.s4Title">Wipe audio</h3>
-              <p data-i18n="privacy.s4Desc">Every temporary recording chunk and its session folder are deleted automatically. External imported files are never touched.</p>
-            </li>
-          </ol>
+          <div class="privacy-layout">
+            <ol class="lifecycle-steps" id="lifecycle-steps">
+              <li>
+                <button type="button" class="life-btn active" data-life="1">
+                  <span class="step-num">1</span>
+                  <strong data-i18n="privacy.s1Title">Capture</strong>
+                  <span data-i18n="privacy.s1Desc">System and mic streams write temporary chunks under ~/.meetbrief/recordings/.</span>
+                </button>
+              </li>
+              <li>
+                <button type="button" class="life-btn" data-life="2">
+                  <span class="step-num">2</span>
+                  <strong data-i18n="privacy.s2Title">Transcribe &amp; summarize</strong>
+                  <span data-i18n="privacy.s2Desc">Chunks go strictly to the endpoints you configured, or stay on localhost.</span>
+                </button>
+              </li>
+              <li>
+                <button type="button" class="life-btn" data-life="3">
+                  <span class="step-num">3</span>
+                  <strong data-i18n="privacy.s3Title">Save Markdown</strong>
+                  <span data-i18n="privacy.s3Desc">Summary, tasks, and transcript save locally in ~/.meetbrief/notes/.</span>
+                </button>
+              </li>
+              <li>
+                <button type="button" class="life-btn" data-life="4">
+                  <span class="step-num">4</span>
+                  <strong data-i18n="privacy.s4Title">Wipe audio</strong>
+                  <span data-i18n="privacy.s4Desc">Recording chunks and session folder are deleted. Imported files stay untouched.</span>
+                </button>
+              </li>
+            </ol>
 
-          <div class="privacy-facts">
-            <div class="fact-item">
-              <strong data-i18n="privacy.f1Title">No MeetBrief backend</strong>
-              <span data-i18n="privacy.f1Desc">No sign-up, no subscription, and no telemetry sent anywhere.</span>
-            </div>
-            <div class="fact-item">
-              <strong data-i18n="privacy.f2Title">Keys stay local</strong>
-              <span data-i18n="privacy.f2Desc">API credentials live solely in <code class="mono">~/.meetbrief/config.json</code>.</span>
-            </div>
-            <div class="fact-item">
-              <strong data-i18n="privacy.f3Title">100% offline capable</strong>
-              <span data-i18n="privacy.f3Desc">Run Ollama or LM Studio with Local Whisper so nothing leaves your device.</span>
+            <div class="fs-viewer" aria-live="polite">
+              <div class="fs-head">
+                <span class="mono">~/.meetbrief/</span>
+                <span class="fs-badge" id="fs-step-badge">Step 1</span>
+              </div>
+              <ul class="fs-tree" id="fs-tree"></ul>
+              <p class="fs-summary" id="fs-summary"></p>
             </div>
           </div>
         </div>
       </section>
 
-      <!-- Interactive Split AI Provider Switchboard -->
+      <!-- Interactive Split AI Provider Switchboard + Live config.json -->
       <section class="section" id="providers">
         <div class="container">
           <div class="section-intro">
             <h2 data-i18n="providers.title">Use separate models for notes and transcription</h2>
             <p data-i18n="providers.lead">
-              17 built-in cloud and local presets let you pick the best speech engine independently from the LLM writing your summaries. Test your own combination below.
+              17 built-in cloud and local presets let you pair any speech engine with any note-writing LLM. Pick your setup below and copy the ready-to-use config snippet.
             </p>
           </div>
 
@@ -372,134 +443,175 @@
                   <option value="custom-openai">Custom STT Endpoint</option>
                 </select>
               </div>
+
+              <div class="combo-status-card" id="combinator-output" aria-live="polite">
+                <div class="combo-head">
+                  <span class="combo-mode" id="combo-mode">Cloud providers</span>
+                  <span class="combo-key-note" id="combo-key-note">Bring your own API key(s)</span>
+                </div>
+              </div>
             </div>
 
-            <div class="combinator-output" id="combinator-output" aria-live="polite">
-              <div class="combo-head">
-                <span class="combo-mode" id="combo-mode">Cloud</span>
-                <span class="combo-key-note" id="combo-key-note">API key required</span>
+            <div class="terminal-box config-box">
+              <div class="terminal-head">
+                <span class="mono">~/.meetbrief/config.json</span>
+                <button type="button" class="copy-btn" id="copy-config-btn" data-i18n="providers.copyConfig">
+                  Copy JSON
+                </button>
               </div>
-              <div class="combo-endpoints">
-                <div class="combo-row">
-                  <span data-i18n="providers.chatEndpointLabel">Notes</span>
-                  <code class="mono" id="combo-chat-url">https://openrouter.ai/api/v1</code>
-                </div>
-                <div class="combo-row">
-                  <span data-i18n="providers.sttEndpointLabel">Speech</span>
-                  <code class="mono" id="combo-stt-url">https://api.groq.com/openai/v1</code>
-                </div>
-              </div>
+              <pre class="mono"><code id="config-preview-code"></code></pre>
             </div>
           </div>
         </div>
       </section>
 
-      <!-- Features & Meeting Detection -->
-      <section class="section" id="features">
+      <!-- Live Releases & Downloads -->
+      <section class="section" id="downloads">
         <div class="container">
-          <div class="two-col-editorial">
-            <div>
-              <h2 data-i18n="features.title">Built for real meetings, not demos</h2>
-              <dl class="feature-list">
-                <div>
-                  <dt data-i18n="features.f1Title">Live bookmarks &amp; custom templates</dt>
-                  <dd data-i18n="features.f1Desc">Tag highlights, decisions, questions, or tasks mid-call with Ctrl/Cmd+Shift+B and tailor summary prompts to your team.</dd>
-                </div>
-                <div>
-                  <dt data-i18n="features.f2Title">Rich Markdown &amp; interactive tasks</dt>
-                  <dd data-i18n="features.f2Desc">GFM tables, callouts, speaker-labeled transcripts, split-view reading, and checkboxes written straight to disk.</dd>
-                </div>
-                <div>
-                  <dt data-i18n="features.f3Title">Chat with notes &amp; global task hub</dt>
-                  <dd data-i18n="features.f3Desc">Ask follow-up questions, reformat notes in one click, and track open action items across every meeting in one screen.</dd>
-                </div>
-                <div>
-                  <dt data-i18n="features.f4Title">Obsidian sync &amp; 7 export formats</dt>
-                  <dd data-i18n="features.f4Desc">Copy notes to your Obsidian vault or export as Markdown, HTML, PDF, plain text, Slack/Teams text, or SRT subtitles.</dd>
-                </div>
-                <div>
-                  <dt data-i18n="features.f5Title">Command palette &amp; floating pill</dt>
-                  <dd data-i18n="features.f5Desc">Jump to any note or action with Ctrl/Cmd+K and pause, mute, or stop recording from a compact floating bar.</dd>
-                </div>
-              </dl>
+          <div class="section-intro">
+            <h2 data-i18n="downloads.title">Download MeetBrief</h2>
+            <p id="downloads-lead" data-i18n="downloads.lead">
+              Unsigned beta installers are built automatically for Windows, macOS (Apple Silicon &amp; Intel), and Linux on every release tag.
+            </p>
+          </div>
+
+          <div class="download-grid" id="download-grid">
+            <article class="dl-card" data-os="windows">
+              <div class="dl-card-head">
+                <h3>Windows</h3>
+                <span class="dl-tag" data-os-badge="windows" hidden data-i18n="downloads.detectedOs">Your OS</span>
+              </div>
+              <p data-i18n="downloads.winDesc">Windows 10/11 (x64) · .exe / .msi installer</p>
+              <a class="btn btn-secondary dl-link" id="dl-win" data-repo-link="releases" href="https://github.com/metsanchez/meetbrief/releases" target="_blank" rel="noreferrer">
+                <span data-i18n="downloads.getWin">Download for Windows</span>
+              </a>
+              <span class="dl-meta mono" id="dl-win-meta">v0.2.0</span>
+            </article>
+
+            <article class="dl-card" data-os="macos">
+              <div class="dl-card-head">
+                <h3>macOS</h3>
+                <span class="dl-tag" data-os-badge="macos" hidden data-i18n="downloads.detectedOs">Your OS</span>
+              </div>
+              <p data-i18n="downloads.macDesc">macOS 12+ · Apple Silicon &amp; Intel .dmg</p>
+              <div class="dl-btn-pair">
+                <a class="btn btn-secondary dl-link" id="dl-mac-arm" data-repo-link="releases" href="https://github.com/metsanchez/meetbrief/releases" target="_blank" rel="noreferrer">
+                  Apple Silicon
+                </a>
+                <a class="btn btn-secondary dl-link" id="dl-mac-x64" data-repo-link="releases" href="https://github.com/metsanchez/meetbrief/releases" target="_blank" rel="noreferrer">
+                  Intel
+                </a>
+              </div>
+              <span class="dl-meta mono" id="dl-mac-meta">v0.2.0</span>
+            </article>
+
+            <article class="dl-card" data-os="linux">
+              <div class="dl-card-head">
+                <h3>Linux</h3>
+                <span class="dl-tag" data-os-badge="linux" hidden data-i18n="downloads.detectedOs">Your OS</span>
+              </div>
+              <p data-i18n="downloads.linuxDesc">Ubuntu / Debian / Arch · .AppImage / .deb</p>
+              <a class="btn btn-secondary dl-link" id="dl-linux" data-repo-link="releases" href="https://github.com/metsanchez/meetbrief/releases" target="_blank" rel="noreferrer">
+                <span data-i18n="downloads.getLinux">Download for Linux</span>
+              </a>
+              <span class="dl-meta mono" id="dl-linux-meta">v0.2.0</span>
+            </article>
+          </div>
+
+          <p class="tech-note" data-i18n="install.unsignedNote">
+            Note: v0.2.0 beta builds are unsigned, so Windows SmartScreen or macOS Gatekeeper may ask for confirmation on first launch.
+          </p>
+        </div>
+      </section>
+
+      <!-- Features & 16 Meeting Apps -->
+      <section class="section" id="features">
+        <div class="container two-col-editorial">
+          <div>
+            <h2 data-i18n="features.title">Built for real meetings, not demos</h2>
+            <dl class="feature-list">
+              <div>
+                <dt data-i18n="features.f1Title">Live bookmarks &amp; custom templates</dt>
+                <dd data-i18n="features.f1Desc">Tag highlights, decisions, questions, or tasks mid-call with Ctrl/Cmd+Shift+B and tailor summary prompts to your team.</dd>
+              </div>
+              <div>
+                <dt data-i18n="features.f2Title">Rich Markdown &amp; interactive tasks</dt>
+                <dd data-i18n="features.f2Desc">GFM tables, callouts, speaker-labeled transcripts, split-view reading, and checkboxes written straight to disk.</dd>
+              </div>
+              <div>
+                <dt data-i18n="features.f3Title">Chat with notes &amp; global task hub</dt>
+                <dd data-i18n="features.f3Desc">Ask follow-up questions, reformat notes in one click, and track open action items across every meeting in one screen.</dd>
+              </div>
+              <div>
+                <dt data-i18n="features.f4Title">Obsidian sync &amp; 7 export formats</dt>
+                <dd data-i18n="features.f4Desc">Copy notes to your Obsidian vault or export as Markdown, HTML, PDF, plain text, Slack/Teams text, or SRT subtitles.</dd>
+              </div>
+              <div>
+                <dt data-i18n="features.f5Title">Command palette &amp; floating pill</dt>
+                <dd data-i18n="features.f5Desc">Jump to any note or action with Ctrl/Cmd+K and pause, mute, or stop recording from a compact floating bar.</dd>
+              </div>
+            </dl>
+          </div>
+
+          <div class="detection-column">
+            <h2 data-i18n="detect.title">Detects 16 meeting apps</h2>
+            <p class="muted" data-i18n="detect.desc">
+              Get a single quiet prompt when a call opens. Notifications can be turned off in Settings.
+            </p>
+
+            <div class="platform-group">
+              <h3 data-i18n="detect.desktopHeading">Desktop apps (7)</h3>
+              <ul class="platform-list">
+                <li>Zoom</li>
+                <li>Microsoft Teams</li>
+                <li>Discord</li>
+                <li>Slack</li>
+                <li>Webex</li>
+                <li>Skype</li>
+                <li>Loom</li>
+              </ul>
             </div>
 
-            <div class="detection-column">
-              <h2 data-i18n="detect.title">Detects 16 meeting apps</h2>
-              <p class="muted" data-i18n="detect.desc">
-                Get a single quiet prompt when a call opens. Notifications can be turned off in Settings.
-              </p>
-
-              <div class="platform-group">
-                <h3 data-i18n="detect.desktopHeading">Desktop apps (7)</h3>
-                <ul class="platform-list">
-                  <li>Zoom</li>
-                  <li>Microsoft Teams</li>
-                  <li>Discord</li>
-                  <li>Slack</li>
-                  <li>Webex</li>
-                  <li>Skype</li>
-                  <li>Loom</li>
-                </ul>
-              </div>
-
-              <div class="platform-group">
-                <h3 data-i18n="detect.browserHeading">Browser meetings (9)</h3>
-                <ul class="platform-list">
-                  <li>Google Meet</li>
-                  <li>Zoom Web</li>
-                  <li>Teams Web</li>
-                  <li>Jitsi Meet</li>
-                  <li>Whereby</li>
-                  <li>Webex Web</li>
-                  <li>Amazon Chime</li>
-                  <li>BigBlueButton</li>
-                  <li>Gather</li>
-                </ul>
-              </div>
-
-              <p class="tech-note" data-i18n="detect.tech">
-                On Windows, detection calls Win32 ToolHelp and EnumWindows on a background thread so the interface never stalls. macOS uses ps and osascript; Linux uses ps and wmctrl.
-              </p>
+            <div class="platform-group">
+              <h3 data-i18n="detect.browserHeading">Browser meetings (9)</h3>
+              <ul class="platform-list">
+                <li>Google Meet</li>
+                <li>Zoom Web</li>
+                <li>Teams Web</li>
+                <li>Jitsi Meet</li>
+                <li>Whereby</li>
+                <li>Webex Web</li>
+                <li>Amazon Chime</li>
+                <li>BigBlueButton</li>
+                <li>Gather</li>
+              </ul>
             </div>
+
+            <p class="tech-note" data-i18n="detect.tech">
+              On Windows, detection calls Win32 ToolHelp and EnumWindows on a background thread so the interface never stalls. macOS uses ps and osascript; Linux uses ps and wmctrl.
+            </p>
           </div>
         </div>
       </section>
 
-      <!-- Install & Shortcuts -->
+      <!-- Build from Source & Shortcuts -->
       <section class="section" id="install">
         <div class="container install-grid">
           <div>
-            <h2 data-i18n="install.title">Install or build from source</h2>
-            <p class="muted" data-i18n="install.lead">
-              Download the latest unsigned v0.1 beta binary from GitHub Releases, or run locally with Node.js 20+ and Rust.
-            </p>
-            <div class="hero-actions">
-              <a
-                class="btn btn-primary"
-                href="https://github.com/metsanchez/meetbrief/releases"
-                target="_blank"
-                rel="noreferrer"
-                data-i18n="install.downloadBtn"
-              >
-                Open GitHub Releases
-              </a>
+            <h2 data-i18n="install.title">Build from source</h2>
+            <div class="os-tabs" role="tablist" aria-label="Operating system">
+              <button type="button" class="os-tab active" data-build-os="windows">Windows</button>
+              <button type="button" class="os-tab" data-build-os="macos">macOS</button>
+              <button type="button" class="os-tab" data-build-os="linux">Linux</button>
             </div>
-            <p class="tech-note" data-i18n="install.unsignedNote">
-              Note: v0.1 beta builds are unsigned, so Windows SmartScreen or macOS Gatekeeper may ask for confirmation on first launch.
-            </p>
-
             <div class="terminal-box">
               <div class="terminal-head">
-                <span class="mono">bash</span>
+                <span class="mono" id="build-shell-label">powershell</span>
                 <button type="button" class="copy-btn" id="copy-cmd-btn" data-i18n="install.copy">
                   Copy
                 </button>
               </div>
-              <pre class="mono" id="install-commands"><code>git clone https://github.com/metsanchez/meetbrief.git
-cd meetbrief
-npm install
-npm run tauri dev</code></pre>
+              <pre class="mono"><code id="install-commands"></code></pre>
             </div>
           </div>
 
@@ -548,14 +660,31 @@ npm run tauri dev</code></pre>
           </div>
         </div>
         <div class="footer-links">
-          <a href="https://github.com/metsanchez/meetbrief" target="_blank" rel="noreferrer">GitHub</a>
-          <a href="https://github.com/metsanchez/meetbrief/releases" target="_blank" rel="noreferrer" data-i18n="footer.releases">Releases</a>
-          <a href="https://github.com/metsanchez/meetbrief/blob/main/README.tr.md" target="_blank" rel="noreferrer">Türkçe README</a>
-          <a href="https://github.com/metsanchez/meetbrief/blob/main/SECURITY.md" target="_blank" rel="noreferrer" data-i18n="footer.security">Security</a>
-          <a href="https://github.com/metsanchez/meetbrief/blob/main/CHANGELOG.md" target="_blank" rel="noreferrer">Changelog</a>
+          <a data-repo-link="repo" href="https://github.com/metsanchez/meetbrief" target="_blank" rel="noreferrer">GitHub</a>
+          <a data-repo-link="releases" href="https://github.com/metsanchez/meetbrief/releases" target="_blank" rel="noreferrer" data-i18n="footer.releases">Releases</a>
+          <a data-repo-link="readmeTr" href="https://github.com/metsanchez/meetbrief/blob/main/README.tr.md" target="_blank" rel="noreferrer">Türkçe README</a>
+          <a data-repo-link="security" href="https://github.com/metsanchez/meetbrief/blob/main/SECURITY.md" target="_blank" rel="noreferrer" data-i18n="footer.security">Security</a>
+          <a data-repo-link="changelog" href="https://github.com/metsanchez/meetbrief/blob/main/CHANGELOG.md" target="_blank" rel="noreferrer">Changelog</a>
         </div>
       </div>
     </footer>
+
+    <!-- Interactive Command Palette Modal (Ctrl+K / Cmd+K) -->
+    <div class="cmd-overlay" id="cmd-overlay" hidden>
+      <div class="cmd-dialog" role="dialog" aria-modal="true" aria-label="Command palette">
+        <div class="cmd-search-row">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="11" cy="11" r="8"></circle>
+            <path d="m21 21-4.3-4.3"></path>
+          </svg>
+          <input type="text" id="cmd-input" placeholder="Search actions..." autocomplete="off" spellcheck="false" />
+          <kbd>Esc</kbd>
+        </div>
+        <div class="cmd-list" id="cmd-list" role="listbox"></div>
+      </div>
+    </div>
+
+    <div class="site-toast" id="site-toast" role="status" aria-live="polite" hidden></div>
 
     <script src="./app.js" defer></script>
   </body>
