@@ -271,15 +271,183 @@ export function resolveDefaultFetch(explicitFetch?: typeof fetch): typeof fetch 
   return globalThis.fetch;
 }
 
-function normalizeModels(values: unknown[]): string[] {
+function normalizeModels(values: unknown[], stripModelsPrefix = false): string[] {
   const unique = new Set<string>();
   for (const value of values) {
     if (typeof value === "string") {
-      const trimmed = value.trim();
-      if (trimmed) unique.add(trimmed);
+      const normalized = stripModelsPrefix
+        ? normalizeProviderModelId(value, "gemini")
+        : value.trim();
+      if (normalized) unique.add(normalized);
     }
   }
   return Array.from(unique).sort((a, b) => a.localeCompare(b));
+}
+
+export function normalizeProviderModelId(
+  rawId: string,
+  providerId?: string
+): string {
+  const trimmed = rawId.trim();
+  if (!trimmed) return "";
+  if (
+    (providerId === "gemini" || trimmed.startsWith("models/")) &&
+    trimmed.startsWith("models/")
+  ) {
+    return trimmed.slice("models/".length).trim();
+  }
+  return trimmed;
+}
+
+const NON_CHAT_MODEL_RE =
+  /(?:^|[-_/:.])(embedding|text-embedding|imagen|veo|aqa|tts|whisper|transcribe|moderation|omni-moderation|dall-e|rerank|babbage|davinci)(?:$|[-_/:.])|realtime/i;
+
+const TRANSCRIPTION_MODEL_RE =
+  /(transcribe|whisper|large-v3-turbo|large-v3|distil-whisper)/i;
+
+const LOCAL_STT_FALLBACK_RE = /(medium|small|base|tiny)/i;
+
+function extractVersionScore(id: string): number {
+  const m = id.match(/(\d+)(?:\.(\d+))?/);
+  if (!m) return 0;
+  const major = Number(m[1] || 0);
+  const minor = Number(m[2] || 0);
+  return major * 100 + minor;
+}
+
+function scoreGeminiModel(id: string): number {
+  const lower = id.toLowerCase();
+  let score = extractVersionScore(lower) * 10;
+  if (!lower.startsWith("gemini-")) score -= 10000;
+  if (lower.includes("flash-lite")) score += 20;
+  else if (lower.includes("flash")) score += 50;
+  else if (lower.includes("pro")) score += 35;
+  if (/(preview|exp|experimental)/i.test(lower)) score -= 8;
+  if (/(thinking|audio|image|vision|learnlm)/i.test(lower)) score -= 12;
+  return score;
+}
+
+function scoreOpenAiChatModel(id: string): number {
+  const lower = id.toLowerCase();
+  if (lower === "gpt-4o") return 1000;
+  if (lower === "gpt-4.1") return 980;
+  if (lower === "gpt-5") return 990;
+  if (/^gpt-5(?:[-.]|$)/.test(lower) && !/(mini|nano|codex)/i.test(lower)) return 960;
+  if (/^gpt-4\.1(?:[-.]|$)/.test(lower) && !/(mini|nano)/i.test(lower)) return 940;
+  if (/^gpt-4o(?:[-.]|$)/.test(lower) && !/(mini|audio)/i.test(lower)) return 920;
+  if (/^gpt-4o-mini/.test(lower)) return 850;
+  if (/^gpt-4\.1-mini/.test(lower)) return 840;
+  if (/^gpt-5-mini/.test(lower)) return 860;
+  return extractVersionScore(lower);
+}
+
+function scoreAnthropicChatModel(id: string): number {
+  const lower = id.toLowerCase();
+  const ver = extractVersionScore(lower);
+  if (lower.includes("sonnet")) return 500 + ver;
+  if (lower.includes("opus")) return 400 + ver;
+  if (lower.includes("haiku")) return 300 + ver;
+  return ver;
+}
+
+function scoreGroqChatModel(id: string): number {
+  const lower = id.toLowerCase();
+  if (lower === "llama-3.3-70b-versatile") return 1000;
+  if (lower.startsWith("llama-3.3")) return 920;
+  if (lower.startsWith("llama-3")) return 860;
+  if (lower.startsWith("qwen")) return 820;
+  if (lower.startsWith("mixtral")) return 780;
+  return 0;
+}
+
+export function filterAndRankModelsForRole(
+  models: string[],
+  providerId: string | undefined,
+  role: "chat" | "transcription"
+): string[] {
+  const pid = (providerId || "").toLowerCase();
+  const seen = new Set<string>();
+  const cleaned: string[] = [];
+  for (const raw of models) {
+    const id = normalizeProviderModelId(raw, pid);
+    if (id && !seen.has(id)) {
+      seen.add(id);
+      cleaned.push(id);
+    }
+  }
+  if (cleaned.length === 0) return [];
+
+  // Preserve order for local LLM servers (running models from /api/ps are already first)
+  if (
+    role === "chat" &&
+    (pid === "ollama" || pid === "lm-studio" || pid === "llama-cpp" || pid === "jan")
+  ) {
+    return cleaned;
+  }
+
+  if (role === "transcription") {
+    if (pid === "gemini") {
+      const geminiOnly = cleaned.filter(
+        (id) => id.toLowerCase().startsWith("gemini-") && !NON_CHAT_MODEL_RE.test(id)
+      );
+      const base = geminiOnly.length > 0 ? geminiOnly : cleaned;
+      return [...base].sort((a, b) => scoreGeminiModel(b) - scoreGeminiModel(a) || a.localeCompare(b));
+    }
+
+    const sttMatches = cleaned.filter((id) => TRANSCRIPTION_MODEL_RE.test(id));
+    if (sttMatches.length > 0) {
+      return [...sttMatches].sort((a, b) => {
+        const rank = (x: string) => {
+          const l = x.toLowerCase();
+          if (l.includes("large-v3-turbo")) return 100;
+          if (l.includes("gpt-4o-transcribe")) return 95;
+          if (l.includes("large-v3")) return 90;
+          if (l.includes("whisper-1")) return 85;
+          if (l.includes("distil-whisper")) return 80;
+          if (l.includes("whisper")) return 70;
+          return 50;
+        };
+        return rank(b) - rank(a) || a.localeCompare(b);
+      });
+    }
+
+    if (pid === "local-whisper") {
+      const localMatches = cleaned.filter((id) => LOCAL_STT_FALLBACK_RE.test(id));
+      if (localMatches.length > 0) return localMatches;
+    }
+
+    return cleaned;
+  }
+
+  // role === "chat"
+  const filtered = cleaned.filter((id) => !NON_CHAT_MODEL_RE.test(id));
+  const pool = filtered.length > 0 ? filtered : cleaned;
+
+  if (pid === "gemini") {
+    const geminiPreferred = pool.filter((id) => id.toLowerCase().startsWith("gemini-"));
+    const base = geminiPreferred.length > 0 ? geminiPreferred : pool;
+    return [...base].sort((a, b) => scoreGeminiModel(b) - scoreGeminiModel(a) || a.localeCompare(b));
+  }
+  if (pid === "openai") {
+    return [...pool].sort((a, b) => scoreOpenAiChatModel(b) - scoreOpenAiChatModel(a) || a.localeCompare(b));
+  }
+  if (pid === "anthropic") {
+    return [...pool].sort((a, b) => scoreAnthropicChatModel(b) - scoreAnthropicChatModel(a) || a.localeCompare(b));
+  }
+  if (pid === "groq") {
+    return [...pool].sort((a, b) => scoreGroqChatModel(b) - scoreGroqChatModel(a) || a.localeCompare(b));
+  }
+
+  return pool;
+}
+
+export function pickBestModel(
+  models: string[],
+  providerId: string | undefined,
+  role: "chat" | "transcription"
+): string | undefined {
+  const ranked = filterAndRankModelsForRole(models, providerId, role);
+  return ranked[0];
 }
 
 function mergeRunningModelsFirst(
@@ -298,7 +466,7 @@ function mergeRunningModelsFirst(
   return ordered;
 }
 
-function extractOpenAIModelIds(payload: unknown): string[] {
+function extractOpenAIModelIds(payload: unknown, providerId?: string): string[] {
   if (!payload || typeof payload !== "object") return [];
   const data = (payload as { data?: unknown }).data;
   if (!Array.isArray(data)) return [];
@@ -307,7 +475,8 @@ function extractOpenAIModelIds(payload: unknown): string[] {
       entry && typeof entry === "object"
         ? (entry as { id?: unknown }).id
         : entry
-    )
+    ),
+    providerId === "gemini"
   );
 }
 
@@ -707,16 +876,27 @@ function deriveModelsUrl(chatUrl: string, adapter: string): string {
   return `${stripTrailingSlash(chatUrl)}/models`;
 }
 
-export async function fetchProviderModels(
-  config: {
-    providerId?: string;
-    apiKey: string;
-    apiBaseUrl?: string;
-    azureApiVersion?: string;
-  },
+export interface FetchProviderModelsConfig {
+  providerId?: string;
+  apiKey: string;
+  apiBaseUrl?: string;
+  azureApiVersion?: string;
+  role?: "chat" | "transcription";
+}
+
+export interface FetchProviderModelsResult {
+  models: string[];
+  error?: string;
+}
+
+export async function fetchProviderModelsDetailed(
+  config: FetchProviderModelsConfig,
   fetchImpl?: typeof fetch
-): Promise<string[]> {
+): Promise<FetchProviderModelsResult> {
   const resolvedFetch = resolveDefaultFetch(fetchImpl);
+  const pid = config.providerId ?? "openai";
+  const applyRole = (raw: string[]): string[] =>
+    config.role ? filterAndRankModelsForRole(raw, pid, config.role) : raw;
 
   try {
     if (config.providerId === "ollama") {
@@ -756,7 +936,7 @@ export async function fetchProviderModels(
           try {
             const installed = extractOllamaModelNames(await tagsRes.json());
             const merged = mergeRunningModelsFirst(running, installed);
-            if (merged.length > 0) return merged;
+            if (merged.length > 0) return { models: applyRole(merged) };
           } catch {
             // fall through to /v1/models
           }
@@ -770,18 +950,18 @@ export async function fetchProviderModels(
         );
         if (v1Res && v1Res.ok) {
           try {
-            const v1Ids = extractOpenAIModelIds(await v1Res.json());
+            const v1Ids = extractOpenAIModelIds(await v1Res.json(), pid);
             const merged = mergeRunningModelsFirst(running, v1Ids);
-            if (merged.length > 0) return merged;
+            if (merged.length > 0) return { models: applyRole(merged) };
           } catch {
             // continue to fallback
           }
         }
 
-        if (running.length > 0) return running;
+        if (running.length > 0) return { models: applyRole(running) };
       }
 
-      return [];
+      return { models: [], error: "Ollama sunucusundan model listesi alınamadı." };
     }
 
     const resolved = resolveProviderEndpoints({
@@ -804,13 +984,39 @@ export async function fetchProviderModels(
       resolvedFetch,
       MODEL_FETCH_TIMEOUT_MS
     );
-    if (!response || !response.ok) return [];
+    if (!response) {
+      return { models: [], error: "Sağlayıcıdan yanıt alınamadı (zaman aşımı veya ağ hatası)." };
+    }
+    if (!response.ok) {
+      if (response.status === 401 || response.status === 403) {
+        return {
+          models: [],
+          error: `Kimlik doğrulama başarısız (${response.status}). API anahtarını kontrol edin.`,
+        };
+      }
+      return {
+        models: [],
+        error: `Model listesi alınamadı (HTTP ${response.status}).`,
+      };
+    }
 
     const json = await response.json();
-    const ids = extractOpenAIModelIds(json);
-    if (ids.length > 0) return ids;
-    return extractOllamaModelNames(json);
-  } catch {
-    return [];
+    const ids = extractOpenAIModelIds(json, pid);
+    if (ids.length > 0) return { models: applyRole(ids) };
+    const ollamaNames = extractOllamaModelNames(json);
+    return { models: applyRole(ollamaNames) };
+  } catch (e) {
+    return {
+      models: [],
+      error: (e instanceof Error ? e.message : String(e)) || "Modeller alınamadı.",
+    };
   }
+}
+
+export async function fetchProviderModels(
+  config: FetchProviderModelsConfig,
+  fetchImpl?: typeof fetch
+): Promise<string[]> {
+  const result = await fetchProviderModelsDetailed(config, fetchImpl);
+  return result.models;
 }

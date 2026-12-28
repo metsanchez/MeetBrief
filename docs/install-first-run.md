@@ -1,80 +1,81 @@
 # MeetBrief — Kurulum ve İlk Çalıştırma
 
-Bu checklist, **v0.1.0** unsigned GitHub Release paketleri içindir (Windows + macOS). Code signing bu sürümde kapsam dışıdır.
+Bu checklist, **v0.2.0** imzasız (unsigned) GitHub Release paketleri içindir (Windows, macOS ve Linux). Code signing bu sürümde kapsam dışıdır.
 
 ## 1. İndirme
 
-1. [Releases](https://github.com/metsanchez/meetbrief/releases) sayfasından **v0.1.0** (veya ilgili `v*`) sürümünü açın.
-2. Platformunuza uygun artifact’ı indirin:
-   - **Windows:** `.msi` ve/veya `.exe` (NSIS) paketleri
-   - **macOS:** `.dmg` ve/veya `.app` (`.tar.gz` bundle)
+1. [Releases](https://github.com/metsanchez/MeetBrief/releases) sayfasından **v0.2.0** (veya ilgili `v*`) sürümünü açın.
+2. Platformunuza uygun paketi indirin:
+   - **Windows:** `.exe` (NSIS) ve/veya `.msi` kurulum paketi
+   - **macOS:** `.dmg` paketi (Apple Silicon veya Intel)
+   - **Linux:** `.AppImage`, `.deb` veya `.rpm` paketi
 
-Release yoksa: Actions → **release** workflow → **Run workflow** (`workflow_dispatch`), veya `v0.1.0` tag push edin. Workflow yeşil olduktan sonra artifact linkleri Release sayfasında görünür.
+Release yoksa: Actions -> **release** workflow -> **Run workflow** (`workflow_dispatch`), veya `v0.2.0` etiketi push edin. Workflow yeşil olduktan sonra paket linkleri Releases sayfasında görünür.
 
-## 2. Unsigned uyarı (önemli)
+## 2. İmzasız paket uyarısı (önemli)
 
-Paketler **imzasızdır**. İşletim sistemi engelleme gösterebilir; bu beklenen davranıştır.
+v0.2 beta paketleri **imzasızdır**. İşletim sistemi ilk açılışta güvenlik uyarısı gösterebilir; bu beklenen davranıştır.
 
-### Windows
+### Windows (SmartScreen)
 
-- SmartScreen / “Windows korumalı bilgisayarınızı korudu” uyarısı çıkabilir.
-- **Ek bilgi** → **Yine de çalıştır** (veya benzeri) ile devam edin.
-- Kurulumdan sonra Start menüsünden **MeetBrief** açın.
+- SmartScreen / "Windows bilgisayarınızı korudu" uyarısı çıkabilir.
+- **Ek bilgi** -> **Yine de çalıştır** seçeneği ile devam edin.
+- Kurulumdan sonra Başlat menüsünden **MeetBrief** uygulamasını açın.
 
-### macOS
+### macOS (Gatekeeper)
 
-- Gatekeeper “geliştirici doğrulanamadı” / “hasarlı” uyarısı verebilir.
-- Finder’da uygulamaya sağ tık → **Aç** → onaylayın; veya Sistem Ayarları → Gizlilik ve Güvenlik → yine de aç.
-- Apple Silicon’da imzasız indirmelerde ek Gatekeeper adımı gerekebilir.
+- Gatekeeper "geliştirici doğrulanamadı" veya "hasarlı" uyarısı verebilir.
+- Uygulamayı `/Applications` klasörüne taşıdıktan sonra Terminal'de karantina özniteliğini kaldırın:
+  ```bash
+  xattr -cr /Applications/MeetBrief.app
+  ```
+- Alternatif olarak **Sistem Ayarları -> Gizlilik ve Güvenlik -> Yine de Aç** adımını kullanabilirsiniz.
 
-## 3. İlk çalıştırma
+## 3. İlk çalıştırma ve ses yakalama notu
 
-1. Uygulamayı açın.
-2. **Ayarlar** ekranına gidin.
-3. Kayıt modunu ve (isteğe bağlı) varsayılan toplantı tipini seçin.
-4. AI sağlayıcı + API key yapılandırın (aşağıda).
-5. Bağlantıyı **Test** edin; kayıtlıysa **Kaydet**.
-6. İlk kayıt / not akışını deneyin.
+1. Uygulamayı açın (ilk açılışta **Hızlı Kurulum Sihirbazı** veya **Ayarlar** ekranı kullanılabilir).
+2. Kayıt modunu ve varsayılan toplantı türünü seçin:
+   - **Windows:** Sistem sesi (WASAPI loopback) + mikrofon çift kanallı olarak kutudan çıktığı gibi çalışır.
+   - **macOS / Linux:** Doğrudan mikrofon kaydı yapılır; sistem sesini birlikte yakalamak için sanal bir loopback cihazı (macOS'ta **BlackHole**, Linux'ta **PipeWire / PulseAudio monitor**) seçebilirsiniz.
+3. AI sağlayıcısını (bulut veya yerel) yapılandırıp **Bağlantıyı Test Et** ile doğrulayın ve **Kaydet**'e basın.
+4. **Kayıt onayı:** KVKK, GDPR ve yerel yasalar gereği kayda başlamadan önce toplantı katılımcılarını bilgilendirin.
 
-## 4. API key / provider
+## 4. API sağlayıcıları ve yerel sunucular
 
-Ayarlar → **Sağlayıcı** bölümü:
+**Ayarlar -> Yapay Zeka (API)** bölümü:
 
 | Adım | Ne yapılacak |
-|------|----------------|
-| Sağlayıcı | OpenAI (varsayılan), Anthropic, Gemini, Azure OpenAI, OpenRouter veya Custom OpenAI-compatible |
-| API Key | Seçilen sağlayıcının anahtarı (zorunlu) |
-| Model / endpoint | Preset’e göre model adı; Azure ve Custom için base URL / api-version |
-| Test | “Bağlantıyı test et” ile doğrulayın, sonra kaydedin |
-
-Anahtarlar yalnızca yerel ayarlarda tutulur; bu checklist anahtar istemez ve paylaşmaz.
+| :--- | :--- |
+| Bulut sağlayıcı (BYOK) | OpenAI (`gpt-4.1` / `gpt-4o`), Anthropic (`claude-sonnet-4-5`), Google Gemini (`gemini-2.5-flash`), OpenRouter, Groq, DeepSeek, Mistral, Together, xAI (`grok-3`), Azure OpenAI veya Custom |
+| Yerel sağlayıcı (API anahtarı gerekmez) | **Yerel Sunucuları Tara** ile çalışan Ollama, LM Studio, llama.cpp, Jan veya Yerel Whisper sunucularını otomatik keşfedin |
+| Ayrık transkripsiyon (STT) | İsterseniz not üretimi (Chat) ve transkripsiyon (STT) için farklı sağlayıcılar eşleştirin (örn. `Ollama + Yerel Whisper` veya `OpenRouter + Groq`) |
+| Canlı model listesi | Sağlayıcıdan güncel model listesini doğrudan çekip seçin |
+| Test | "Bağlantıyı Test Et" ile doğrulayın ve kaydedin |
 
 ## 5. Obsidian (opsiyonel)
 
 Obsidian entegrasyonu zorunlu değildir.
 
-1. Obsidian yüklü ve en az bir vault açık/bilinen olmalı.
-2. Ayarlar → **Obsidian Entegrasyonu**:
-   - macOS’ta vault otomatik algılanabilir (`~/Library/Application Support/obsidian/obsidian.json`).
-   - Windows’ta otomatik liste boş kalabilir; vault yolunu manuel seçin / girin (Windows path iyileştirmesi ayrı iş).
-3. Vault seçmezseniz veya boş bırakırsanız Obsidian’a gönderim kapalıdır; uygulama yine çalışır.
+1. Obsidian yüklü ve en az bir vault klasörünüz hazır olmalıdır.
+2. **Ayarlar -> Depolama ve Obsidian** bölümünden vault yolunu seçin.
+3. Vault yolu boş bırakılırsa Obsidian'a kopyalama kapalı kalır; notlar `~/.meetbrief/notes/` altında düz Markdown olarak saklanmaya devam eder.
 
 ## 6. Hızlı doğrulama
 
-- [ ] Win veya Mac artifact indirildi ve kuruldu
-- [ ] Unsigned uyarı aşıldı, uygulama açıldı
-- [ ] Provider + API key kaydedildi, bağlantı testi OK
+- [ ] Windows, macOS veya Linux paketi indirildi ve kuruldu
+- [ ] İmzasız paket uyarısı (SmartScreen / Gatekeeper `xattr -cr`) aşıldı, uygulama açıldı
+- [ ] Bulut veya yerel sağlayıcı kaydedildi, bağlantı testi geçti
 - [ ] (Opsiyonel) Obsidian vault bağlandı veya bilinçli olarak kapalı bırakıldı
-- [ ] Kısa bir kayıt / not denemesi başarılı
+- [ ] Kısa bir kayıt / not denemesi başarılı ve geçici ses dosyaları silindi
 
-## 7. Release’i tetikleme (geliştirici)
+## 7. Release tetikleme (geliştirici)
 
 ```bash
 # Tag ile
-git tag v0.1.0
-git push origin v0.1.0
+git tag v0.2.0
+git push origin v0.2.0
 
-# veya Actions UI: workflow_dispatch → release
+# veya Actions UI: workflow_dispatch -> release
 ```
 
-Matrix: `windows-latest` + `macos-latest` · `tauri-apps/tauri-action` · imzasız.
+Matrix: `windows-latest`, `macos-latest` (`aarch64-apple-darwin` + `x86_64-apple-darwin`), `ubuntu-22.04` · `tauri-apps/tauri-action` · imzasız beta.

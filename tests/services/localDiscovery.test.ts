@@ -3,9 +3,12 @@ import { invoke } from "@tauri-apps/api/core";
 import {
   createTauriLoopbackFetch,
   fetchProviderModels,
+  fetchProviderModelsDetailed,
+  filterAndRankModelsForRole,
   isLoopbackUrl,
   isTauriRuntime,
   normalizeOllamaRoot,
+  normalizeProviderModelId,
   scanLocalAiServers,
 } from "../../src/services/localDiscovery";
 
@@ -347,5 +350,81 @@ describe("localDiscovery service", () => {
     expect(
       await fetchProviderModels({ providerId: "openai", apiKey: "sk-test" }, failFetch)
     ).toEqual([]);
+  });
+
+  it("strips Gemini models/ prefix, filters non-chat models, ranks newest flash first, and reports fetch errors cleanly", async () => {
+    expect(normalizeProviderModelId("models/gemini-3.8-flash", "gemini")).toBe(
+      "gemini-3.8-flash"
+    );
+
+    const geminiFetch = vi.fn(async () =>
+      jsonResponse({
+        data: [
+          { id: "models/text-embedding-004" },
+          { id: "models/imagen-3.0-generate-002" },
+          { id: "models/veo-2.0-generate" },
+          { id: "models/aqa" },
+          { id: "models/gemini-2.5-pro" },
+          { id: "models/gemini-2.5-flash" },
+          { id: "models/gemini-3.8-flash" },
+        ],
+      })
+    ) as unknown as typeof fetch;
+
+    const chatResult = await fetchProviderModelsDetailed(
+      {
+        providerId: "gemini",
+        apiKey: "gem-key",
+        apiBaseUrl: "https://generativelanguage.googleapis.com/v1beta/openai",
+        role: "chat",
+      },
+      geminiFetch
+    );
+    expect(chatResult.error).toBeUndefined();
+    expect(chatResult.models).toEqual([
+      "gemini-3.8-flash",
+      "gemini-2.5-flash",
+      "gemini-2.5-pro",
+    ]);
+
+    expect(
+      filterAndRankModelsForRole(
+        ["whisper-1", "gpt-4o-transcribe", "gpt-4o-mini", "gpt-4o", "text-embedding-3-large"],
+        "openai",
+        "chat"
+      )
+    ).toEqual(["gpt-4o", "gpt-4o-mini"]);
+
+    expect(
+      filterAndRankModelsForRole(
+        ["llama-3.3-70b-versatile", "whisper-large-v3-turbo", "whisper-large-v3"],
+        "groq",
+        "transcription"
+      )
+    ).toEqual(["whisper-large-v3-turbo", "whisper-large-v3"]);
+
+    expect(
+      filterAndRankModelsForRole(
+        ["claude-3-5-haiku-20241022", "claude-sonnet-4-20250514", "claude-opus-4-20250514"],
+        "anthropic",
+        "chat"
+      )[0]
+    ).toBe("claude-sonnet-4-20250514");
+
+    const unauthFetch = vi.fn(async () => jsonResponse({ error: "bad key" }, 401)) as unknown as typeof fetch;
+    const unauthRes = await fetchProviderModelsDetailed(
+      { providerId: "gemini", apiKey: "bad", role: "chat" },
+      unauthFetch
+    );
+    expect(unauthRes.models).toEqual([]);
+    expect(unauthRes.error).toContain("401");
+
+    const netErrFetch = vi.fn().mockRejectedValue(new Error("offline")) as unknown as typeof fetch;
+    const netErrRes = await fetchProviderModelsDetailed(
+      { providerId: "openai", apiKey: "sk-test", role: "chat" },
+      netErrFetch
+    );
+    expect(netErrRes.models).toEqual([]);
+    expect(netErrRes.error).toContain("yanıt alınamadı");
   });
 });

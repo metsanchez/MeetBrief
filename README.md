@@ -1,5 +1,5 @@
 <div align="center">
-  <a href="https://github.com/metsanchez/meetbrief">
+  <a href="https://github.com/metsanchez/MeetBrief">
     <img src="./assets/github-banner.png" alt="MeetBrief — Local-First AI Meeting Recorder & Note Studio" width="100%" />
   </a>
 
@@ -7,7 +7,11 @@
   <br />
 
   <p>
-    <strong>Open-source desktop app that records dual-channel meeting audio, generates structured Markdown notes, and automatically removes temporary audio files from your device once processing finishes.</strong>
+    <strong>Open-source desktop meeting studio with independent Split Chat/STT routing across 17 cloud &amp; local AI providers, live model discovery, Obsidian-ready Markdown notes, and automatic temporary audio deletion (0 B left on disk).</strong>
+  </p>
+
+  <p>
+    Run 100% offline with Ollama + Local Whisper or Bring Your Own Key (BYOK) — no MeetBrief account, cloud storage, or subscription lock-in.
   </p>
 
   <p>
@@ -15,11 +19,11 @@
   </p>
 
   <p>
-    <a href="https://github.com/metsanchez/meetbrief/actions/workflows/release.yml">
-      <img src="https://img.shields.io/github/actions/workflow/status/metsanchez/meetbrief/release.yml?style=flat-square&label=Release&logo=githubactions&logoColor=white" alt="Release Workflow" />
+    <a href="https://github.com/metsanchez/MeetBrief/actions/workflows/release.yml">
+      <img src="https://img.shields.io/github/actions/workflow/status/metsanchez/MeetBrief/release.yml?style=flat-square&label=Release&logo=githubactions&logoColor=white" alt="Release Workflow" />
     </a>
     <a href="./LICENSE">
-      <img src="https://img.shields.io/github/license/metsanchez/meetbrief?style=flat-square&color=34D399" alt="MIT License" />
+      <img src="https://img.shields.io/github/license/metsanchez/MeetBrief?style=flat-square&color=34D399" alt="MIT License" />
     </a>
     <img src="https://img.shields.io/badge/Tauri-v2-38BDF8?style=flat-square&logo=tauri&logoColor=white" alt="Tauri v2" />
     <img src="https://img.shields.io/badge/Rust-Core-F97316?style=flat-square&logo=rust&logoColor=white" alt="Rust Core" />
@@ -28,8 +32,8 @@
   </p>
 
   <p>
-    <a href="https://metsanchez.github.io/meetbrief/"><strong>Website</strong></a> ·
-    <a href="#privacy-and-security"><strong>Privacy & Security</strong></a> ·
+    <a href="https://metsanchez.github.io/MeetBrief/"><strong>Website</strong></a> ·
+    <a href="#privacy-and-security"><strong>Privacy &amp; Security</strong></a> ·
     <a href="#features"><strong>Features</strong></a> ·
     <a href="#installation"><strong>Installation</strong></a> ·
     <a href="#ai-providers"><strong>AI Providers</strong></a> ·
@@ -41,22 +45,31 @@
 
 ---
 
+## Why MeetBrief?
+
+- **Independent Split Chat/STT routing:** Pair any fast or offline speech-to-text engine (Local Whisper, Groq, OpenAI, Gemini, Together, Azure) with any note-writing LLM across **17 presets**, plus automatic local server discovery and live model fetching from your provider.
+- **Plain Markdown, 0 B audio retained:** Notes and speaker-labeled transcripts save as plain, Obsidian-ready Markdown files on disk, while temporary recording chunks are deleted automatically as soon as the note saves.
+- **100% offline or BYOK:** Run completely offline with Ollama / LM Studio / llama.cpp / Jan + Local Whisper, or use your own cloud API keys with zero MeetBrief backend.
+
+---
+
 ## Privacy and Security
 
 MeetBrief is built so you do not have to trust a third-party meeting cloud or keep large recordings sitting on your disk.
 
-- **Temporary audio is automatically deleted:** Audio chunks captured during a meeting are written temporarily under `~/.meetbrief/recordings/` only while the session is being transcribed and summarized. Once the Markdown note is saved (or when you cancel a recording), those chunks and their session folder are removed automatically.
+- **Temporary audio is automatically deleted:** Audio chunks captured during a meeting are written temporarily under `~/.meetbrief/recordings/` only while the session is being transcribed and summarized. Once the Markdown note is saved (or when you cancel a recording), those chunks and their session folder are removed automatically (0 B left on disk).
 - **Imported files are never touched:** Audio files you drag in or import from outside `~/.meetbrief/recordings/` are kept where they are.
 - **No MeetBrief backend or accounts:** There is no cloud storage, login, or telemetry. Notes live as plain Markdown files in `~/.meetbrief/notes/`.
-- **Bring Your Own Key (BYOK):** API keys and endpoints stay in your local `~/.meetbrief/config.json`. Requests go only to the provider you pick.
-- **100% offline option:** Pair Ollama, LM Studio, llama.cpp, or Jan with Local Whisper (`faster-whisper-server` / Speaches) so audio and text never leave your machine.
+- **Bring Your Own Key (BYOK):** Use your own cloud API keys directly — requests go only to the provider you choose.
+- **100% offline option:** Pair Ollama, LM Studio, llama.cpp, or Jan with Local Whisper (`faster-whisper` / Speaches) so audio and text never leave your machine.
+- **Recording consent:** Recording laws vary by jurisdiction (including KVKK, GDPR, and two-party/all-party consent rules). Always inform meeting participants and obtain consent before starting a recording.
 
 ---
 
 ## Features
 
 ### Recording
-- **Dual-channel capture:** Record system audio (loopback) and your microphone together, or microphone only.
+- **Dual-channel capture:** Native system-audio loopback (WASAPI) + microphone capture works out of the box on **Windows** (or microphone-only mode). On **macOS** and **Linux**, MeetBrief records your microphone directly and supports system audio via a virtual loopback device (such as **BlackHole** on macOS or a **PipeWire / PulseAudio monitor** on Linux).
 - **Pause, resume, and live meters:** Track system and mic input levels in real time and mute your mic with a shortcut.
 - **Live bookmarks:** Drop timestamped markers (`Highlight`, `Decision`, `Action`, `Question`) during a call (`Ctrl/Cmd+Shift+B`).
 - **Audio file import:** Transcribe existing `wav`, `mp3`, `m4a`, `ogg`, `webm`, `flac`, `aac`, `mp4`, or `opus` files via picker or drag-and-drop.
@@ -80,9 +93,11 @@ MeetBrief is built so you do not have to trust a third-party meeting cloud or ke
 
 ## Installation
 
+Download prebuilt **v0.2 beta** installers from [GitHub Releases](https://github.com/metsanchez/MeetBrief/releases) (Windows `.exe` / `.msi`, macOS `.dmg`, Linux `.AppImage` / `.deb` / `.rpm`), or build from source:
+
 ```bash
-git clone https://github.com/metsanchez/meetbrief.git
-cd meetbrief
+git clone https://github.com/metsanchez/MeetBrief.git
+cd MeetBrief
 npm install
 ```
 
@@ -92,13 +107,26 @@ Run in development mode:
 npm run tauri dev
 ```
 
-Build the desktop installer (unsigned v0.1 beta):
+Build the desktop installer (unsigned v0.2 beta):
 
 ```bash
 npm run tauri build
 ```
 
-Installers are generated under `src-tauri/target/release/bundle/`. Because v0.1 beta builds are unsigned, Windows SmartScreen and macOS Gatekeeper warnings are expected.
+Installers are generated under `src-tauri/target/release/bundle/`.
+
+### First-Launch Note (Unsigned v0.2 Beta)
+
+Because v0.2 beta builds are unsigned, your OS may show a security prompt on first launch:
+
+- **Windows (SmartScreen):** Click **More info** -> **Run anyway**.
+- **macOS (Gatekeeper):** After moving MeetBrief to `/Applications`, clear the quarantine attribute in Terminal:
+  ```bash
+  xattr -cr /Applications/MeetBrief.app
+  ```
+  Or go to **System Settings -> Privacy & Security -> Open Anyway**.
+
+See [`docs/install-first-run.md`](./docs/install-first-run.md) for the full checklist.
 
 <details>
 <summary><strong>OS prerequisites and manual config</strong></summary>
@@ -129,21 +157,21 @@ cargo test --manifest-path src-tauri/Cargo.toml --lib
 
 ## AI Providers
 
-MeetBrief includes **17 built-in presets** and lets you use **separate providers** for note generation (Chat) and transcription (STT). You can also scan running local servers and fetch available models from **Settings → AI (API)**.
+MeetBrief includes **17 built-in presets** and lets you use **separate providers** for note generation (Chat) and transcription (STT). From **Settings -> AI (API)** you can automatically discover running local servers (Ollama, LM Studio, llama.cpp, Jan, Local Whisper) and **fetch the live model list** directly from your selected provider.
 
 ### Cloud Providers
 
-| Provider | Chat | Transcription | Notes |
+| Provider | Chat | Transcription | Example Models (or Live-Fetched) |
 | :--- | :---: | :---: | :--- |
-| **OpenAI** | ✅ | ✅ | Default preset (`gpt-4o`, `gpt-4o-transcribe`) |
-| **Anthropic** | ✅ | — | Messages API (`claude-sonnet-4-20250514`) |
-| **Google Gemini** | ✅ | ✅ | OpenAI-compatible endpoint (`gemini-2.0-flash`) |
+| **OpenAI** | ✅ | ✅ | `gpt-4.1`, `gpt-4o`, `gpt-4o-transcribe` |
+| **Anthropic** | ✅ | — | Messages API (`claude-sonnet-4-5`) |
+| **Google Gemini** | ✅ | ✅ | OpenAI-compatible endpoint (`gemini-2.5-flash`) |
 | **OpenRouter** | ✅ | ✅* | Access 200+ LLMs with one key |
-| **Groq** | ✅ | ✅ | Fast `whisper-large-v3-turbo` and Llama 3.3 |
+| **Groq** | ✅ | ✅ | `whisper-large-v3-turbo`, `llama-3.3-70b-versatile` |
 | **DeepSeek** | ✅ | — | `deepseek-chat` |
 | **Mistral AI** | ✅ | — | `mistral-large-latest` |
 | **Together AI** | ✅ | ✅ | Open LLMs and `openai/whisper-large-v3` |
-| **xAI (Grok)** | ✅ | — | `grok-2-latest` |
+| **xAI (Grok)** | ✅ | — | `grok-3` |
 | **Azure OpenAI** | ✅ | ✅ | Custom deployment URL and `api-version` |
 | **Custom (OpenAI-compatible)** | ✅ | ✅ | Any `/v1` gateway or internal proxy |
 
@@ -160,17 +188,17 @@ MeetBrief includes **17 built-in presets** and lets you use **separate providers
 | **Local Whisper / Speaches** | `http://localhost:8000/v1` | — | ✅ |
 
 **Common split setups:**
+- **100% offline:** `Ollama` for notes + `Local Whisper` (`faster-whisper` / `Speaches`) for transcription
 - **Fast cloud mix:** `OpenRouter` for notes + `Groq` (`whisper-large-v3-turbo`) for transcription
-- **Offline:** `Ollama` for notes + `Local Whisper` (`faster-whisper-server` / `Speaches`) for transcription
 - **Work / enterprise:** `Anthropic` for notes + `OpenAI` or `Azure OpenAI` for transcription
 
 ---
 
 ## Meeting Detection
 
-MeetBrief checks for **16 desktop and browser meeting tools** and sends a gentle notification when one opens (can be disabled in Settings):
+MeetBrief checks for **15 desktop and browser meeting tools** and sends a gentle notification when one opens (can be disabled in Settings):
 
-- **Desktop (7):** Zoom, Microsoft Teams, Discord, Slack, Webex, Skype, Loom
+- **Desktop (6):** Zoom, Microsoft Teams, Discord, Slack, Webex, Loom
 - **Browser (9):** Google Meet, Zoom Web, Teams Web, Jitsi Meet, Whereby, Webex Web, Amazon Chime, BigBlueButton, Gather
 
 On Windows, detection uses native Win32 `ToolHelp` + `EnumWindows` + `GetWindowTextW` inside `spawn_blocking` (no subprocesses, no UI thread stalls). On macOS it uses `ps` + `osascript`, and on Linux `ps` + `wmctrl`.

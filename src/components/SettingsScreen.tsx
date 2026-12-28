@@ -43,7 +43,7 @@ import {
 } from "../services/settingsApi";
 import {
   scanLocalAiServers,
-  fetchProviderModels,
+  fetchProviderModelsDetailed,
 } from "../services/localDiscovery";
 import { pickDirectory } from "../services/dialog";
 import { normalizeHomeBase } from "../services/config";
@@ -56,6 +56,8 @@ interface Props {
   onOpenOnboarding?: () => void;
   onNotify?: (message: string, tone?: "info" | "success" | "error") => void;
 }
+
+const CUSTOM_MODEL_OPTION = "__custom__";
 
 const ERROR_FIELD_ID_MAP: Record<string, string> = {
   apiKey: "settings-api-key",
@@ -194,14 +196,21 @@ export function SettingsScreen({
   const [chatModels, setChatModels] = useState<string[]>([]);
   const [fetchingChatModels, setFetchingChatModels] = useState(false);
   const [chatModelsMsg, setChatModelsMsg] = useState("");
+  const [customChatModelMode, setCustomChatModelMode] = useState(false);
   const [txModels, setTxModels] = useState<string[]>([]);
   const [fetchingTxModels, setFetchingTxModels] = useState(false);
   const [txModelsMsg, setTxModelsMsg] = useState("");
+  const [customTxModelMode, setCustomTxModelMode] = useState(false);
+  const chatModelsReqRef = useRef(0);
+  const txModelsReqRef = useRef(0);
+  const draftRef = useRef(draft);
   const savedTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const latestConfigThemeRef = useRef<ThemeMode>(
     config.theme === "light" ? "light" : "dark"
   );
   const handleSaveRef = useRef<() => Promise<void>>(async () => {});
+
+  draftRef.current = draft;
 
   const isMac = isMacPlatform();
   const activeTheme: ThemeMode = draft.theme === "light" ? "light" : "dark";
@@ -327,7 +336,11 @@ export function SettingsScreen({
   }
 
   function applyProvider(providerId: string) {
+    chatModelsReqRef.current += 1;
     setDraft((prev) => applyProviderSelection(prev, providerId));
+    setChatModels([]);
+    setChatModelsMsg("");
+    setCustomChatModelMode(false);
     setConnectionMsg("");
     setConnectionOk(null);
     setErrors((p) => {
@@ -340,7 +353,11 @@ export function SettingsScreen({
   }
 
   function applyTxProvider(providerId: string) {
+    txModelsReqRef.current += 1;
     setDraft((prev) => applyTranscriptionProviderSelection(prev, providerId));
+    setTxModels([]);
+    setTxModelsMsg("");
+    setCustomTxModelMode(false);
     setTxConnectionMsg("");
     setTxConnectionOk(null);
     setErrors((p) => {
@@ -454,51 +471,217 @@ export function SettingsScreen({
     );
   }
 
-  async function handleFetchChatModels() {
-    setFetchingChatModels(true);
-    setChatModelsMsg("");
+  function isUrlValidForFetch(rawUrl: string | undefined, fallbackUrl?: string): boolean {
+    const candidate = (rawUrl?.trim() || fallbackUrl?.trim() || "").trim();
+    if (!candidate) return false;
     try {
-      const models = await fetchProviderModels({
-        providerId: draft.providerId ?? "openai",
-        apiKey: draft.apiKey,
-        apiBaseUrl: draft.apiBaseUrl,
-        azureApiVersion: draft.azureApiVersion,
-      });
-      setChatModels(models);
-      setChatModelsMsg(
-        models.length > 0
-          ? `${models.length} model listelendi.`
-          : "Model listesi boş döndü."
-      );
-    } catch (e) {
-      setChatModelsMsg((e as Error).message || "Modeller alınamadı.");
-    } finally {
-      setFetchingChatModels(false);
+      new URL(candidate);
+      return true;
+    } catch {
+      return false;
     }
   }
 
-  async function handleFetchTxModels() {
-    setFetchingTxModels(true);
-    setTxModelsMsg("");
+  async function loadModelsForRole(
+    role: "chat" | "transcription",
+    opts?: { silent?: boolean; autoSelectIfMissing?: boolean }
+  ) {
+    const current = draftRef.current;
+    const isChat = role === "chat";
+    const reqRef = isChat ? chatModelsReqRef : txModelsReqRef;
+    const reqId = ++reqRef.current;
+    const providerId = isChat
+      ? current.providerId ?? "openai"
+      : current.transcriptionProviderId ?? "local-whisper";
+    const apiKey = isChat
+      ? current.apiKey
+      : current.transcriptionApiKey ?? "";
+    const apiBaseUrl = isChat
+      ? current.apiBaseUrl
+      : current.transcriptionApiBaseUrl;
+    const azureApiVersion = isChat
+      ? current.azureApiVersion
+      : current.transcriptionAzureApiVersion;
+    const preset = getProviderPreset(providerId);
+
+    if (isChat) {
+      setFetchingChatModels(true);
+      if (!opts?.silent) setChatModelsMsg("");
+    } else {
+      setFetchingTxModels(true);
+      if (!opts?.silent) setTxModelsMsg("");
+    }
+
     try {
-      const models = await fetchProviderModels({
-        providerId: draft.transcriptionProviderId ?? "local-whisper",
-        apiKey: draft.transcriptionApiKey ?? "",
-        apiBaseUrl: draft.transcriptionApiBaseUrl,
-        azureApiVersion: draft.transcriptionAzureApiVersion,
+      const result = await fetchProviderModelsDetailed({
+        providerId,
+        apiKey,
+        apiBaseUrl,
+        azureApiVersion,
+        role,
       });
-      setTxModels(models);
-      setTxModelsMsg(
-        models.length > 0
-          ? `${models.length} model listelendi.`
-          : "Model listesi boş döndü."
-      );
+      if (reqId !== reqRef.current) return;
+
+      const models = result.models;
+      if (models.length === 0) {
+        if (isChat) {
+          setChatModels([]);
+          setChatModelsMsg(
+            result.error ||
+              (opts?.silent ? "" : "Model listesi boş döndü.")
+          );
+        } else {
+          setTxModels([]);
+          setTxModelsMsg(
+            result.error ||
+              (opts?.silent ? "" : "Model listesi boş döndü.")
+          );
+        }
+        return;
+      }
+
+      const bestModel = models[0];
+      if (isChat) {
+        setChatModels(models);
+        setCustomChatModelMode(false);
+        const existingModel = current.chatModel?.trim() || "";
+        const shouldSwitch =
+          Boolean(opts?.autoSelectIfMissing) &&
+          (!existingModel || !models.includes(existingModel));
+
+        if (shouldSwitch) {
+          setDraft((prev) => {
+            if ((prev.providerId ?? "openai") !== providerId) return prev;
+            const next: AppConfig = { ...prev, chatModel: bestModel };
+            if (
+              !prev.useSeparateTranscriptionProvider &&
+              preset?.capabilities.transcription !== false &&
+              (!prev.transcriptionModel?.trim() ||
+                prev.transcriptionModel.trim() === existingModel)
+            ) {
+              next.transcriptionModel = bestModel;
+            }
+            return next;
+          });
+          setErrors((p) => {
+            if (!p.chatModel) return p;
+            const next = { ...p };
+            delete next.chatModel;
+            return next;
+          });
+          setChatModelsMsg(
+            existingModel
+              ? `${existingModel} bu sağlayıcıda mevcut değil — otomatik olarak ${bestModel} seçildi. Kaydet'e basın.`
+              : `${models.length} kullanılabilir model yüklendi (${bestModel} seçildi).`
+          );
+        } else {
+          setChatModelsMsg(`${models.length} kullanılabilir model yüklendi.`);
+        }
+      } else {
+        setTxModels(models);
+        setCustomTxModelMode(false);
+        const existingTxModel = current.transcriptionModel?.trim() || "";
+        const shouldSwitchTx =
+          Boolean(opts?.autoSelectIfMissing) &&
+          (!existingTxModel || !models.includes(existingTxModel));
+
+        if (shouldSwitchTx) {
+          setDraft((prev) => {
+            if ((prev.transcriptionProviderId ?? "local-whisper") !== providerId) {
+              return prev;
+            }
+            return { ...prev, transcriptionModel: bestModel };
+          });
+          setErrors((p) => {
+            if (!p.transcriptionModel) return p;
+            const next = { ...p };
+            delete next.transcriptionModel;
+            return next;
+          });
+          setTxModelsMsg(
+            existingTxModel
+              ? `${existingTxModel} bu sağlayıcıda mevcut değil — otomatik olarak ${bestModel} seçildi. Kaydet'e basın.`
+              : `${models.length} kullanılabilir model yüklendi (${bestModel} seçildi).`
+          );
+        } else {
+          setTxModelsMsg(`${models.length} kullanılabilir model yüklendi.`);
+        }
+      }
     } catch (e) {
-      setTxModelsMsg((e as Error).message || "Modeller alınamadı.");
+      if (reqId !== reqRef.current) return;
+      const errMsg = (e as Error).message || "Modeller alınamadı.";
+      if (isChat) setChatModelsMsg(errMsg);
+      else setTxModelsMsg(errMsg);
     } finally {
-      setFetchingTxModels(false);
+      if (reqId === reqRef.current) {
+        if (isChat) setFetchingChatModels(false);
+        else setFetchingTxModels(false);
+      }
     }
   }
+
+  function handleFetchChatModels() {
+    void loadModelsForRole("chat", { autoSelectIfMissing: true });
+  }
+
+  function handleFetchTxModels() {
+    void loadModelsForRole("transcription", { autoSelectIfMissing: true });
+  }
+
+  // Auto-fetch available Chat models whenever provider / credentials / URL change.
+  useEffect(() => {
+    const preset = getProviderPreset(draft.providerId ?? "openai");
+    const hasAuth =
+      preset?.auth.style === "none" || Boolean(draft.apiKey?.trim());
+    const hasUrl = isUrlValidForFetch(draft.apiBaseUrl, preset?.baseUrl);
+    if (!hasAuth || !hasUrl) return;
+
+    const timer = setTimeout(() => {
+      void loadModelsForRole("chat", {
+        silent: true,
+        autoSelectIfMissing: true,
+      });
+    }, 500);
+    return () => {
+      clearTimeout(timer);
+    };
+  }, [
+    draft.providerId,
+    draft.apiBaseUrl,
+    draft.apiKey,
+    draft.azureApiVersion,
+  ]);
+
+  // Auto-fetch available Transcription models when split STT provider is enabled.
+  useEffect(() => {
+    if (!draft.useSeparateTranscriptionProvider) return;
+    const preset = getProviderPreset(
+      draft.transcriptionProviderId ?? "local-whisper"
+    );
+    const hasAuth =
+      preset?.auth.style === "none" || Boolean(draft.transcriptionApiKey?.trim());
+    const hasUrl = isUrlValidForFetch(
+      draft.transcriptionApiBaseUrl,
+      preset?.baseUrl
+    );
+    if (!hasAuth || !hasUrl) return;
+
+    const timer = setTimeout(() => {
+      void loadModelsForRole("transcription", {
+        silent: true,
+        autoSelectIfMissing: true,
+      });
+    }, 500);
+    return () => {
+      clearTimeout(timer);
+    };
+  }, [
+    draft.useSeparateTranscriptionProvider,
+    draft.transcriptionProviderId,
+    draft.transcriptionApiBaseUrl,
+    draft.transcriptionApiKey,
+    draft.transcriptionAzureApiVersion,
+  ]);
 
   function validateForSave(): Record<string, string> {
     const main = validateProviderSettings(draft);
@@ -553,6 +736,9 @@ export function SettingsScreen({
       const result = await testSettingsConnection(draft);
       setConnectionOk(result.ok);
       setConnectionMsg(result.message);
+      if (result.ok) {
+        void loadModelsForRole("chat", { autoSelectIfMissing: true });
+      }
     } catch (e) {
       setConnectionOk(false);
       setConnectionMsg((e as Error).message);
@@ -581,6 +767,9 @@ export function SettingsScreen({
       const result = await testTranscriptionConnection(draft);
       setTxConnectionOk(result.ok);
       setTxConnectionMsg(result.message);
+      if (result.ok) {
+        void loadModelsForRole("transcription", { autoSelectIfMissing: true });
+      }
     } catch (e) {
       setTxConnectionOk(false);
       setTxConnectionMsg((e as Error).message);
@@ -1234,23 +1423,62 @@ export function SettingsScreen({
               <div className="settings-group">
                 <label htmlFor="settings-chat-model">Chat modeli</label>
                 <div className="model-fetch-row">
-                  <input
-                    id="settings-chat-model"
-                    type="text"
-                    list="chat-models-list"
-                    value={draft.chatModel ?? ""}
-                    onChange={(e) => {
-                      setDraft({
-                        ...draft,
-                        chatModel: e.target.value || undefined,
-                      });
-                      if (errors.chatModel) {
-                        setErrors((p) => ({ ...p, chatModel: "" }));
+                  {chatModels.length > 0 && !customChatModelMode ? (
+                    <select
+                      id="settings-chat-model"
+                      value={
+                        draft.chatModel && chatModels.includes(draft.chatModel)
+                          ? draft.chatModel
+                          : draft.chatModel || chatModels[0]
                       }
-                    }}
-                    placeholder={activePreset?.defaultModels.chat}
-                    className={`settings-input mono ${errors.chatModel ? "input-error" : ""}`}
-                  />
+                      onChange={(e) => {
+                        if (e.target.value === CUSTOM_MODEL_OPTION) {
+                          setCustomChatModelMode(true);
+                          return;
+                        }
+                        setDraft({
+                          ...draft,
+                          chatModel: e.target.value || undefined,
+                        });
+                        if (errors.chatModel) {
+                          setErrors((p) => ({ ...p, chatModel: "" }));
+                        }
+                      }}
+                      className={`settings-select mono ${errors.chatModel ? "input-error" : ""}`}
+                    >
+                      {draft.chatModel &&
+                        !chatModels.includes(draft.chatModel) && (
+                          <option value={draft.chatModel}>
+                            {draft.chatModel} (mevcut)
+                          </option>
+                        )}
+                      {chatModels.map((model) => (
+                        <option key={model} value={model}>
+                          {model}
+                        </option>
+                      ))}
+                      <option value={CUSTOM_MODEL_OPTION}>
+                        Özel model adı gir...
+                      </option>
+                    </select>
+                  ) : (
+                    <input
+                      id="settings-chat-model"
+                      type="text"
+                      value={draft.chatModel ?? ""}
+                      onChange={(e) => {
+                        setDraft({
+                          ...draft,
+                          chatModel: e.target.value || undefined,
+                        });
+                        if (errors.chatModel) {
+                          setErrors((p) => ({ ...p, chatModel: "" }));
+                        }
+                      }}
+                      placeholder={activePreset?.defaultModels.chat}
+                      className={`settings-input mono ${errors.chatModel ? "input-error" : ""}`}
+                    />
+                  )}
                   <button
                     type="button"
                     className="settings-btn-icon btn-fetch-models"
@@ -1264,14 +1492,18 @@ export function SettingsScreen({
                       className={fetchingChatModels ? "timeline-spinner" : ""}
                       aria-hidden="true"
                     />
-                    <span>Modelleri Getir</span>
+                    <span>{chatModels.length > 0 ? "Yenile" : "Modelleri Getir"}</span>
                   </button>
                 </div>
-                <datalist id="chat-models-list">
-                  {chatModels.map((model) => (
-                    <option key={model} value={model} />
-                  ))}
-                </datalist>
+                {customChatModelMode && chatModels.length > 0 && (
+                  <button
+                    type="button"
+                    className="settings-btn-secondary"
+                    onClick={() => setCustomChatModelMode(false)}
+                  >
+                    <span>Listeden seç</span>
+                  </button>
+                )}
                 {chatModelsMsg && (
                   <p className="settings-hint">{chatModelsMsg}</p>
                 )}
@@ -1286,19 +1518,59 @@ export function SettingsScreen({
                     <label htmlFor="settings-transcription-model">
                       Transkripsiyon modeli
                     </label>
-                    <input
-                      id="settings-transcription-model"
-                      type="text"
-                      className="settings-input mono"
-                      value={draft.transcriptionModel ?? ""}
-                      onChange={(e) =>
-                        setDraft({
-                          ...draft,
-                          transcriptionModel: e.target.value || undefined,
-                        })
-                      }
-                      placeholder={activePreset?.defaultModels.transcription}
-                    />
+                    {chatModels.length > 0 &&
+                    draft.providerId === "gemini" &&
+                    !customChatModelMode ? (
+                      <select
+                        id="settings-transcription-model"
+                        className="settings-select mono"
+                        value={
+                          draft.transcriptionModel &&
+                          chatModels.includes(draft.transcriptionModel)
+                            ? draft.transcriptionModel
+                            : draft.transcriptionModel || chatModels[0]
+                        }
+                        onChange={(e) => {
+                          if (e.target.value === CUSTOM_MODEL_OPTION) {
+                            setCustomChatModelMode(true);
+                            return;
+                          }
+                          setDraft({
+                            ...draft,
+                            transcriptionModel: e.target.value || undefined,
+                          });
+                        }}
+                      >
+                        {draft.transcriptionModel &&
+                          !chatModels.includes(draft.transcriptionModel) && (
+                            <option value={draft.transcriptionModel}>
+                              {draft.transcriptionModel} (mevcut)
+                            </option>
+                          )}
+                        {chatModels.map((model) => (
+                          <option key={model} value={model}>
+                            {model}
+                          </option>
+                        ))}
+                        <option value={CUSTOM_MODEL_OPTION}>
+                          Özel model adı gir...
+                        </option>
+                      </select>
+                    ) : (
+                      <input
+                        id="settings-transcription-model"
+                        type="text"
+                        className="settings-input mono"
+                        value={draft.transcriptionModel ?? ""}
+                        onChange={(e) =>
+                          setDraft({
+                            ...draft,
+                            transcriptionModel: e.target.value || undefined,
+                          })
+                        }
+                        placeholder={activePreset?.defaultModels.transcription}
+                      />
+                    )}
                   </div>
                 )}
             </div>
@@ -1477,25 +1749,73 @@ export function SettingsScreen({
                       Transkripsiyon modeli
                     </label>
                     <div className="model-fetch-row">
-                      <input
-                        id="settings-tx-model"
-                        type="text"
-                        list="tx-models-list"
-                        value={draft.transcriptionModel ?? ""}
-                        onChange={(e) => {
-                          setDraft({
-                            ...draft,
-                            transcriptionModel: e.target.value || undefined,
-                          });
-                          if (errors.transcriptionModel) {
-                            setErrors((p) => ({ ...p, transcriptionModel: "" }));
+                      {txModels.length > 0 && !customTxModelMode ? (
+                        <select
+                          id="settings-tx-model"
+                          value={
+                            draft.transcriptionModel &&
+                            txModels.includes(draft.transcriptionModel)
+                              ? draft.transcriptionModel
+                              : draft.transcriptionModel || txModels[0]
                           }
-                        }}
-                        placeholder={activeTxPreset?.defaultModels.transcription}
-                        className={`settings-input mono ${
-                          errors.transcriptionModel ? "input-error" : ""
-                        }`}
-                      />
+                          onChange={(e) => {
+                            if (e.target.value === CUSTOM_MODEL_OPTION) {
+                              setCustomTxModelMode(true);
+                              return;
+                            }
+                            setDraft({
+                              ...draft,
+                              transcriptionModel: e.target.value || undefined,
+                            });
+                            if (errors.transcriptionModel) {
+                              setErrors((p) => ({
+                                ...p,
+                                transcriptionModel: "",
+                              }));
+                            }
+                          }}
+                          className={`settings-select mono ${
+                            errors.transcriptionModel ? "input-error" : ""
+                          }`}
+                        >
+                          {draft.transcriptionModel &&
+                            !txModels.includes(draft.transcriptionModel) && (
+                              <option value={draft.transcriptionModel}>
+                                {draft.transcriptionModel} (mevcut)
+                              </option>
+                            )}
+                          {txModels.map((model) => (
+                            <option key={model} value={model}>
+                              {model}
+                            </option>
+                          ))}
+                          <option value={CUSTOM_MODEL_OPTION}>
+                            Özel model adı gir...
+                          </option>
+                        </select>
+                      ) : (
+                        <input
+                          id="settings-tx-model"
+                          type="text"
+                          value={draft.transcriptionModel ?? ""}
+                          onChange={(e) => {
+                            setDraft({
+                              ...draft,
+                              transcriptionModel: e.target.value || undefined,
+                            });
+                            if (errors.transcriptionModel) {
+                              setErrors((p) => ({
+                                ...p,
+                                transcriptionModel: "",
+                              }));
+                            }
+                          }}
+                          placeholder={activeTxPreset?.defaultModels.transcription}
+                          className={`settings-input mono ${
+                            errors.transcriptionModel ? "input-error" : ""
+                          }`}
+                        />
+                      )}
                       <button
                         type="button"
                         className="settings-btn-icon btn-fetch-models"
@@ -1509,14 +1829,18 @@ export function SettingsScreen({
                           className={fetchingTxModels ? "timeline-spinner" : ""}
                           aria-hidden="true"
                         />
-                        <span>Modelleri Getir</span>
+                        <span>{txModels.length > 0 ? "Yenile" : "Modelleri Getir"}</span>
                       </button>
                     </div>
-                    <datalist id="tx-models-list">
-                      {txModels.map((model) => (
-                        <option key={model} value={model} />
-                      ))}
-                    </datalist>
+                    {customTxModelMode && txModels.length > 0 && (
+                      <button
+                        type="button"
+                        className="settings-btn-secondary"
+                        onClick={() => setCustomTxModelMode(false)}
+                      >
+                        <span>Listeden seç</span>
+                      </button>
+                    )}
                     {txModelsMsg && (
                       <p className="settings-hint">{txModelsMsg}</p>
                     )}

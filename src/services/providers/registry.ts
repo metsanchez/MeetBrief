@@ -184,6 +184,17 @@ export function formatProviderError(
       return `${context}: Kimlik doğrulama başarısız (${statusCode}). API anahtarını ve sağlayıcıyı kontrol edin.${snippet ? ` — ${snippet}` : ""}`;
     }
     if (statusCode === 404) {
+      const lower = snippet.toLowerCase();
+      const isModelIssue =
+        lower.includes("model") &&
+        (lower.includes("no longer available") ||
+          lower.includes("not found") ||
+          lower.includes("does not exist") ||
+          lower.includes("deprecated") ||
+          lower.includes("not supported"));
+      if (isModelIssue) {
+        return `${context}: Seçili model bulunamadı veya kullanımdan kaldırıldı (404). Ayarlar'dan kullanılabilir bir model seçin.${snippet ? ` — ${snippet}` : ""}`;
+      }
       return `${context}: Endpoint bulunamadı (404). Base URL / deployment yolunu kontrol edin.${snippet ? ` — ${snippet}` : ""}`;
     }
     if (statusCode === 429) {

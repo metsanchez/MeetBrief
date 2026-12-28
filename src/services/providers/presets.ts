@@ -40,8 +40,8 @@ export const PROVIDER_PRESETS: readonly ProviderPreset[] = [
     auth: { style: "bearer" },
     baseUrl: "https://generativelanguage.googleapis.com/v1beta/openai",
     defaultModels: {
-      chat: "gemini-2.0-flash",
-      transcription: "gemini-2.0-flash",
+      chat: "gemini-2.5-flash",
+      transcription: "gemini-2.5-flash",
     },
     adapter: "openai-compatible",
     urlMode: "root",
@@ -203,7 +203,7 @@ export const PROVIDER_PRESETS: readonly ProviderPreset[] = [
     auth: { style: "bearer" },
     baseUrl: "https://api.x.ai/v1",
     defaultModels: {
-      chat: "grok-2-latest",
+      chat: "grok-3",
     },
     adapter: "openai-compatible",
     urlMode: "root",

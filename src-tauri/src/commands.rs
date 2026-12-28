@@ -296,10 +296,6 @@ fn match_meeting_processes(haystack_lower: &str) -> Vec<DetectedMeeting> {
         push_unique("webex", "Webex", "W", "desktop");
     }
 
-    if padded.contains("skype.exe") || padded.contains("\nskype\n") {
-        push_unique("skype", "Skype", "Sk", "desktop");
-    }
-
     if padded.contains("loom.exe") || padded.contains("\nloom\n") {
         push_unique("loom", "Loom", "L", "desktop");
     }
@@ -713,9 +709,12 @@ mod tests {
                 ("discord", "Discord", "D", "desktop"),
                 ("slack", "Slack", "S", "desktop"),
                 ("webex", "Webex", "W", "desktop"),
-                ("skype", "Skype", "Sk", "desktop"),
                 ("loom", "Loom", "L", "desktop"),
             ]
+        );
+        assert!(
+            !found.iter().any(|m| m.app_id == "skype"),
+            "Skype was discontinued and should no longer be detected"
         );
     }
 

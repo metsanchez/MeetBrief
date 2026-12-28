@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import {
+  formatProviderError,
   listProviderPresets,
   getProviderPreset,
   resolveProviderEndpoints,
@@ -477,7 +478,7 @@ describe("GEL-16 — provider/client suite", () => {
       "generativelanguage.googleapis.com/v1beta/openai/chat/completions"
     );
     expect(JSON.parse(mockFetch.mock.calls[0][1].body).model).toBe(
-      "gemini-2.0-flash"
+      "gemini-2.5-flash"
     );
   });
 
@@ -904,7 +905,7 @@ describe("Comprehensive 17-provider matrix: URLs, auth headers, chat SSE, transc
       providerId: "gemini",
       baseUrl: "https://generativelanguage.googleapis.com/v1beta/openai",
       apiKey: "gem-test-key",
-      transcriptionModel: "gemini-2.0-flash",
+      transcriptionModel: "gemini-2.5-flash",
       transcriptionLanguage: "tr",
       customVocabulary: "MeetBrief, Kubernetes",
       fetchImpl: mockFetch as unknown as typeof fetch,
@@ -929,7 +930,7 @@ describe("Comprehensive 17-provider matrix: URLs, auth headers, chat SSE, transc
     expect(init.headers["Content-Type"]).toBe("application/json");
 
     const body = JSON.parse(init.body);
-    expect(body.model).toBe("gemini-2.0-flash");
+    expect(body.model).toBe("gemini-2.5-flash");
     expect(body.stream).toBe(false);
     expect(body.messages[0].content[0].text).toContain("tr");
     expect(body.messages[0].content[0].text).toContain("MeetBrief, Kubernetes");
@@ -977,5 +978,45 @@ describe("Comprehensive 17-provider matrix: URLs, auth headers, chat SSE, transc
     expect(form.get("response_format")).toBe("text");
     const file = form.get("file") as File;
     expect(file.type).toBe("audio/ogg");
+  });
+
+  it("formats retired/missing model 404 distinctly and fails fast without retries", async () => {
+    const retiredBody = JSON.stringify({
+      error: {
+        code: 404,
+        message: "This model models/gemini-2.0-flash is no longer available.",
+      },
+    });
+
+    const msg = formatProviderError("Chat", null, 404, retiredBody);
+    expect(msg).toContain("Seçili model bulunamadı veya kullanımdan kaldırıldı (404)");
+
+    const endpointMsg = formatProviderError("Chat", null, 404, "Not Found");
+    expect(endpointMsg).toContain("Endpoint bulunamadı (404)");
+
+    mockFetch.mockResolvedValueOnce({
+      ok: false,
+      status: 404,
+      text: async () => retiredBody,
+    });
+
+    const client = new MLPlatformClient({
+      providerId: "gemini",
+      baseUrl: "https://generativelanguage.googleapis.com/v1beta/openai",
+      apiKey: "gem-test-key",
+      chatModel: "gemini-2.0-flash",
+      fetchImpl: mockFetch as unknown as typeof fetch,
+    });
+
+    await expect(
+      client.chatCompletion(undefined, [{ role: "user", content: "hi" }])
+    ).rejects.toThrow("Seçili model bulunamadı veya kullanımdan kaldırıldı (404)");
+    expect(mockFetch).toHaveBeenCalledTimes(1);
+  });
+
+  it("uses modern non-retired default chat models for xAI and Gemini", () => {
+    expect(getProviderPreset("xai")?.defaultModels.chat).toBe("grok-3");
+    expect(getProviderPreset("gemini")?.defaultModels.chat).toBe("gemini-2.5-flash");
+    expect(getProviderPreset("gemini")?.defaultModels.transcription).toBe("gemini-2.5-flash");
   });
 });

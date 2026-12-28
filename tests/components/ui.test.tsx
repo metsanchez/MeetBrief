@@ -497,9 +497,75 @@ describe("UI components", () => {
       expect(screen.getByText("Çevrimdışı / yerel mod hazır")).toBeInTheDocument();
       expect(screen.getByRole("button", { name: "Satış" })).toBeInTheDocument();
       expect(screen.getByText(/Microsoft Teams açık görünüyor/i)).toBeInTheDocument();
+      expect(
+        screen.getByText(
+          /KVKK, GDPR ve yerel yasalar gereği kayda başlamadan önce katılımcılara bilgi verin/i
+        )
+      ).toBeInTheDocument();
 
       fireEvent.click(screen.getByRole("button", { name: "Toplantı uyarısını kapat" }));
       expect(screen.queryByText(/Microsoft Teams açık görünüyor/i)).not.toBeInTheDocument();
+    });
+  });
+
+  describe("SettingsScreen live model selector", () => {
+    it("auto-fetches Gemini models, filters non-chat entries, auto-replaces retired gemini-2.0-flash, and allows custom model input", async () => {
+      const fetchMock = vi.fn(async () => ({
+        ok: true,
+        status: 200,
+        json: async () => ({
+          data: [
+            { id: "models/text-embedding-004" },
+            { id: "models/gemini-2.5-pro" },
+            { id: "models/gemini-2.5-flash" },
+            { id: "models/gemini-3.8-flash" },
+          ],
+        }),
+      }));
+      vi.stubGlobal("fetch", fetchMock);
+
+      try {
+        render(
+          <SettingsScreen
+            config={{
+              ...baseConfig,
+              providerId: "gemini",
+              apiBaseUrl: "https://generativelanguage.googleapis.com/v1beta/openai",
+              apiKey: "gem-live-key",
+              chatModel: "gemini-2.0-flash",
+              transcriptionModel: "gemini-2.0-flash",
+            }}
+            onSave={vi.fn()}
+          />
+        );
+
+        await waitFor(
+          () => {
+            const select = document.getElementById("settings-chat-model");
+            expect(select?.tagName).toBe("SELECT");
+          },
+          { timeout: 2500 }
+        );
+
+        const select = document.getElementById("settings-chat-model") as HTMLSelectElement;
+        const optionValues = Array.from(select.options).map((o) => o.value);
+        expect(optionValues).toContain("gemini-3.8-flash");
+        expect(optionValues).toContain("gemini-2.5-flash");
+        expect(optionValues).not.toContain("text-embedding-004");
+        expect(optionValues.some((v) => v.startsWith("models/"))).toBe(false);
+        expect(select.value).toBe("gemini-3.8-flash");
+        expect(screen.getByText(/otomatik olarak gemini-3.8-flash seçildi/i)).toBeInTheDocument();
+
+        // Switch to custom free-text model input
+        fireEvent.change(select, { target: { value: "__custom__" } });
+        expect(document.getElementById("settings-chat-model")?.tagName).toBe("INPUT");
+
+        // Switch back to dropdown
+        fireEvent.click(screen.getByRole("button", { name: "Listeden seç" }));
+        expect(document.getElementById("settings-chat-model")?.tagName).toBe("SELECT");
+      } finally {
+        vi.unstubAllGlobals();
+      }
     });
   });
 

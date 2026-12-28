@@ -719,6 +719,32 @@ export function RecordingScreen({
               <span>Ses Dosyası İçe Aktar</span>
             </button>
           )}
+
+          <p
+            className="recording-consent-note"
+            style={{
+              display: "inline-flex",
+              alignItems: "center",
+              justifyContent: "center",
+              gap: "6px",
+              margin: "4px 0 0",
+              maxWidth: "460px",
+              textAlign: "center",
+              fontSize: "12px",
+              lineHeight: 1.45,
+              color: "var(--text-tertiary)",
+            }}
+          >
+            <ShieldCheck
+              size={13}
+              strokeWidth={1.75}
+              style={{ flexShrink: 0 }}
+              aria-hidden={true}
+            />
+            <span>
+              KVKK, GDPR ve yerel yasalar gereği kayda başlamadan önce katılımcılara bilgi verin.
+            </span>
+          </p>
         </div>
       ) : (
         <div className="recording-active">

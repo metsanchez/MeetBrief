@@ -326,6 +326,7 @@ export class MLPlatformClient {
     return (
       /Kimlik doğrulama başarısız \((401|403)\)/.test(msg) ||
       /Endpoint bulunamadı \(404\)/.test(msg) ||
+      /Seçili model bulunamadı veya kullanımdan kaldırıldı \(404\)/.test(msg) ||
       /API hatası (400|401|403|404|422)\b/.test(msg)
     );
   }

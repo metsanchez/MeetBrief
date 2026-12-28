@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import {
   Cloud,
   Cpu,
@@ -14,7 +14,10 @@ import {
   Loader2,
 } from "lucide-react";
 import type { AppConfig, DiscoveredLocalServer, ThemeMode } from "../types";
-import { scanLocalAiServers } from "../services/localDiscovery";
+import {
+  scanLocalAiServers,
+  fetchProviderModelsDetailed,
+} from "../services/localDiscovery";
 import {
   applyProviderSelection,
   applyTranscriptionProviderSelection,
@@ -32,6 +35,8 @@ interface Props {
 
 type SetupMode = "cloud" | "local";
 type WizardStep = 1 | 2 | 3;
+
+const CUSTOM_MODEL_OPTION = "__custom__";
 
 interface CloudChip {
   key: string;
@@ -94,8 +99,15 @@ export function OnboardingModal({ open, config, onSave, onClose }: Props) {
   const [testing, setTesting] = useState(false);
   const [testOk, setTestOk] = useState<boolean | null>(null);
   const [testMessage, setTestMessage] = useState("");
+  const [availableModels, setAvailableModels] = useState<string[]>([]);
+  const [fetchingModels, setFetchingModels] = useState(false);
+  const [modelsHint, setModelsHint] = useState("");
+  const [customModelMode, setCustomModelMode] = useState(false);
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
+  const modelsReqRef = useRef(0);
+  const draftRef = useRef(draft);
+  draftRef.current = draft;
 
   useEffect(() => {
     if (!open) return;
@@ -110,6 +122,10 @@ export function OnboardingModal({ open, config, onSave, onClose }: Props) {
     setTesting(false);
     setTestOk(null);
     setTestMessage("");
+    setAvailableModels([]);
+    setFetchingModels(false);
+    setModelsHint("");
+    setCustomModelMode(false);
     setSaving(false);
     setSaveError(null);
   }, [open, config]);
@@ -225,6 +241,88 @@ export function OnboardingModal({ open, config, onSave, onClose }: Props) {
   );
   const requiresApiKey = activePreset ? activePreset.auth.style !== "none" : true;
 
+  const loadOnboardingModels = useCallback(async () => {
+    const current = draftRef.current;
+    const reqId = ++modelsReqRef.current;
+    const providerId = isLocalWhisperOnly
+      ? current.transcriptionProviderId ?? "local-whisper"
+      : current.providerId ?? "openai";
+    const apiBaseUrl = isLocalWhisperOnly
+      ? current.transcriptionApiBaseUrl
+      : current.apiBaseUrl;
+    const apiKey = isLocalWhisperOnly
+      ? current.transcriptionApiKey ?? ""
+      : current.apiKey;
+    const role = isLocalWhisperOnly ? "transcription" : "chat";
+
+    setFetchingModels(true);
+    try {
+      const result = await fetchProviderModelsDetailed({
+        providerId,
+        apiKey,
+        apiBaseUrl,
+        role,
+      });
+      if (reqId !== modelsReqRef.current) return;
+      if (result.models.length === 0) {
+        setAvailableModels([]);
+        setModelsHint(result.error || "");
+        return;
+      }
+      setAvailableModels(result.models);
+      setCustomModelMode(false);
+      const best = result.models[0];
+      const existing = (
+        isLocalWhisperOnly ? current.transcriptionModel : current.chatModel
+      )?.trim();
+      if (!existing || !result.models.includes(existing)) {
+        setDraft((prev) =>
+          isLocalWhisperOnly
+            ? { ...prev, transcriptionModel: best }
+            : { ...prev, chatModel: best }
+        );
+        setModelsHint(
+          existing
+            ? `${existing} mevcut değil — otomatik olarak ${best} seçildi.`
+            : `${result.models.length} model yüklendi.`
+        );
+      } else {
+        setModelsHint(`${result.models.length} kullanılabilir model yüklendi.`);
+      }
+    } finally {
+      if (reqId === modelsReqRef.current) setFetchingModels(false);
+    }
+  }, [isLocalWhisperOnly]);
+
+  useEffect(() => {
+    if (!open || step !== 2) return;
+    const baseUrl = isLocalWhisperOnly
+      ? draft.transcriptionApiBaseUrl
+      : draft.apiBaseUrl;
+    const apiKey = isLocalWhisperOnly
+      ? draft.transcriptionApiKey ?? ""
+      : draft.apiKey;
+    if (requiresApiKey && !apiKey.trim()) return;
+    if (!baseUrl?.trim()) return;
+
+    const timer = setTimeout(() => {
+      void loadOnboardingModels();
+    }, 500);
+    return () => clearTimeout(timer);
+  }, [
+    open,
+    step,
+    isLocalWhisperOnly,
+    requiresApiKey,
+    draft.providerId,
+    draft.transcriptionProviderId,
+    draft.apiBaseUrl,
+    draft.transcriptionApiBaseUrl,
+    draft.apiKey,
+    draft.transcriptionApiKey,
+    loadOnboardingModels,
+  ]);
+
   const handleTestConnection = useCallback(async () => {
     setTesting(true);
     setTestOk(null);
@@ -235,13 +333,16 @@ export function OnboardingModal({ open, config, onSave, onClose }: Props) {
         : await testSettingsConnection(draft);
       setTestOk(result.ok);
       setTestMessage(result.message);
+      if (result.ok) {
+        void loadOnboardingModels();
+      }
     } catch (e) {
       setTestOk(false);
       setTestMessage((e as Error).message);
     } finally {
       setTesting(false);
     }
-  }, [draft, isLocalWhisperOnly]);
+  }, [draft, isLocalWhisperOnly, loadOnboardingModels]);
 
   const handleFinish = useCallback(async () => {
     setSaveError(null);
@@ -494,25 +595,70 @@ export function OnboardingModal({ open, config, onSave, onClose }: Props) {
               <label htmlFor="onboarding-model">
                 {isLocalWhisperOnly ? "Transkripsiyon Modeli" : "Model"}
               </label>
-              <input
-                id="onboarding-model"
-                type="text"
-                className="settings-input mono"
-                value={currentModelValue}
-                onChange={(e) => {
-                  const val = e.target.value;
-                  setDraft((prev) =>
+              {availableModels.length > 0 && !customModelMode ? (
+                <select
+                  id="onboarding-model"
+                  className="settings-select mono"
+                  value={
+                    currentModelValue && availableModels.includes(currentModelValue)
+                      ? currentModelValue
+                      : currentModelValue || availableModels[0]
+                  }
+                  onChange={(e) => {
+                    if (e.target.value === CUSTOM_MODEL_OPTION) {
+                      setCustomModelMode(true);
+                      return;
+                    }
+                    const val = e.target.value;
+                    setDraft((prev) =>
+                      isLocalWhisperOnly
+                        ? { ...prev, transcriptionModel: val || undefined }
+                        : { ...prev, chatModel: val || undefined }
+                    );
+                  }}
+                >
+                  {currentModelValue &&
+                    !availableModels.includes(currentModelValue) && (
+                      <option value={currentModelValue}>
+                        {currentModelValue} (mevcut)
+                      </option>
+                    )}
+                  {availableModels.map((model) => (
+                    <option key={model} value={model}>
+                      {model}
+                    </option>
+                  ))}
+                  <option value={CUSTOM_MODEL_OPTION}>
+                    Özel model adı gir...
+                  </option>
+                </select>
+              ) : (
+                <input
+                  id="onboarding-model"
+                  type="text"
+                  className="settings-input mono"
+                  value={currentModelValue}
+                  onChange={(e) => {
+                    const val = e.target.value;
+                    setDraft((prev) =>
+                      isLocalWhisperOnly
+                        ? { ...prev, transcriptionModel: val || undefined }
+                        : { ...prev, chatModel: val || undefined }
+                    );
+                  }}
+                  placeholder={
                     isLocalWhisperOnly
-                      ? { ...prev, transcriptionModel: val || undefined }
-                      : { ...prev, chatModel: val || undefined }
-                  );
-                }}
-                placeholder={
-                  isLocalWhisperOnly
-                    ? activePreset?.defaultModels.transcription
-                    : activePreset?.defaultModels.chat
-                }
-              />
+                      ? activePreset?.defaultModels.transcription
+                      : activePreset?.defaultModels.chat
+                  }
+                />
+              )}
+              {fetchingModels && (
+                <p className="settings-hint">Kullanılabilir modeller yükleniyor…</p>
+              )}
+              {!fetchingModels && modelsHint && (
+                <p className="settings-hint">{modelsHint}</p>
+              )}
             </div>
 
             {activePreset?.capabilities.transcription === false && (
