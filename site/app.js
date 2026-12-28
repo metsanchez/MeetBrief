@@ -27,26 +27,29 @@
   var BUILD_SNIPPETS = {
     windows: {
       shell: "powershell",
+      prereqKey: "downloads.terminalPrereqWin",
       code:
-        "git clone https://github.com/metsanchez/meetbrief.git\n" +
-        "cd meetbrief\n" +
+        "git clone https://github.com/metsanchez/MeetBrief.git\n" +
+        "cd MeetBrief\n" +
         "npm install\n" +
         "npm run tauri dev"
     },
     macos: {
-      shell: "bash",
+      shell: "zsh",
+      prereqKey: "downloads.terminalPrereqMac",
       code:
-        "git clone https://github.com/metsanchez/meetbrief.git\n" +
-        "cd meetbrief\n" +
+        "git clone https://github.com/metsanchez/MeetBrief.git\n" +
+        "cd MeetBrief\n" +
         "npm install\n" +
         "npm run tauri dev"
     },
     linux: {
       shell: "bash",
+      prereqKey: "downloads.terminalPrereqLinux",
       code:
         "sudo apt install libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf libasound2-dev\n" +
-        "git clone https://github.com/metsanchez/meetbrief.git\n" +
-        "cd meetbrief && npm install\n" +
+        "git clone https://github.com/metsanchez/MeetBrief.git\n" +
+        "cd MeetBrief && npm install\n" +
         "npm run tauri dev"
     }
   };
@@ -170,6 +173,7 @@
       "hero.lead": "MeetBrief records system audio and your microphone together, writes structured Markdown notes using any cloud or offline model, and deletes temporary audio files automatically as soon as the note is saved.",
       "hero.ctaPrimary": "Download v0.2.0",
       "hero.ctaDemo": "Try live simulator",
+      "hero.ctaDemoStop": "Stop & process demo",
       "hero.meta": "Windows, macOS, and Linux. MIT licensed. Built with Tauri 2 and Rust.",
       "preview.tabCapture": "Capture",
       "preview.tabNotes": "Notes",
@@ -215,6 +219,8 @@
       "sim.bmAction": "Action",
       "sim.bmQuestion": "Question",
       "sim.bmDefaultText": "Captured during live simulation",
+      "sim.bmAdded": "Bookmark added",
+      "sim.startedToast": "Simulator recording started — try Pause, Mute, or bookmarks.",
       "sim.pipe1": "Transcribing audio chunks…",
       "sim.pipe2": "Generating structured Markdown note…",
       "sim.pipe3": "Saving ~/.meetbrief/notes/q4-sync.md…",
@@ -222,6 +228,8 @@
       "sim.wipedBanner": "Session processed — temporary audio deleted, Markdown saved.",
       "privacy.title": "Temporary audio disappears when processing ends",
       "privacy.lead": "Click each step below to see what lives on your disk during a meeting. Raw audio is treated as scratch data and removed as soon as your Markdown note is written.",
+      "privacy.playSteps": "Play steps",
+      "privacy.playingSteps": "Playing…",
       "privacy.s1Title": "Capture",
       "privacy.s1Desc": "System and mic streams write temporary chunks under ~/.meetbrief/recordings/.",
       "privacy.s2Title": "Transcribe & summarize",
@@ -254,10 +262,17 @@
       "downloads.linuxDesc": "Ubuntu / Debian / Arch · .AppImage / .deb",
       "downloads.getLinux": "Download for Linux",
       "downloads.buildingMeta": "Release build pending — open Releases",
+      "downloads.terminalTitle": "Or install & run via terminal",
+      "downloads.terminalPrereqWin": "Requires Node.js 20+, Rust, and C++ Build Tools (WebView2 is built into Windows 11).",
+      "downloads.terminalPrereqMac": "Requires Xcode Command Line Tools, Node.js 20+, and Rust.",
+      "downloads.terminalPrereqLinux": "Installs WebKitGTK 4.1 + ALSA headers first, then clones and runs MeetBrief.",
       "install.title": "Build from source",
       "install.unsignedNote": "Note: v0.2.0 beta builds are unsigned, so Windows SmartScreen or macOS Gatekeeper may ask for confirmation on first launch.",
       "install.copy": "Copy",
       "install.copied": "Copied",
+      "checks.title": "Verify locally",
+      "checks.desc": "Run the frontend build, Vitest suite, and Rust unit tests straight from the repo root.",
+      "checks.note": "Need installers instead? Pick Windows, macOS, or Linux in the Downloads section above.",
       "features.title": "Built for real meetings, not demos",
       "features.f1Title": "Live bookmarks & custom templates",
       "features.f1Desc": "Tag highlights, decisions, questions, or tasks mid-call with Ctrl/Cmd+Shift+B and tailor summary prompts to your team.",
@@ -304,6 +319,7 @@
       "hero.lead": "MeetBrief sistem sesini ve mikrofonunuzu birlikte kaydeder, seçtiğiniz bulut veya yerel modelle düzenli Markdown notları çıkarır ve not kaydedildikten sonra geçici ses dosyalarını cihazdan otomatik siler.",
       "hero.ctaPrimary": "v0.2.0 indir",
       "hero.ctaDemo": "Simülatörü dene",
+      "hero.ctaDemoStop": "Durdur ve işle",
       "hero.meta": "Windows, macOS ve Linux. MIT lisanslı. Tauri 2 ve Rust ile yazıldı.",
       "preview.tabCapture": "Kayıt",
       "preview.tabNotes": "Notlar",
@@ -349,6 +365,8 @@
       "sim.bmAction": "Aksiyon",
       "sim.bmQuestion": "Soru",
       "sim.bmDefaultText": "Canlı deneme sırasında eklendi",
+      "sim.bmAdded": "Yer imi eklendi",
+      "sim.startedToast": "Simülasyon başladı — Duraklat, Mikrofon veya yer imi deneyin.",
       "sim.pipe1": "Ses parçaları metne çevriliyor…",
       "sim.pipe2": "Markdown not üretiliyor…",
       "sim.pipe3": "~/.meetbrief/notes/q4-sync.md kaydediliyor…",
@@ -356,6 +374,8 @@
       "sim.wipedBanner": "İşlem bitti — geçici ses silindi, Markdown not kaydedildi.",
       "privacy.title": "İşlem bitince geçici ses dosyaları silinir",
       "privacy.lead": "Aşağıdaki adımlara tıklayarak toplantı sırasında diskinizde ne tutulduğunu görebilirsiniz. Ham ses yalnızca not üretilene kadar durur, sonra silinir.",
+      "privacy.playSteps": "Adımları oynat",
+      "privacy.playingSteps": "Oynatılıyor…",
       "privacy.s1Title": "Kayıt",
       "privacy.s1Desc": "Sistem ve mikrofon sesi ~/.meetbrief/recordings/ altında geçici parçalara yazılır.",
       "privacy.s2Title": "Transkripsiyon ve özet",
@@ -388,10 +408,17 @@
       "downloads.linuxDesc": "Ubuntu / Debian / Arch · .AppImage / .deb",
       "downloads.getLinux": "Linux için indir",
       "downloads.buildingMeta": "Paket hazırlanıyor — Releases sayfasına gidin",
+      "downloads.terminalTitle": "Veya terminal ile kur ve çalıştır",
+      "downloads.terminalPrereqWin": "Node.js 20+, Rust ve C++ Build Tools gerekir (Windows 11'de WebView2 hazır gelir).",
+      "downloads.terminalPrereqMac": "Xcode Command Line Tools, Node.js 20+ ve Rust gerekir.",
+      "downloads.terminalPrereqLinux": "Önce WebKitGTK 4.1 ve ALSA paketlerini kurar, ardından projeyi indirip çalıştırır.",
       "install.title": "Kaynaktan derle",
       "install.unsignedNote": "Not: v0.2.0 beta paketleri imzasız olduğu için ilk açılışta Windows SmartScreen veya macOS Gatekeeper onay isteyebilir.",
       "install.copy": "Kopyala",
       "install.copied": "Kopyalandı",
+      "checks.title": "Yerelde doğrula",
+      "checks.desc": "Ön yüz derlemesi, Vitest testleri ve Rust birim testlerini proje dizininden çalıştırabilirsiniz.",
+      "checks.note": "Doğrudan kurulum dosyası istiyorsanız yukarıdaki İndir bölümünden sisteminizi seçin.",
       "features.title": "Günlük toplantı akışına göre yapıldı",
       "features.f1Title": "Canlı yer imi ve özel şablonlar",
       "features.f1Desc": "Görüşme sırasında Ctrl/Cmd+Shift+B ile önemli anları işaretleyin, özet yönergelerini ekibinize göre düzenleyin.",
@@ -481,7 +508,13 @@
   function applyOsHighlight() {
     var os = detectVisitorOs();
     var card = document.querySelector('.dl-card[data-os="' + os + '"]');
-    if (card) card.classList.add("is-recommended");
+    if (card) {
+      card.classList.add("is-recommended");
+      card.querySelectorAll(".dl-link").forEach(function (link) {
+        link.classList.remove("btn-secondary");
+        link.classList.add("btn-primary");
+      });
+    }
     var badge = document.querySelector('[data-os-badge="' + os + '"]');
     if (badge) badge.hidden = false;
     var kbd = document.getElementById("cmd-kbd-hint");
@@ -595,6 +628,7 @@
 
     renderFsState(currentLifeStep);
     renderReformatSample(currentReformat);
+    renderBuildSnippet();
     updateCombinator();
     syncSimButtons();
   }
@@ -640,6 +674,9 @@
   var simTimer = null;
   var simMeterTimer = null;
   var pipeTimers = [];
+  var prefersReducedMotion = Boolean(
+    window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches
+  );
 
   function fmtTime(sec) {
     var h = String(Math.floor(sec / 3600)).padStart(2, "0");
@@ -648,12 +685,41 @@
     return h + ":" + m + ":" + s;
   }
 
+  function setWaveformBars(active, paused) {
+    var wf = document.getElementById("sim-waveform");
+    if (!wf) return;
+    wf.classList.toggle("is-active", active && !paused);
+    wf.classList.toggle("is-paused", paused);
+    var bars = wf.querySelectorAll("span");
+    bars.forEach(function (bar, i) {
+      if (!active || paused) {
+        bar.style.height = paused ? "7px" : "5px";
+        return;
+      }
+      var wave = prefersReducedMotion ? 12 + ((i * 5) % 12) : 6 + Math.floor(Math.random() * 20);
+      bar.style.height = wave + "px";
+    });
+  }
+
+  function updateMetersOnce() {
+    var sysW = 34 + Math.floor(Math.random() * 56);
+    var micW = simMuted ? 0 : 24 + Math.floor(Math.random() * 64);
+    document.getElementById("sim-meter-sys").style.width = sysW + "%";
+    document.getElementById("sim-meter-mic").style.width = micW + "%";
+    setWaveformBars(true, false);
+  }
+
   function syncSimButtons() {
     var dict = I18N[currentLang];
     var recBtn = document.getElementById("sim-rec-btn");
     var pauseBtn = document.getElementById("sim-pause-btn");
+    var pauseLabel = document.getElementById("sim-pause-label");
     var muteBtn = document.getElementById("sim-mute-btn");
+    var muteLabel = document.getElementById("sim-mute-label");
     var stopBtn = document.getElementById("sim-stop-btn");
+    var heroDemoBtn = document.getElementById("hero-try-demo-btn");
+    var heroDemoLabel = document.getElementById("hero-demo-label");
+    var previewEl = document.querySelector(".app-preview");
     var statusEl = document.getElementById("sim-status-text");
     var clockEl = document.getElementById("sim-clock");
     var dotEl = document.getElementById("sim-live-dot");
@@ -665,8 +731,11 @@
     muteBtn.hidden = !active;
     stopBtn.hidden = !active;
 
-    pauseBtn.textContent = simState === "paused" ? dict["sim.resume"] : dict["sim.pause"];
-    muteBtn.textContent = simMuted ? dict["sim.unmute"] : dict["sim.mute"];
+    if (pauseLabel) pauseLabel.textContent = simState === "paused" ? dict["sim.resume"] : dict["sim.pause"];
+    if (muteLabel) muteLabel.textContent = simMuted ? dict["sim.unmute"] : dict["sim.mute"];
+    if (heroDemoBtn) heroDemoBtn.classList.toggle("is-live", active);
+    if (heroDemoLabel) heroDemoLabel.textContent = active ? dict["hero.ctaDemoStop"] : dict["hero.ctaDemo"];
+    if (previewEl) previewEl.classList.toggle("is-sim-active", simState === "recording" || simState === "processing");
     clockEl.classList.toggle("is-recording", simState === "recording");
     dotEl.classList.toggle("is-recording", simState === "recording");
 
@@ -681,6 +750,7 @@
     if (simMeterTimer) { clearInterval(simMeterTimer); simMeterTimer = null; }
     document.getElementById("sim-meter-sys").style.width = "12%";
     document.getElementById("sim-meter-mic").style.width = "8%";
+    setWaveformBars(false, false);
   }
 
   function startSimRecording() {
@@ -698,6 +768,7 @@
     syncSimButtons();
 
     stopSimTimers();
+    updateMetersOnce();
     simTimer = setInterval(function () {
       if (simState === "recording") {
         simSeconds += 1;
@@ -706,11 +777,8 @@
     }, 1000);
     simMeterTimer = setInterval(function () {
       if (simState !== "recording") return;
-      var sysW = 28 + Math.floor(Math.random() * 62);
-      var micW = simMuted ? 0 : 18 + Math.floor(Math.random() * 68);
-      document.getElementById("sim-meter-sys").style.width = sysW + "%";
-      document.getElementById("sim-meter-mic").style.width = micW + "%";
-    }, 240);
+      updateMetersOnce();
+    }, 140);
   }
 
   function stopAndProcessSim() {
@@ -740,13 +808,21 @@
   document.getElementById("sim-rec-btn").addEventListener("click", startSimRecording);
   document.getElementById("hero-try-demo-btn").addEventListener("click", function () {
     document.querySelector(".app-preview").scrollIntoView({ behavior: "smooth", block: "center" });
-    startSimRecording();
+    if (simState === "recording" || simState === "paused") {
+      stopAndProcessSim();
+    } else if (simState === "idle") {
+      startSimRecording();
+      showToast(I18N[currentLang]["sim.startedToast"]);
+    }
   });
   document.getElementById("sim-pause-btn").addEventListener("click", function () {
     simState = simState === "paused" ? "recording" : "paused";
     if (simState === "paused") {
       document.getElementById("sim-meter-sys").style.width = "0%";
       document.getElementById("sim-meter-mic").style.width = "0%";
+      setWaveformBars(true, true);
+    } else {
+      updateMetersOnce();
     }
     syncSimButtons();
   });
@@ -783,6 +859,7 @@
       li.appendChild(txt);
       var list = document.getElementById("sim-bookmark-list");
       list.insertBefore(li, list.firstChild);
+      showToast((labelMap[kind] || kind) + " · " + fmtTime(simSeconds) + " — " + dict["sim.bmAdded"]);
     });
   });
 
@@ -827,6 +904,19 @@
   });
 
   // Privacy Filesystem Visualizer
+  var fsAutoTimer = null;
+
+  function stopFsAutoPlay() {
+    if (fsAutoTimer) {
+      clearInterval(fsAutoTimer);
+      fsAutoTimer = null;
+    }
+    var playBtn = document.getElementById("fs-play-btn");
+    var playLabel = document.getElementById("fs-play-label");
+    if (playBtn) playBtn.classList.remove("is-playing");
+    if (playLabel) playLabel.textContent = I18N[currentLang]["privacy.playSteps"];
+  }
+
   function renderFsState(step) {
     currentLifeStep = String(step);
     var data = FS_STATES[currentLang][currentLifeStep] || FS_STATES.en["1"];
@@ -834,7 +924,7 @@
     badge.textContent = data.badge;
     badge.classList.toggle("is-wiped", data.wiped);
     var tree = document.getElementById("fs-tree");
-    tree.innerHTML = "";
+    tree.textContent = "";
     data.rows.forEach(function (row) {
       var li = document.createElement("li");
       li.className = "fs-row " + row.cls;
@@ -856,9 +946,33 @@
 
   document.querySelectorAll(".life-btn").forEach(function (btn) {
     btn.addEventListener("click", function () {
+      stopFsAutoPlay();
       renderFsState(btn.getAttribute("data-life"));
     });
   });
+
+  var fsPlayBtn = document.getElementById("fs-play-btn");
+  if (fsPlayBtn) {
+    fsPlayBtn.addEventListener("click", function () {
+      if (fsAutoTimer) {
+        stopFsAutoPlay();
+        return;
+      }
+      var playLabel = document.getElementById("fs-play-label");
+      fsPlayBtn.classList.add("is-playing");
+      if (playLabel) playLabel.textContent = I18N[currentLang]["privacy.playingSteps"];
+      var step = 1;
+      renderFsState(step);
+      fsAutoTimer = setInterval(function () {
+        step += 1;
+        if (step > 4) {
+          stopFsAutoPlay();
+          return;
+        }
+        renderFsState(step);
+      }, 1050);
+    });
+  }
 
   // Split AI Combinator + Live config.json
   var chatSelect = document.getElementById("chat-provider-select");
@@ -878,6 +992,39 @@
       transcriptionApiKey: stt.local ? "" : "YOUR_STT_API_KEY",
       transcriptionModel: stt.sttModel || "whisper-1"
     }, null, 2);
+  }
+
+  function renderHighlightedJson(el, jsonStr) {
+    el.textContent = "";
+    var re = /("(?:\\.|[^"\\])*")(\s*:)?|\b(true|false|null)\b/g;
+    var last = 0;
+    var match;
+    while ((match = re.exec(jsonStr)) !== null) {
+      if (match.index > last) {
+        el.appendChild(document.createTextNode(jsonStr.slice(last, match.index)));
+      }
+      var span = document.createElement("span");
+      if (match[1]) {
+        if (match[2]) {
+          span.className = "json-key";
+          span.textContent = match[1];
+          el.appendChild(span);
+          el.appendChild(document.createTextNode(match[2]));
+        } else {
+          span.className = "json-str";
+          span.textContent = match[1];
+          el.appendChild(span);
+        }
+      } else if (match[3]) {
+        span.className = "json-bool";
+        span.textContent = match[3];
+        el.appendChild(span);
+      }
+      last = re.lastIndex;
+    }
+    if (last < jsonStr.length) {
+      el.appendChild(document.createTextNode(jsonStr.slice(last)));
+    }
   }
 
   function updateCombinator() {
@@ -901,7 +1048,7 @@
         ? dict["combo.keyOne"]
         : dict["combo.keyTwo"];
 
-    document.getElementById("config-preview-code").textContent = buildConfigJson(chatId, sttId);
+    renderHighlightedJson(document.getElementById("config-preview-code"), buildConfigJson(chatId, sttId));
     document.getElementById("preview-chat-route").textContent = chatId + " · " + (chat.chatModel || "local-model");
     document.getElementById("preview-stt-route").textContent = sttId + " · " + (stt.sttModel || "whisper-1");
     document.getElementById("preview-chat-tag").textContent = chat.local ? "Local" : dict["preview.cloudTag"];
@@ -943,13 +1090,21 @@
   chatSelect.addEventListener("change", function () { syncPresetHighlight(); updateCombinator(); });
   sttSelect.addEventListener("change", function () { syncPresetHighlight(); updateCombinator(); });
 
+  function flashCopyBtn(btn, defaultKey, copiedKey) {
+    btn.classList.add("is-copied");
+    btn.textContent = "✓ " + I18N[currentLang][copiedKey];
+    setTimeout(function () {
+      btn.classList.remove("is-copied");
+      btn.textContent = I18N[currentLang][defaultKey];
+    }, 1800);
+  }
+
   document.getElementById("copy-config-btn").addEventListener("click", function () {
     var btn = this;
     var text = document.getElementById("config-preview-code").textContent || "";
     if (!navigator.clipboard) return;
     navigator.clipboard.writeText(text).then(function () {
-      btn.textContent = I18N[currentLang]["providers.copied"];
-      setTimeout(function () { btn.textContent = I18N[currentLang]["providers.copyConfig"]; }, 1800);
+      flashCopyBtn(btn, "providers.copyConfig", "providers.copied");
     });
   });
 
@@ -958,8 +1113,15 @@
     var data = BUILD_SNIPPETS[currentBuildOs] || BUILD_SNIPPETS.windows;
     document.getElementById("build-shell-label").textContent = data.shell;
     document.getElementById("install-commands").textContent = data.code;
+    var prereqEl = document.getElementById("build-prereq-text");
+    if (prereqEl && data.prereqKey) {
+      prereqEl.setAttribute("data-i18n", data.prereqKey);
+      prereqEl.textContent = I18N[currentLang][data.prereqKey] || "";
+    }
     document.querySelectorAll(".os-tab").forEach(function (t) {
-      t.classList.toggle("active", t.getAttribute("data-build-os") === currentBuildOs);
+      var active = t.getAttribute("data-build-os") === currentBuildOs;
+      t.classList.toggle("active", active);
+      t.setAttribute("aria-selected", active ? "true" : "false");
     });
   }
   document.querySelectorAll(".os-tab").forEach(function (tab) {
@@ -973,10 +1135,20 @@
     var text = document.getElementById("install-commands").textContent || "";
     if (!navigator.clipboard) return;
     navigator.clipboard.writeText(text).then(function () {
-      btn.textContent = I18N[currentLang]["install.copied"];
-      setTimeout(function () { btn.textContent = I18N[currentLang]["install.copy"]; }, 1800);
+      flashCopyBtn(btn, "install.copy", "install.copied");
     });
   });
+  var copyTestBtn = document.getElementById("copy-test-btn");
+  if (copyTestBtn) {
+    copyTestBtn.addEventListener("click", function () {
+      var btn = this;
+      var text = document.getElementById("verify-commands").textContent || "";
+      if (!navigator.clipboard) return;
+      navigator.clipboard.writeText(text).then(function () {
+        flashCopyBtn(btn, "install.copy", "install.copied");
+      });
+    });
+  }
 
   // Interactive Command Palette (Ctrl+K / Cmd+K)
   var cmdOverlay = document.getElementById("cmd-overlay");

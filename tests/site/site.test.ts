@@ -118,12 +118,12 @@ describe("MeetBrief GitHub Pages site", () => {
     expect(document.getElementById("sim-clock")?.textContent).toBe("00:00:03");
 
     pauseBtn.click();
-    expect(pauseBtn.textContent).toBe("Resume");
+    expect(pauseBtn.textContent?.trim()).toBe("Resume");
     pauseBtn.click();
-    expect(pauseBtn.textContent).toBe("Pause");
+    expect(pauseBtn.textContent?.trim()).toBe("Pause");
 
     muteBtn.click();
-    expect(muteBtn.textContent).toBe("Unmute mic");
+    expect(muteBtn.textContent?.trim()).toBe("Unmute mic");
 
     const beforeCount = bmList.children.length;
     (document.querySelector('[data-bm-kind="action"]') as HTMLButtonElement).click();
@@ -158,12 +158,57 @@ describe("MeetBrief GitHub Pages site", () => {
     expect(document.getElementById("fs-step-badge")?.classList.contains("is-wiped")).toBe(true);
     expect(document.getElementById("fs-tree")?.textContent).toContain("deleted");
 
-    // Offline preset updates config.json preview
+    // Offline preset updates config.json preview with syntax highlight spans
     (document.querySelector('[data-preset="offline"]') as HTMLButtonElement).click();
-    const parsed = JSON.parse(document.getElementById("config-preview-code")?.textContent || "{}");
+    const codeEl = document.getElementById("config-preview-code") as HTMLElement;
+    expect(codeEl.querySelectorAll(".json-key").length).toBeGreaterThan(0);
+    expect(codeEl.querySelectorAll(".json-str").length).toBeGreaterThan(0);
+    expect(codeEl.querySelectorAll(".json-bool").length).toBeGreaterThan(0);
+    const parsed = JSON.parse(codeEl.textContent || "{}");
     expect(parsed.providerId).toBe("ollama");
     expect(parsed.transcriptionProviderId).toBe("local-whisper");
     expect(document.getElementById("combo-mode")?.textContent).toContain("100% offline");
+  });
+
+  it("toggles hero simulator button with live waveform, auto-plays privacy steps, and places terminal install inside #downloads", () => {
+    mountSite();
+
+    // Terminal install lives inside #downloads and recommended OS uses btn-primary
+    const downloads = document.getElementById("downloads") as HTMLElement;
+    expect(downloads.querySelector("#install-commands")).not.toBeNull();
+    expect(downloads.querySelectorAll(".os-tab").length).toBe(3);
+    expect(downloads.querySelector(".dl-card.is-recommended .dl-link.btn-primary")).not.toBeNull();
+
+    // OS tab switching updates shell label and MeetBrief repo URL
+    (downloads.querySelector('[data-build-os="macos"]') as HTMLButtonElement).click();
+    expect(document.getElementById("build-shell-label")?.textContent).toBe("zsh");
+    expect(document.getElementById("install-commands")?.textContent).toContain("github.com/metsanchez/MeetBrief.git");
+
+    // Hero demo button toggles simulator active state & waveform immediately, second click stops & processes
+    const heroBtn = document.getElementById("hero-try-demo-btn") as HTMLButtonElement;
+    const preview = document.querySelector(".app-preview") as HTMLElement;
+    const waveform = document.getElementById("sim-waveform") as HTMLElement;
+
+    heroBtn.click();
+    expect(heroBtn.classList.contains("is-live")).toBe(true);
+    expect(preview.classList.contains("is-sim-active")).toBe(true);
+    expect(waveform.classList.contains("is-active")).toBe(true);
+    expect(document.getElementById("hero-demo-label")?.textContent).toBe("Stop & process demo");
+
+    heroBtn.click();
+    expect((document.getElementById("sim-pipeline") as HTMLElement).hidden).toBe(false);
+    vi.advanceTimersByTime(2500);
+    expect((document.querySelector('[data-panel="notes"]') as HTMLElement).hidden).toBe(false);
+    expect((document.getElementById("notes-wiped-banner") as HTMLElement).hidden).toBe(false);
+    expect(heroBtn.classList.contains("is-live")).toBe(false);
+
+    // Privacy Play steps button auto-advances to step 4 (wiped)
+    const fsPlayBtn = document.getElementById("fs-play-btn") as HTMLButtonElement;
+    fsPlayBtn.click();
+    expect(fsPlayBtn.classList.contains("is-playing")).toBe(true);
+    vi.advanceTimersByTime(4500);
+    expect(document.getElementById("fs-step-badge")?.classList.contains("is-wiped")).toBe(true);
+    expect(fsPlayBtn.classList.contains("is-playing")).toBe(false);
   });
 
   it("switches EN <-> TR cleanly without circumflex letters and ignores legacy ZoomInOut releases", async () => {
