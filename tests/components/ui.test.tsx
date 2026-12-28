@@ -357,6 +357,69 @@ describe("UI components", () => {
         "API Key boş bırakılamaz"
       );
     });
+
+    it("discovers running local Ollama models via Tauri native command, highlights loaded model, and connects cleanly", async () => {
+      (window as unknown as Record<string, unknown>).__TAURI_INTERNALS__ = {};
+      vi.mocked(invoke).mockImplementation(async (cmd: string) => {
+        if (cmd === "discover_local_ai_servers") {
+          return [
+            {
+              id: "ollama",
+              providerId: "ollama",
+              name: "Ollama",
+              baseUrl: "http://127.0.0.1:11434/v1",
+              kind: "chat",
+              models: ["qwen3.5:9b", "qwen2.5-coder:7b-instruct"],
+              runningModels: ["qwen3.5:9b"],
+            },
+            {
+              id: "local-whisper",
+              providerId: "local-whisper",
+              name: "Yerel Whisper / Speaches",
+              baseUrl: "http://127.0.0.1:8000/v1",
+              kind: "transcription",
+              models: ["whisper-small"],
+            },
+          ];
+        }
+        return [];
+      });
+
+      const onNotify = vi.fn();
+      try {
+        render(
+          <SettingsScreen
+            config={{ ...baseConfig, apiKey: "" }}
+            onSave={vi.fn()}
+            onNotify={onNotify}
+          />
+        );
+
+        fireEvent.click(
+          screen.getByRole("button", { name: "Yerel Sunucuları Tara" })
+        );
+
+        await waitFor(() => {
+          expect(screen.getByText("Ollama")).toBeInTheDocument();
+        });
+        expect(screen.getByText("Çalışıyor: qwen3.5:9b")).toBeInTheDocument();
+        expect(screen.getByText("Yerel Whisper / Speaches")).toBeInTheDocument();
+
+        const connectButtons = screen.getAllByRole("button", { name: "Bağlan" });
+        fireEvent.click(connectButtons[0]);
+
+        expect(screen.getByLabelText("API Base URL")).toHaveValue(
+          "http://127.0.0.1:11434/v1"
+        );
+        expect(screen.getByLabelText("Chat modeli")).toHaveValue("qwen3.5:9b");
+        expect(onNotify).toHaveBeenCalledWith(
+          expect.stringContaining("Ollama (qwen3.5:9b)"),
+          "info"
+        );
+      } finally {
+        delete (window as unknown as Record<string, unknown>).__TAURI_INTERNALS__;
+      }
+    });
   });
 
   describe("NotesListScreen", () => {

@@ -601,3 +601,381 @@ describe("Local/offline presets, Groq & split transcription client", () => {
     expect(getProviderPreset("together")!.capabilities.transcription).toBe(true);
   });
 });
+
+describe("Comprehensive 17-provider matrix: URLs, auth headers, chat SSE, transcription & Gemini multimodal", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  const ALL_17_PROVIDERS = [
+    {
+      id: "openai",
+      apiKey: "sk-openai",
+      expectedChatUrl: "https://api.openai.com/v1/chat/completions",
+      expectedTxUrl: "https://api.openai.com/v1/audio/transcriptions",
+      expectedHeaders: { Authorization: "Bearer sk-openai" },
+    },
+    {
+      id: "anthropic",
+      apiKey: "ant-key",
+      expectedChatUrl: "https://api.anthropic.com/v1/messages",
+      expectedTxUrl: null,
+      expectedHeaders: {
+        "x-api-key": "ant-key",
+        "anthropic-version": "2023-06-01",
+        "anthropic-dangerous-direct-browser-access": "true",
+      },
+    },
+    {
+      id: "gemini",
+      apiKey: "gem-key",
+      expectedChatUrl: "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions",
+      expectedTxUrl: "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions",
+      expectedHeaders: { Authorization: "Bearer gem-key" },
+    },
+    {
+      id: "openrouter",
+      apiKey: "or-key",
+      expectedChatUrl: "https://openrouter.ai/api/v1/chat/completions",
+      expectedTxUrl: "https://openrouter.ai/api/v1/audio/transcriptions",
+      expectedHeaders: {
+        Authorization: "Bearer or-key",
+        "HTTP-Referer": "https://github.com/metsanchez/meetbrief",
+        "X-Title": "MeetBrief",
+      },
+    },
+    {
+      id: "azure-openai",
+      apiKey: "az-key",
+      apiBaseUrl: "https://myres.openai.azure.com/openai/deployments/dep1",
+      azureApiVersion: "2024-06-01",
+      expectedChatUrl:
+        "https://myres.openai.azure.com/openai/deployments/dep1/chat/completions?api-version=2024-06-01",
+      expectedTxUrl:
+        "https://myres.openai.azure.com/openai/deployments/dep1/audio/transcriptions?api-version=2024-06-01",
+      expectedHeaders: { "api-key": "az-key" },
+    },
+    {
+      id: "groq",
+      apiKey: "gsk-key",
+      expectedChatUrl: "https://api.groq.com/openai/v1/chat/completions",
+      expectedTxUrl: "https://api.groq.com/openai/v1/audio/transcriptions",
+      expectedHeaders: { Authorization: "Bearer gsk-key" },
+    },
+    {
+      id: "deepseek",
+      apiKey: "ds-key",
+      expectedChatUrl: "https://api.deepseek.com/v1/chat/completions",
+      expectedTxUrl: null,
+      expectedHeaders: { Authorization: "Bearer ds-key" },
+    },
+    {
+      id: "mistral",
+      apiKey: "ms-key",
+      expectedChatUrl: "https://api.mistral.ai/v1/chat/completions",
+      expectedTxUrl: null,
+      expectedHeaders: { Authorization: "Bearer ms-key" },
+    },
+    {
+      id: "together",
+      apiKey: "tg-key",
+      expectedChatUrl: "https://api.together.xyz/v1/chat/completions",
+      expectedTxUrl: "https://api.together.xyz/v1/audio/transcriptions",
+      expectedHeaders: { Authorization: "Bearer tg-key" },
+    },
+    {
+      id: "xai",
+      apiKey: "xai-key",
+      expectedChatUrl: "https://api.x.ai/v1/chat/completions",
+      expectedTxUrl: null,
+      expectedHeaders: { Authorization: "Bearer xai-key" },
+    },
+    {
+      id: "ollama",
+      apiKey: "",
+      expectedChatUrl: "http://localhost:11434/v1/chat/completions",
+      expectedTxUrl: null,
+      expectedHeaders: {},
+    },
+    {
+      id: "lm-studio",
+      apiKey: "",
+      expectedChatUrl: "http://localhost:1234/v1/chat/completions",
+      expectedTxUrl: null,
+      expectedHeaders: {},
+    },
+    {
+      id: "llama-cpp",
+      apiKey: "",
+      expectedChatUrl: "http://localhost:9931/v1/chat/completions",
+      expectedTxUrl: null,
+      expectedHeaders: {},
+    },
+    {
+      id: "jan",
+      apiKey: "",
+      expectedChatUrl: "http://localhost:1337/v1/chat/completions",
+      expectedTxUrl: null,
+      expectedHeaders: {},
+    },
+    {
+      id: "local-whisper",
+      apiKey: "",
+      expectedChatUrl: "http://localhost:8000/v1/chat/completions",
+      expectedTxUrl: "http://localhost:8000/v1/audio/transcriptions",
+      expectedHeaders: {},
+    },
+    {
+      id: "custom-openai",
+      apiKey: "cust-key",
+      apiBaseUrl: "https://my-gw.example.com/v1/",
+      expectedChatUrl: "https://my-gw.example.com/v1/chat/completions",
+      expectedTxUrl: "https://my-gw.example.com/v1/audio/transcriptions",
+      expectedHeaders: { Authorization: "Bearer cust-key" },
+    },
+    {
+      id: "legacy-openai",
+      apiKey: "leg-key",
+      apiBaseUrl: "https://legacy.example.com/v1/chat/completions",
+      expectedChatUrl: "https://legacy.example.com/v1/chat/completions",
+      expectedTxUrl: "https://legacy.example.com/v1/audio/transcriptions",
+      expectedHeaders: { Authorization: "Bearer leg-key" },
+    },
+  ] as const;
+
+  it("covers all 17 registered providers with exact URLs and auth headers", () => {
+    const allPresets = listProviderPresets();
+    expect(allPresets).toHaveLength(17);
+    expect(ALL_17_PROVIDERS).toHaveLength(17);
+
+    for (const entry of ALL_17_PROVIDERS) {
+      const resolved = resolveProviderEndpoints({
+        providerId: entry.id,
+        apiKey: entry.apiKey,
+        apiBaseUrl: "apiBaseUrl" in entry ? entry.apiBaseUrl : undefined,
+        azureApiVersion:
+          "azureApiVersion" in entry ? entry.azureApiVersion : undefined,
+      });
+
+      expect(resolved.chatUrl, `chatUrl mismatch for ${entry.id}`).toBe(
+        entry.expectedChatUrl
+      );
+      expect(resolved.transcriptionUrl, `txUrl mismatch for ${entry.id}`).toBe(
+        entry.expectedTxUrl
+      );
+      expect(resolved.headers, `headers mismatch for ${entry.id}`).toEqual(
+        entry.expectedHeaders
+      );
+    }
+  });
+
+  it("supports optional bearer key on local no-auth providers and defaults blank Azure api-version", () => {
+    const ollamaWithKey = resolveProviderEndpoints({
+      providerId: "ollama",
+      apiKey: "opt-local-token",
+    });
+    expect(ollamaWithKey.headers).toEqual({
+      Authorization: "Bearer opt-local-token",
+    });
+
+    const azureBlankVer = resolveProviderEndpoints({
+      providerId: "azure-openai",
+      apiKey: "az-key",
+      apiBaseUrl: "https://res.openai.azure.com/openai/deployments/gpt4",
+      azureApiVersion: "   ",
+    });
+    expect(azureBlankVer.chatUrl).toContain("api-version=2024-06-01");
+  });
+
+  it("preserves Azure api-version on connection test probe and falls back to /api/tags for Ollama", async () => {
+    mockFetch.mockResolvedValueOnce({
+      ok: true,
+      status: 200,
+      text: async () => JSON.stringify({ data: [] }),
+    });
+
+    const azRes = await testProviderConnection(
+      {
+        providerId: "azure-openai",
+        apiKey: "az-key",
+        apiBaseUrl: "https://res.openai.azure.com/openai/deployments/gpt4",
+        azureApiVersion: "2024-10-21",
+      },
+      mockFetch as unknown as typeof fetch
+    );
+    expect(azRes.ok).toBe(true);
+    expect(mockFetch.mock.calls[0][0]).toBe(
+      "https://res.openai.azure.com/openai/deployments/gpt4/models?api-version=2024-10-21"
+    );
+
+    mockFetch
+      .mockResolvedValueOnce({
+        ok: false,
+        status: 404,
+        text: async () => "not found",
+      })
+      .mockResolvedValueOnce({
+        ok: true,
+        status: 200,
+        text: async () => JSON.stringify({ models: [{ name: "qwen3.5:9b" }] }),
+      });
+
+    const ollamaRes = await testProviderConnection(
+      {
+        providerId: "ollama",
+        apiKey: "",
+        apiBaseUrl: "http://127.0.0.1:11434/v1",
+      },
+      mockFetch as unknown as typeof fetch
+    );
+    expect(ollamaRes.ok).toBe(true);
+    expect(mockFetch.mock.calls[1][0]).toBe("http://127.0.0.1:11434/v1/models");
+    expect(mockFetch.mock.calls[2][0]).toBe("http://127.0.0.1:11434/api/tags");
+  });
+
+  it("streams chat completions across all OpenAI-compatible chat providers and handles non-streaming JSON fallback", async () => {
+    const openaiCompatChatIds = ALL_17_PROVIDERS.filter(
+      (p) => p.id !== "anthropic" && p.id !== "local-whisper"
+    );
+
+    for (const entry of openaiCompatChatIds) {
+      mockFetch.mockResolvedValueOnce(sseResponse(`reply-${entry.id}`));
+      const client = new MLPlatformClient({
+        providerId: entry.id,
+        baseUrl: "apiBaseUrl" in entry ? entry.apiBaseUrl : "",
+        apiKey: entry.apiKey,
+        azureApiVersion:
+          "azureApiVersion" in entry ? entry.azureApiVersion : undefined,
+        fetchImpl: mockFetch as unknown as typeof fetch,
+      });
+
+      const out = await client.chatCompletion(undefined, [
+        { role: "user", content: "merhaba" },
+      ]);
+      expect(out).toBe(`reply-${entry.id}`);
+    }
+
+    // Local server returning plain JSON instead of SSE
+    const jsonPayload = JSON.stringify({
+      choices: [{ message: { content: "plain json completion" } }],
+    });
+    mockFetch.mockResolvedValueOnce({
+      ok: true,
+      status: 200,
+      body: {
+        getReader() {
+          let done = false;
+          return {
+            read: async () => {
+              if (done) return { done: true, value: undefined };
+              done = true;
+              return { done: false, value: new TextEncoder().encode(jsonPayload) };
+            },
+            releaseLock() {},
+          };
+        },
+      },
+    } as unknown as Response);
+
+    const localClient = new MLPlatformClient({
+      providerId: "ollama",
+      baseUrl: "http://127.0.0.1:11434/v1",
+      apiKey: "",
+      chatModel: "qwen3.5:9b",
+      fetchImpl: mockFetch as unknown as typeof fetch,
+    });
+    const plain = await localClient.chatCompletion(undefined, [
+      { role: "user", content: "ozetle" },
+    ]);
+    expect(plain).toBe("plain json completion");
+  });
+
+  it("transcribes via Gemini multimodal input_audio JSON path with language and custom vocabulary", async () => {
+    mockFetch.mockResolvedValueOnce({
+      ok: true,
+      status: 200,
+      text: async () =>
+        JSON.stringify({
+          choices: [{ message: { content: "  Merhaba MeetBrief ekibi  " } }],
+        }),
+    });
+
+    const client = new MLPlatformClient({
+      providerId: "gemini",
+      baseUrl: "https://generativelanguage.googleapis.com/v1beta/openai",
+      apiKey: "gem-test-key",
+      transcriptionModel: "gemini-2.0-flash",
+      transcriptionLanguage: "tr",
+      customVocabulary: "MeetBrief, Kubernetes",
+      fetchImpl: mockFetch as unknown as typeof fetch,
+    });
+
+    const audio = new Uint8Array([82, 73, 70, 70]); // "RIFF"
+    const text = await client.transcribeAudio(
+      audio,
+      30_000,
+      undefined,
+      undefined,
+      "meeting.mp3"
+    );
+
+    expect(text).toBe("Merhaba MeetBrief ekibi");
+    expect(mockFetch).toHaveBeenCalledTimes(1);
+    const [url, init] = mockFetch.mock.calls[0];
+    expect(url).toBe(
+      "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions"
+    );
+    expect(init.headers.Authorization).toBe("Bearer gem-test-key");
+    expect(init.headers["Content-Type"]).toBe("application/json");
+
+    const body = JSON.parse(init.body);
+    expect(body.model).toBe("gemini-2.0-flash");
+    expect(body.stream).toBe(false);
+    expect(body.messages[0].content[0].text).toContain("tr");
+    expect(body.messages[0].content[0].text).toContain("MeetBrief, Kubernetes");
+    expect(body.messages[0].content[1]).toEqual({
+      type: "input_audio",
+      input_audio: {
+        data: btoa("RIFF"),
+        format: "mp3",
+      },
+    });
+  });
+
+  it("parses JSON {text} response from Local Whisper multipart upload as well as plain text", async () => {
+    mockFetch.mockResolvedValueOnce({
+      ok: true,
+      status: 200,
+      text: async () => JSON.stringify({ text: "  Yerel Whisper metni  " }),
+    });
+
+    const client = new MLPlatformClient({
+      providerId: "local-whisper",
+      baseUrl: "http://127.0.0.1:8000/v1",
+      apiKey: "",
+      transcriptionModel: "whisper-1",
+      transcriptionLanguage: "tr",
+      customVocabulary: "MeetBrief",
+      fetchImpl: mockFetch as unknown as typeof fetch,
+    });
+
+    const result = await client.transcribeAudio(
+      new Uint8Array([1, 2, 3, 4]),
+      30_000,
+      undefined,
+      undefined,
+      "clip.ogg"
+    );
+    expect(result).toBe("Yerel Whisper metni");
+    const [url, init] = mockFetch.mock.calls[0];
+    expect(url).toBe("http://127.0.0.1:8000/v1/audio/transcriptions");
+    expect(init.headers.Authorization).toBeUndefined();
+    const form = init.body as FormData;
+    expect(form.get("model")).toBe("whisper-1");
+    expect(form.get("language")).toBe("tr");
+    expect(form.get("prompt")).toBe("MeetBrief");
+    expect(form.get("response_format")).toBe("text");
+    const file = form.get("file") as File;
+    expect(file.type).toBe("audio/ogg");
+  });
+});

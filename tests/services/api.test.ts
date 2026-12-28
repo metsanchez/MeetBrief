@@ -105,19 +105,83 @@ describe("MLPlatformClient", () => {
     15_000
   );
 
-  it.each([401, 404])("fails fast without retrying on HTTP %i", async (status) => {
-    mockFetch.mockResolvedValueOnce({
-      ok: false,
-      status,
-      text: async () => "client error",
-    });
+  it.each([400, 401, 403, 404, 422])(
+    "fails fast without retrying on HTTP %i for chat",
+    async (status) => {
+      mockFetch.mockResolvedValueOnce({
+        ok: false,
+        status,
+        text: async () => "client error",
+      });
 
-    await expect(
-      client.chatCompletion("test-chat-model", [{ role: "user", content: "hello" }])
-    ).rejects.toThrow(String(status));
+      await expect(
+        client.chatCompletion("test-chat-model", [{ role: "user", content: "hello" }])
+      ).rejects.toThrow(String(status));
 
-    expect(mockFetch).toHaveBeenCalledTimes(1);
-  });
+      expect(mockFetch).toHaveBeenCalledTimes(1);
+    }
+  );
+
+  it.each([429, 500, 502, 503])(
+    "retries transient HTTP %i errors for chat completion",
+    async (status) => {
+      vi.useFakeTimers();
+      mockFetch
+        .mockResolvedValueOnce({
+          ok: false,
+          status,
+          text: async () => "temporary error",
+        })
+        .mockResolvedValueOnce(sseResponse(`recovered-${status}`));
+
+      const promise = client.chatCompletion("test-chat-model", [
+        { role: "user", content: "hello" },
+      ]);
+      await vi.runAllTimersAsync();
+      const result = await promise;
+
+      expect(mockFetch).toHaveBeenCalledTimes(2);
+      expect(result).toBe(`recovered-${status}`);
+      vi.useRealTimers();
+    },
+    15_000
+  );
+
+  it(
+    "retries transient 503 on transcription and fails fast on 401",
+    async () => {
+      vi.useFakeTimers();
+      mockFetch
+        .mockResolvedValueOnce({
+          ok: false,
+          status: 503,
+          text: async () => "service unavailable",
+        })
+        .mockResolvedValueOnce({
+          ok: true,
+          status: 200,
+          text: async () => "transkript ok",
+        });
+
+      const txPromise = client.transcribeAudio(new Uint8Array([1, 2, 3]));
+      await vi.runAllTimersAsync();
+      expect(await txPromise).toBe("transkript ok");
+      expect(mockFetch).toHaveBeenCalledTimes(2);
+      vi.useRealTimers();
+
+      mockFetch.mockClear();
+      mockFetch.mockResolvedValueOnce({
+        ok: false,
+        status: 401,
+        text: async () => "bad key",
+      });
+      await expect(
+        client.transcribeAudio(new Uint8Array([1, 2, 3]))
+      ).rejects.toThrow("401");
+      expect(mockFetch).toHaveBeenCalledTimes(1);
+    },
+    15_000
+  );
 
   it("aborts immediately without retrying when external AbortSignal is aborted", async () => {
     const controller = new AbortController();

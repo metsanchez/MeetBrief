@@ -48,6 +48,7 @@ describe("MeetBrief GitHub Pages site", () => {
     mountSite();
 
     expect((document.getElementById("cmd-overlay") as HTMLElement).hidden).toBe(true);
+    expect((document.getElementById("mobile-nav-panel") as HTMLElement).hidden).toBe(true);
     expect((document.getElementById("sim-pipeline") as HTMLElement).hidden).toBe(true);
     expect((document.getElementById("notes-wiped-banner") as HTMLElement).hidden).toBe(true);
     expect((document.getElementById("site-toast") as HTMLElement).hidden).toBe(true);
@@ -258,5 +259,27 @@ describe("MeetBrief GitHub Pages site", () => {
     (document.querySelector('[data-lang="tr"]') as HTMLButtonElement).click();
     expect(document.documentElement.lang).toBe("tr");
     expect(document.body.textContent).not.toMatch(/[\u00e2\u00c2\u00ee\u00ce\u00fb\u00db]/);
+  });
+
+  it("toggles the mobile navigation drawer cleanly and closes on Escape or link click", () => {
+    mountSite();
+
+    const menuBtn = document.getElementById("mobile-menu-btn") as HTMLButtonElement;
+    const navPanel = document.getElementById("mobile-nav-panel") as HTMLElement;
+    expect(navPanel.hidden).toBe(true);
+    expect(menuBtn.getAttribute("aria-expanded")).toBe("false");
+
+    menuBtn.click();
+    expect(navPanel.hidden).toBe(false);
+    expect(menuBtn.getAttribute("aria-expanded")).toBe("true");
+
+    window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
+    expect(navPanel.hidden).toBe(true);
+    expect(menuBtn.getAttribute("aria-expanded")).toBe("false");
+
+    menuBtn.click();
+    (navPanel.querySelector('a[href="#downloads"]') as HTMLAnchorElement).click();
+    expect(navPanel.hidden).toBe(true);
+    expect(menuBtn.getAttribute("aria-expanded")).toBe("false");
   });
 });

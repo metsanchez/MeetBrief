@@ -233,7 +233,7 @@ export async function testSettingsConnection(
 
   return testProviderConnection(
     runtimeConfigFromApp(fields),
-    fetchImpl ?? fetch
+    fetchImpl
   );
 }
 
@@ -259,7 +259,7 @@ export async function testTranscriptionConnection(
     azureApiVersion: config.transcriptionAzureApiVersion,
   });
 
-  return testProviderConnection(runtime, fetchImpl ?? fetch);
+  return testProviderConnection(runtime, fetchImpl);
 }
 
 /** Chat / not üretimi sağlayıcısı kullanıma hazır mı (yerel auth:none dahil)? */

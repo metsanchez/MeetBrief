@@ -1,5 +1,9 @@
 import type { AppConfig } from "../types";
-import { DEFAULT_PROVIDER_ID, getProviderPreset } from "./providers";
+import {
+  DEFAULT_PROVIDER_ID,
+  getProviderPreset,
+  normalizeProviderId,
+} from "./providers";
 
 export const CONFIG_DIR_NAME = ".meetbrief";
 export const TMP_FALLBACK_ROOT = "/tmp/meetbrief";
@@ -87,11 +91,46 @@ function withResolvedDirs(
   parsed: Partial<AppConfig>,
   paths: ConfigPaths
 ): AppConfig {
+  const providerId =
+    parsed.providerId !== undefined
+      ? normalizeProviderId(
+          typeof parsed.providerId === "string" ? parsed.providerId : undefined
+        )
+      : baseConfig.providerId;
+
+  const transcriptionProviderId =
+    parsed.transcriptionProviderId !== undefined
+      ? normalizeProviderId(
+          typeof parsed.transcriptionProviderId === "string"
+            ? parsed.transcriptionProviderId
+            : undefined
+        )
+      : baseConfig.transcriptionProviderId;
+
+  const notesDir =
+    typeof parsed.notesDir === "string" && parsed.notesDir.trim()
+      ? parsed.notesDir.trim()
+      : paths.defaultNotesDir;
+
+  const recordingsDir =
+    typeof parsed.recordingsDir === "string" && parsed.recordingsDir.trim()
+      ? parsed.recordingsDir.trim()
+      : paths.defaultRecordingsDir;
+
   return {
     ...baseConfig,
     ...parsed,
-    notesDir: parsed.notesDir || paths.defaultNotesDir,
-    recordingsDir: parsed.recordingsDir || paths.defaultRecordingsDir,
+    providerId,
+    ...(transcriptionProviderId !== undefined
+      ? { transcriptionProviderId }
+      : {}),
+    apiKey: typeof parsed.apiKey === "string" ? parsed.apiKey : baseConfig.apiKey,
+    apiBaseUrl:
+      typeof parsed.apiBaseUrl === "string"
+        ? parsed.apiBaseUrl
+        : baseConfig.apiBaseUrl,
+    notesDir,
+    recordingsDir,
   };
 }
 

@@ -187,6 +187,7 @@ export function SettingsScreen({
   const [newTplInstructions, setNewTplInstructions] = useState("");
   const [scanningLocal, setScanningLocal] = useState(false);
   const [localScanDone, setLocalScanDone] = useState(false);
+  const [localScanError, setLocalScanError] = useState<string | null>(null);
   const [discoveredServers, setDiscoveredServers] = useState<
     DiscoveredLocalServer[]
   >([]);
@@ -369,11 +370,21 @@ export function SettingsScreen({
   async function handleScanLocalServers() {
     setScanningLocal(true);
     setLocalScanDone(false);
+    setLocalScanError(null);
     try {
-      const found = await scanLocalAiServers();
+      const customOllamaHost =
+        draft.providerId === "ollama" && draft.apiBaseUrl?.trim()
+          ? draft.apiBaseUrl.trim()
+          : undefined;
+      const found = await scanLocalAiServers(undefined, undefined, {
+        customOllamaHost,
+      });
       setDiscoveredServers(Array.isArray(found) ? found : []);
-    } catch {
+    } catch (e) {
       setDiscoveredServers([]);
+      setLocalScanError(
+        (e as Error).message || "Yerel sunucu taraması sırasında bir hata oluştu."
+      );
     } finally {
       setScanningLocal(false);
       setLocalScanDone(true);
@@ -381,7 +392,7 @@ export function SettingsScreen({
   }
 
   function handleConnectDiscoveredServer(server: DiscoveredLocalServer) {
-    const firstModel = server.models[0];
+    const preferredModel = server.runningModels?.[0] ?? server.models[0];
     setConnectedServerId(server.id);
     if (server.kind === "transcription") {
       setDraft((prev) => ({
@@ -389,13 +400,21 @@ export function SettingsScreen({
         useSeparateTranscriptionProvider: true,
         transcriptionProviderId: server.providerId,
         transcriptionApiBaseUrl: server.baseUrl,
-        transcriptionModel: firstModel || prev.transcriptionModel || "whisper-1",
+        transcriptionModel:
+          preferredModel || prev.transcriptionModel || "whisper-1",
       }));
       if (server.models.length > 0) setTxModels(server.models);
+      setErrors((p) => {
+        const next = { ...p };
+        delete next.transcriptionApiKey;
+        delete next.transcriptionApiBaseUrl;
+        delete next.transcriptionModel;
+        return next;
+      });
       setTxConnectionOk(null);
       setTxConnectionMsg("");
       onNotify?.(
-        `${server.name} ayarlara uygulandı — kalıcı olması için Kaydet'e basın`,
+        `${server.name}${preferredModel ? ` (${preferredModel})` : ""} ayarlara uygulandı — kalıcı olması için Kaydet'e basın`,
         "info"
       );
       return;
@@ -404,11 +423,15 @@ export function SettingsScreen({
     setDraft((prev) => {
       const next = applyProviderSelection(prev, server.providerId);
       next.apiBaseUrl = server.baseUrl;
-      if (firstModel) {
-        next.chatModel = firstModel;
+      if (preferredModel) {
+        next.chatModel = preferredModel;
       }
-      if (server.kind === "both" && firstModel && !next.useSeparateTranscriptionProvider) {
-        next.transcriptionModel = firstModel;
+      if (
+        server.kind === "both" &&
+        preferredModel &&
+        !next.useSeparateTranscriptionProvider
+      ) {
+        next.transcriptionModel = preferredModel;
       }
       return next;
     });
@@ -416,10 +439,17 @@ export function SettingsScreen({
       setChatModels(server.models);
       if (server.kind === "both") setTxModels(server.models);
     }
+    setErrors((p) => {
+      const next = { ...p };
+      delete next.apiKey;
+      delete next.apiBaseUrl;
+      delete next.chatModel;
+      return next;
+    });
     setConnectionOk(null);
     setConnectionMsg("");
     onNotify?.(
-      `${server.name} ayarlara uygulandı — kalıcı olması için Kaydet'e basın`,
+      `${server.name}${preferredModel ? ` (${preferredModel})` : ""} ayarlara uygulandı — kalıcı olması için Kaydet'e basın`,
       "info"
     );
   }
@@ -1075,6 +1105,20 @@ export function SettingsScreen({
                                 : "Chat"}{" "}
                             · {server.models.length} model
                           </span>
+                          {server.runningModels &&
+                            server.runningModels.length > 0 && (
+                              <span className="settings-success">
+                                Çalışıyor: {server.runningModels.join(", ")}
+                              </span>
+                            )}
+                          {server.models.length > 0 && (
+                            <span className="settings-hint mono">
+                              {server.models.slice(0, 3).join(", ")}
+                              {server.models.length > 3
+                                ? ` +${server.models.length - 3}`
+                                : ""}
+                            </span>
+                          )}
                         </div>
                         <button
                           type="button"
@@ -1096,9 +1140,15 @@ export function SettingsScreen({
                 </div>
               )}
 
-              {localScanDone && discoveredServers.length === 0 && (
+              {localScanError && (
+                <p className="settings-error" role="status">
+                  {localScanError}
+                </p>
+              )}
+
+              {localScanDone && !localScanError && discoveredServers.length === 0 && (
                 <p className="settings-hint">
-                  Çalışan yerel yapay zeka sunucusu bulunamadı.
+                  Çalışan yerel yapay zeka sunucusu bulunamadı (Ollama 11434, LM Studio 1234, llama.cpp 9931/8080, Jan 1337, Yerel Whisper 8000 kontrol edildi).
                 </p>
               )}
             </div>

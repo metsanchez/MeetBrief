@@ -3,6 +3,7 @@ import {
   openaiCompatibleChat,
   openaiCompatibleTranscribe,
 } from "./providers/openaiCompatible";
+import { resolveDefaultFetch } from "./localDiscovery";
 import {
   formatProviderError,
   normalizeProviderId,
@@ -71,7 +72,7 @@ export class MLPlatformClient {
         apiKey: apiKey ?? "",
         apiBaseUrl: baseUrlOrOptions,
       };
-      this.fetchImpl = fetch;
+      this.fetchImpl = resolveDefaultFetch();
     } else {
       const opts = baseUrlOrOptions;
       this.runtime = {
@@ -84,7 +85,7 @@ export class MLPlatformClient {
       };
       this.transcriptionLanguage = opts.transcriptionLanguage;
       this.customVocabulary = opts.customVocabulary;
-      this.fetchImpl = opts.fetchImpl ?? fetch;
+      this.fetchImpl = resolveDefaultFetch(opts.fetchImpl);
     }
   }
 

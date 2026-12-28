@@ -1,4 +1,5 @@
 import { DEFAULT_PROVIDER_ID, PROVIDER_PRESETS } from "./presets";
+import { resolveDefaultFetch } from "../localDiscovery";
 import type {
   ConnectionTestResult,
   ProviderId,
@@ -56,25 +57,34 @@ function buildAuthHeaders(
   apiKey: string
 ): Record<string, string> {
   const key = apiKey.trim();
+  const extraHeaders: Record<string, string> =
+    preset.id === "openrouter"
+      ? {
+          "HTTP-Referer": "https://github.com/metsanchez/meetbrief",
+          "X-Title": "MeetBrief",
+        }
+      : {};
+
   switch (preset.auth.style) {
     case "bearer":
-      return { Authorization: `Bearer ${key}` };
+      return { Authorization: `Bearer ${key}`, ...extraHeaders };
     case "api-key": {
       const header = preset.auth.headerName ?? "x-api-key";
-      const headers: Record<string, string> = { [header]: key };
+      const headers: Record<string, string> = { [header]: key, ...extraHeaders };
       if (preset.adapter === "anthropic-messages") {
         headers["anthropic-version"] = "2023-06-01";
+        headers["anthropic-dangerous-direct-browser-access"] = "true";
       }
       return headers;
     }
     case "azure-api-key": {
       const header = preset.auth.headerName ?? "api-key";
-      return { [header]: key };
+      return { [header]: key, ...extraHeaders };
     }
     case "none":
-      return key ? { Authorization: `Bearer ${key}` } : {};
+      return key ? { Authorization: `Bearer ${key}`, ...extraHeaders } : extraHeaders;
     default:
-      return { Authorization: `Bearer ${key}` };
+      return { Authorization: `Bearer ${key}`, ...extraHeaders };
   }
 }
 
@@ -121,18 +131,22 @@ export function resolveProviderEndpoints(
     if (base.endsWith("/chat/completions")) {
       chatUrl = stripTrailingSlash(base);
       transcriptionUrl = preset.capabilities.transcription
-        ? deriveTranscriptionFromChatUrl(chatUrl)
+        ? preset.id === "gemini"
+          ? chatUrl
+          : deriveTranscriptionFromChatUrl(chatUrl)
         : null;
     } else {
       chatUrl = joinUrl(base, "chat/completions");
       transcriptionUrl = preset.capabilities.transcription
-        ? joinUrl(base, "audio/transcriptions")
+        ? preset.id === "gemini"
+          ? chatUrl
+          : joinUrl(base, "audio/transcriptions")
         : null;
     }
   }
 
   if (preset.requiresApiVersion) {
-    const version = config.azureApiVersion ?? "2024-06-01";
+    const version = config.azureApiVersion?.trim() || "2024-06-01";
     chatUrl = withApiVersion(chatUrl, version);
     if (transcriptionUrl) {
       transcriptionUrl = withApiVersion(transcriptionUrl, version);
@@ -199,8 +213,9 @@ export function formatProviderError(
  */
 export async function testProviderConnection(
   config: ProviderRuntimeConfig,
-  fetchImpl: typeof fetch = fetch
+  fetchImpl?: typeof fetch
 ): Promise<ConnectionTestResult> {
+  const effectiveFetch = resolveDefaultFetch(fetchImpl);
   const preset =
     getProviderPreset(config.providerId) ??
     getProviderPreset(DEFAULT_PROVIDER_ID)!;
@@ -221,7 +236,7 @@ export async function testProviderConnection(
   const timer = setTimeout(() => controller.abort(), 15_000);
 
   try {
-    const response = await fetchImpl(probeUrl, {
+    let response = await effectiveFetch(probeUrl, {
       method: "GET",
       headers: {
         ...resolved.headers,
@@ -229,6 +244,29 @@ export async function testProviderConnection(
       },
       signal: controller.signal,
     });
+
+    // Older Ollama builds or custom paths may expose /api/tags even when /v1/models returns 404.
+    if (!response.ok && resolved.preset.id === "ollama") {
+      const ollamaRoot = probeUrl.replace(/\/v1\/models\/?$/, "");
+      if (ollamaRoot && ollamaRoot !== probeUrl) {
+        try {
+          const tagsResp = await effectiveFetch(`${ollamaRoot}/api/tags`, {
+            method: "GET",
+            headers: {
+              ...resolved.headers,
+              Accept: "application/json",
+            },
+            signal: controller.signal,
+          });
+          if (tagsResp.ok) {
+            response = tagsResp;
+          }
+        } catch {
+          // keep original response
+        }
+      }
+    }
+
     clearTimeout(timer);
 
     if (response.ok) {
@@ -305,9 +343,9 @@ function deriveProbeUrl(resolved: ResolvedProviderEndpoints): string {
     return joinUrl(base || "https://api.anthropic.com", "/v1/models");
   }
 
-  // chatUrl .../chat/completions → .../models
+  // chatUrl .../chat/completions(?api-version=...) → .../models(?api-version=...)
   if (resolved.chatUrl.includes("/chat/completions")) {
-    return resolved.chatUrl.replace(/\/chat\/completions.*/, "/models");
+    return resolved.chatUrl.replace("/chat/completions", "/models");
   }
   return joinUrl(resolved.chatUrl, "models");
 }

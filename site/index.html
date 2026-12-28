@@ -2,7 +2,7 @@
 <html lang="en" data-theme="dark">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <title>MeetBrief — Local-First Meeting Recorder &amp; Markdown Notes</title>
     <meta
       name="description"
@@ -27,7 +27,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Azeret+Mono:wght@400;500;600&family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,600;12..96,700&family=Onest:wght@400;500;600;700&display=swap"
       rel="stylesheet"
     />
     <script>
@@ -48,17 +48,31 @@
     <link rel="stylesheet" href="./styles.css" />
   </head>
   <body>
+    <a class="skip-link" href="#top" data-i18n="nav.skip">Skip to content</a>
+
     <header class="site-header">
       <div class="container header-inner">
-        <a class="brand" href="#top" aria-label="MeetBrief">
-          <img src="./meetbrief-icon.svg" alt="" width="28" height="28" />
-          <span class="brand-name">MeetBrief</span>
-        </a>
+        <div class="brand-cluster">
+          <a class="brand" href="#top" aria-label="MeetBrief">
+            <img src="./meetbrief-icon.svg" alt="" width="28" height="28" />
+            <span class="brand-name">MeetBrief</span>
+          </a>
+          <a
+            class="header-release mono"
+            data-repo-link="releases"
+            href="https://github.com/metsanchez/MeetBrief/releases"
+            target="_blank"
+            rel="noreferrer"
+          >
+            <span id="release-pill-text">v0.2.0 beta</span>
+          </a>
+        </div>
 
         <nav class="header-nav" aria-label="Primary navigation">
           <a href="#privacy" data-i18n="nav.privacy">Privacy</a>
           <a href="#providers" data-i18n="nav.providers">Providers</a>
           <a href="#downloads" data-i18n="nav.downloads">Downloads</a>
+          <a href="#features" data-i18n="nav.features">Features</a>
           <a data-repo-link="repo" href="https://github.com/metsanchez/MeetBrief" target="_blank" rel="noreferrer">GitHub</a>
         </nav>
 
@@ -92,20 +106,45 @@
               <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"></path>
             </svg>
           </button>
+
+          <button
+            type="button"
+            class="menu-btn"
+            id="mobile-menu-btn"
+            aria-label="Toggle navigation menu"
+            aria-expanded="false"
+            aria-controls="mobile-nav-panel"
+          >
+            <svg class="icon-menu-open" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <line x1="4" y1="7" x2="20" y2="7"></line>
+              <line x1="4" y1="12" x2="20" y2="12"></line>
+              <line x1="4" y1="17" x2="20" y2="17"></line>
+            </svg>
+            <svg class="icon-menu-close" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M18 6 6 18"></path>
+              <path d="m6 6 12 12"></path>
+            </svg>
+          </button>
         </div>
       </div>
+
+      <nav class="mobile-nav-panel" id="mobile-nav-panel" aria-label="Mobile navigation" hidden>
+        <div class="container mobile-nav-links">
+          <a href="#privacy" data-i18n="nav.privacy">Privacy</a>
+          <a href="#providers" data-i18n="nav.providers">Providers</a>
+          <a href="#downloads" data-i18n="nav.downloads">Downloads</a>
+          <a href="#features" data-i18n="nav.features">Features</a>
+          <a href="#shortcuts" data-i18n="nav.shortcuts">Shortcuts</a>
+          <a data-repo-link="repo" href="https://github.com/metsanchez/MeetBrief" target="_blank" rel="noreferrer">GitHub</a>
+        </div>
+      </nav>
     </header>
 
     <main id="top">
-      <!-- Hero + Interactive Desktop Window Simulator -->
+      <!-- Hero + Interactive Desktop Instrument -->
       <section class="hero">
         <div class="container hero-grid">
           <div class="hero-copy">
-            <a class="release-pill" data-repo-link="releases" href="https://github.com/metsanchez/MeetBrief/releases" target="_blank" rel="noreferrer">
-              <span class="pill-dot" aria-hidden="true"></span>
-              <span id="release-pill-text">MeetBrief v0.2.0 beta</span>
-            </a>
-
             <h1 data-i18n="hero.title">Meeting notes that stay on your machine.</h1>
             <p class="hero-lead" data-i18n="hero.lead">
               MeetBrief records system audio and your microphone together, writes structured Markdown notes using any cloud or offline model, and deletes temporary audio files automatically as soon as the note is saved.
@@ -124,15 +163,29 @@
                 class="btn btn-secondary"
                 id="hero-try-demo-btn"
               >
-                <svg class="hero-demo-icon-play" width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <svg class="hero-demo-icon-play" width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
                   <path d="M8 5.14v14l11-7-11-7z"></path>
                 </svg>
-                <svg class="hero-demo-icon-stop" width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <svg class="hero-demo-icon-stop" width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
                   <rect x="6" y="6" width="12" height="12" rx="2"></rect>
                 </svg>
                 <span id="hero-demo-label" data-i18n="hero.ctaDemo">Try live simulator</span>
               </button>
             </div>
+            <dl class="hero-spec-strip" aria-label="Core specifications">
+              <div>
+                <dt data-i18n="hero.specStackLabel">Runtime</dt>
+                <dd data-i18n="hero.specStackVal">Tauri 2 + Rust</dd>
+              </div>
+              <div>
+                <dt data-i18n="hero.specAudioLabel">Audio retention</dt>
+                <dd data-i18n="hero.specAudioVal">0 B after note saves</dd>
+              </div>
+              <div>
+                <dt data-i18n="hero.specModelsLabel">AI backends</dt>
+                <dd data-i18n="hero.specModelsVal">17 cloud &amp; local presets</dd>
+              </div>
+            </dl>
             <p class="hero-meta" data-i18n="hero.meta">
               Windows, macOS, and Linux. MIT licensed. Built with Tauri 2 and Rust.
             </p>
@@ -140,10 +193,9 @@
 
           <div class="app-preview" aria-label="Interactive MeetBrief preview">
             <div class="window-chrome">
-              <div class="window-dots" aria-hidden="true">
-                <span></span>
-                <span></span>
-                <span></span>
+              <div class="window-id">
+                <span class="dot-live" id="sim-live-dot" aria-hidden="true"></span>
+                <span class="window-title mono">MeetBrief</span>
               </div>
               <div class="preview-tabs" role="tablist" aria-label="App screens">
                 <button type="button" class="preview-tab active" role="tab" aria-selected="true" data-preview="capture" data-i18n="preview.tabCapture">
@@ -156,10 +208,7 @@
                   Split AI
                 </button>
               </div>
-              <span class="window-status">
-                <span class="dot-live" id="sim-live-dot" aria-hidden="true"></span>
-                <span>MeetBrief</span>
-              </span>
+              <span class="window-spec mono" aria-hidden="true">48 kHz · WAV</span>
             </div>
 
             <div class="window-body">
@@ -171,7 +220,7 @@
                 </div>
 
                 <div class="capture-timer-row">
-                  <div>
+                  <div class="capture-heading-col">
                     <div class="capture-title" data-i18n="preview.meetingTitle">Q4 Planning Sync</div>
                     <div class="capture-sub" id="sim-status-text" data-i18n="preview.captureReady">Ready to simulate recording</div>
                   </div>
@@ -187,24 +236,24 @@
 
                 <div class="meter-group">
                   <div class="meter-row">
-                    <span data-i18n="preview.systemLabel">System</span>
+                    <span class="meter-label mono" data-i18n="preview.systemLabel">System</span>
                     <div class="meter-track"><div class="meter-fill meter-sys" id="sim-meter-sys" style="width: 14%"></div></div>
                   </div>
                   <div class="meter-row">
-                    <span data-i18n="preview.micLabel">Mic</span>
+                    <span class="meter-label mono" data-i18n="preview.micLabel">Mic</span>
                     <div class="meter-track"><div class="meter-fill meter-mic" id="sim-meter-mic" style="width: 10%"></div></div>
                   </div>
                 </div>
 
                 <div class="sim-controls">
                   <button type="button" class="sim-btn sim-btn-rec" id="sim-rec-btn">
-                    <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                    <svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
                       <circle cx="12" cy="12" r="8"></circle>
                     </svg>
                     <span data-i18n="sim.start">Start recording</span>
                   </button>
                   <button type="button" class="sim-btn" id="sim-pause-btn" hidden>
-                    <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                    <svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
                       <rect x="6" y="4" width="4" height="16" rx="1"></rect>
                       <rect x="14" y="4" width="4" height="16" rx="1"></rect>
                     </svg>
@@ -250,14 +299,14 @@
                   <div class="pipe-step" data-pipe="1" data-i18n="sim.pipe1">Transcribing audio chunks…</div>
                   <div class="pipe-step" data-pipe="2" data-i18n="sim.pipe2">Generating structured Markdown note…</div>
                   <div class="pipe-step" data-pipe="3" data-i18n="sim.pipe3">Saving ~/.meetbrief/notes/q4-sync.md…</div>
-                  <div class="pipe-step pipe-wipe" data-pipe="4" data-i18n="sim.pipe4">Temporary WAV chunks wiped — 0 B left on disk</div>
+                  <div class="pipe-step pipe-wipe" data-pipe="4" data-i18n="sim.pipe4">Temporary WAV chunks wiped: 0 B left on disk</div>
                 </div>
 
                 <ul class="sim-bookmark-list" id="sim-bookmark-list">
                   <li class="bookmark-sample">
-                    <span class="mono">00:00:12</span>
+                    <span class="mono bm-time">00:00:12</span>
                     <span class="bm-tag" data-i18n="sim.bmDecision">Decision</span>
-                    <span data-i18n="preview.bmText">Ship offline Whisper preset in v0.2</span>
+                    <span class="bm-desc" data-i18n="preview.bmText">Ship offline Whisper preset in v0.2</span>
                   </li>
                 </ul>
 
@@ -273,7 +322,7 @@
               <!-- Tab 2: Interactive Notes, Checkboxes & AI Reformat -->
               <div class="preview-panel" data-panel="notes" role="tabpanel" hidden>
                 <div class="notes-wiped-banner" id="notes-wiped-banner" hidden data-i18n="sim.wipedBanner">
-                  Session processed — temporary audio deleted, Markdown saved.
+                  Session processed: temporary audio deleted, Markdown saved.
                 </div>
                 <div class="notes-preview-grid">
                   <div class="notes-pane">
@@ -337,9 +386,9 @@
 
               <!-- Tab 3: Split AI Routing -->
               <div class="preview-panel" data-panel="split" role="tabpanel" hidden>
-                <div class="route-card">
+                <div class="route-ledger">
                   <div class="route-row">
-                    <div>
+                    <div class="route-info">
                       <div class="route-label" data-i18n="preview.chatRole">Note generation (Chat)</div>
                       <div class="route-model mono" id="preview-chat-route">openrouter · anthropic/claude-sonnet-4</div>
                     </div>
@@ -347,23 +396,21 @@
                   </div>
                   <div class="route-divider" aria-hidden="true"></div>
                   <div class="route-row">
-                    <div>
+                    <div class="route-info">
                       <div class="route-label" data-i18n="preview.sttRole">Transcription (STT)</div>
                       <div class="route-model mono" id="preview-stt-route">groq · whisper-large-v3-turbo</div>
                     </div>
                     <span class="route-pill" id="preview-stt-tag" data-i18n="preview.fastTag">Fast STT</span>
                   </div>
                 </div>
-                <div class="route-card route-card-alt">
-                  <div class="route-row">
-                    <div>
-                      <div class="route-label" data-i18n="preview.offlineOption">Or run 100% offline</div>
-                      <div class="route-model mono">ollama (llama3.1) + local-whisper (8000)</div>
-                    </div>
-                    <button type="button" class="route-switch-btn" id="preview-switch-offline" data-i18n="preview.tryOffline">
-                      Try offline
-                    </button>
+                <div class="route-offline-bar">
+                  <div class="route-info">
+                    <div class="route-label" data-i18n="preview.offlineOption">Or run 100% offline</div>
+                    <div class="route-model mono">ollama (llama3.1) + local-whisper (8000)</div>
                   </div>
+                  <button type="button" class="route-switch-btn" id="preview-switch-offline" data-i18n="preview.tryOffline">
+                    Try offline
+                  </button>
                 </div>
               </div>
             </div>
@@ -371,8 +418,8 @@
         </div>
       </section>
 
-      <!-- Interactive Privacy & Filesystem Lifecycle -->
-      <section class="section" id="privacy">
+      <!-- Interactive Privacy & Filesystem Lifecycle (Recessed Band) -->
+      <section class="section section-band" id="privacy">
         <div class="container">
           <div class="section-intro">
             <h2 data-i18n="privacy.title">Temporary audio disappears when processing ends</h2>
@@ -385,37 +432,37 @@
             <ol class="lifecycle-steps" id="lifecycle-steps">
               <li>
                 <button type="button" class="life-btn active" data-life="1">
-                  <span class="step-num">1</span>
+                  <span class="step-num mono">1</span>
                   <strong data-i18n="privacy.s1Title">Capture</strong>
-                  <span data-i18n="privacy.s1Desc">System and mic streams write temporary chunks under ~/.meetbrief/recordings/.</span>
+                  <span class="life-desc" data-i18n="privacy.s1Desc">System and mic streams write temporary chunks under ~/.meetbrief/recordings/.</span>
                 </button>
               </li>
               <li>
                 <button type="button" class="life-btn" data-life="2">
-                  <span class="step-num">2</span>
+                  <span class="step-num mono">2</span>
                   <strong data-i18n="privacy.s2Title">Transcribe &amp; summarize</strong>
-                  <span data-i18n="privacy.s2Desc">Chunks go strictly to the endpoints you configured, or stay on localhost.</span>
+                  <span class="life-desc" data-i18n="privacy.s2Desc">Chunks go strictly to the endpoints you configured, or stay on localhost.</span>
                 </button>
               </li>
               <li>
                 <button type="button" class="life-btn" data-life="3">
-                  <span class="step-num">3</span>
+                  <span class="step-num mono">3</span>
                   <strong data-i18n="privacy.s3Title">Save Markdown</strong>
-                  <span data-i18n="privacy.s3Desc">Summary, tasks, and transcript save locally in ~/.meetbrief/notes/.</span>
+                  <span class="life-desc" data-i18n="privacy.s3Desc">Summary, tasks, and transcript save locally in ~/.meetbrief/notes/.</span>
                 </button>
               </li>
               <li>
                 <button type="button" class="life-btn" data-life="4">
-                  <span class="step-num">4</span>
+                  <span class="step-num mono">4</span>
                   <strong data-i18n="privacy.s4Title">Wipe audio</strong>
-                  <span data-i18n="privacy.s4Desc">Recording chunks and session folder are deleted. Imported files stay untouched.</span>
+                  <span class="life-desc" data-i18n="privacy.s4Desc">Recording chunks and session folder are deleted. Imported files stay untouched.</span>
                 </button>
               </li>
             </ol>
 
             <div class="fs-viewer" aria-live="polite">
               <div class="fs-head">
-                <span class="mono">~/.meetbrief/</span>
+                <span class="mono fs-root">~/.meetbrief/</span>
                 <div class="fs-head-actions">
                   <button type="button" class="fs-play-btn" id="fs-play-btn">
                     <svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
@@ -501,7 +548,7 @@
 
             <div class="terminal-box config-box">
               <div class="terminal-head">
-                <span class="mono">~/.meetbrief/config.json</span>
+                <span class="mono terminal-title">~/.meetbrief/config.json</span>
                 <button type="button" class="copy-btn" id="copy-config-btn" data-i18n="providers.copyConfig">
                   Copy JSON
                 </button>
@@ -512,8 +559,8 @@
         </div>
       </section>
 
-      <!-- Live Releases & Downloads -->
-      <section class="section" id="downloads">
+      <!-- Live Releases & Downloads (Recessed Band) -->
+      <section class="section section-band" id="downloads">
         <div class="container">
           <div class="section-intro">
             <h2 data-i18n="downloads.title">Download MeetBrief</h2>
@@ -593,19 +640,19 @@
 
           <div class="dl-terminal-wrap" id="terminal-install">
             <div class="dl-terminal-head">
-              <div>
+              <div class="dl-terminal-copy">
                 <h3 data-i18n="downloads.terminalTitle">Or install &amp; run via terminal</h3>
                 <p id="build-prereq-text" class="dl-terminal-sub" data-i18n="downloads.terminalPrereqWin">Requires Node.js 20+, Rust, and C++ Build Tools (WebView2 is built into Windows 11).</p>
               </div>
               <div class="os-tabs" role="tablist" aria-label="Operating system">
-                <button type="button" class="os-tab active" data-build-os="windows">Windows</button>
-                <button type="button" class="os-tab" data-build-os="macos">macOS</button>
-                <button type="button" class="os-tab" data-build-os="linux">Linux</button>
+                <button type="button" class="os-tab active" role="tab" aria-selected="true" data-build-os="windows">Windows</button>
+                <button type="button" class="os-tab" role="tab" aria-selected="false" data-build-os="macos">macOS</button>
+                <button type="button" class="os-tab" role="tab" aria-selected="false" data-build-os="linux">Linux</button>
               </div>
             </div>
             <div class="terminal-box">
               <div class="terminal-head">
-                <span class="mono" id="build-shell-label">powershell</span>
+                <span class="mono terminal-title" id="build-shell-label">powershell</span>
                 <button type="button" class="copy-btn" id="copy-cmd-btn" data-i18n="install.copy">
                   Copy
                 </button>
@@ -620,7 +667,7 @@
         </div>
       </section>
 
-      <!-- Features & 16 Meeting Apps -->
+      <!-- Features & 16 Meeting Apps (Editorial Ledger) -->
       <section class="section" id="features">
         <div class="container two-col-editorial">
           <div>
@@ -691,7 +738,7 @@
       </section>
 
       <!-- Keyboard Shortcuts & Developer Checks -->
-      <section class="section" id="shortcuts">
+      <section class="section section-band" id="shortcuts">
         <div class="container install-grid">
           <div>
             <h2 data-i18n="shortcuts.title">Keyboard shortcuts</h2>
@@ -732,7 +779,7 @@
             </p>
             <div class="terminal-box">
               <div class="terminal-head">
-                <span class="mono">test &amp; build</span>
+                <span class="mono terminal-title">test &amp; build</span>
                 <button type="button" class="copy-btn" id="copy-test-btn" data-i18n="install.copy">
                   Copy
                 </button>
@@ -755,7 +802,7 @@ npm run build</code></pre>
           <img src="./meetbrief-icon.png" alt="MeetBrief" width="28" height="28" />
           <div>
             <strong>MeetBrief</strong>
-            <span data-i18n="footer.copy">MIT License — Metehan Yanık</span>
+            <span data-i18n="footer.copy">MIT License · Metehan Yanık</span>
           </div>
         </div>
         <div class="footer-links">

@@ -91,6 +91,7 @@ export interface DiscoveredLocalServer {
   baseUrl: string;
   kind: "chat" | "transcription" | "both";
   models: string[];
+  runningModels?: string[];
 }
 
 export interface GlobalActionItem {

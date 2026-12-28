@@ -1,5 +1,6 @@
 mod audio;
 mod commands;
+mod local_ai;
 mod tray;
 
 use commands::RecorderState;
@@ -36,6 +37,8 @@ pub fn run() {
             commands::get_audio_levels,
             commands::check_zoom_running,
             commands::detect_active_meetings,
+            commands::discover_local_ai_servers,
+            commands::local_http_request,
             commands::update_tray_state,
         ])
         .run(tauri::generate_context!())

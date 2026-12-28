@@ -1,7 +1,6 @@
 (function () {
   "use strict";
 
-  // Detect active GitHub repository case-insensitively
   var detectedRepo = "metsanchez/MeetBrief";
   var fallbackRepo = "metsanchez/meetbrief";
 
@@ -58,7 +57,7 @@
     en: {
       exec: "Summary\nShipped v0.2.0 with automatic temporary audio deletion, 17 AI providers, and split STT/Chat setup.\n\nNext step\nVerify unsigned builds on Windows, macOS, and Linux.",
       slack: "*Q4 Planning Sync*\n• Temporary WAV chunks auto-delete right after note save\n• Split providers verified (OpenRouter + Groq / Ollama + Local Whisper)\n• Action: Publish v0.2.0 installers",
-      email: "Subject: Q4 Planning Sync — Recap\n\nHi team,\n\nWe confirmed v0.2.0 ships with auto audio cleanup and split AI provider support. Beta builds are queued for Windows, macOS, and Linux.\n\nBest,"
+      email: "Subject: Q4 Planning Sync Recap\n\nHi team,\n\nWe confirmed v0.2.0 ships with automatic audio cleanup and split AI provider support. Beta builds are queued for Windows, macOS, and Linux.\n\nBest,"
     },
     tr: {
       exec: "Özet\nv0.2.0 ile geçici ses dosyaları otomatik siliniyor; 17 AI sağlayıcısı ve ayrık Chat/STT ayarları hazır.\n\nSonraki adım\nWindows, macOS ve Linux paketlerini test et.",
@@ -70,7 +69,7 @@
   var FS_STATES = {
     en: {
       1: {
-        badge: "Step 1 — Recording",
+        badge: "Step 1: Recording",
         wiped: false,
         summary: "Raw audio chunks are stored temporarily only while the meeting is active.",
         rows: [
@@ -81,7 +80,7 @@
         ]
       },
       2: {
-        badge: "Step 2 — Processing",
+        badge: "Step 2: Processing",
         wiped: false,
         summary: "Audio goes only to your selected STT endpoint (or localhost Whisper). No MeetBrief server exists.",
         rows: [
@@ -92,7 +91,7 @@
         ]
       },
       3: {
-        badge: "Step 3 — Saved",
+        badge: "Step 3: Saved",
         wiped: false,
         summary: "Your structured Markdown note and companion transcript are written to ~/.meetbrief/notes/.",
         rows: [
@@ -103,7 +102,7 @@
         ]
       },
       4: {
-        badge: "Step 4 — Audio wiped",
+        badge: "Step 4: Audio wiped",
         wiped: true,
         summary: "Temporary WAV chunks and their session folder are deleted automatically. 0 B of recorded audio remains.",
         rows: [
@@ -116,7 +115,7 @@
     },
     tr: {
       1: {
-        badge: "Adım 1 — Kayıtta",
+        badge: "Adım 1: Kayıtta",
         wiped: false,
         summary: "Ham ses parçaları yalnızca toplantı sürerken geçici olarak yazılır.",
         rows: [
@@ -127,7 +126,7 @@
         ]
       },
       2: {
-        badge: "Adım 2 — İşleniyor",
+        badge: "Adım 2: İşleniyor",
         wiped: false,
         summary: "Ses yalnızca seçtiğiniz transkripsiyon adresine (veya localhost Whisper'a) gider. MeetBrief sunucusu yoktur.",
         rows: [
@@ -138,7 +137,7 @@
         ]
       },
       3: {
-        badge: "Adım 3 — Kaydedildi",
+        badge: "Adım 3: Kaydedildi",
         wiped: false,
         summary: "Toplantı notu ve transkript ~/.meetbrief/notes/ klasörüne düz Markdown olarak yazılır.",
         rows: [
@@ -149,7 +148,7 @@
         ]
       },
       4: {
-        badge: "Adım 4 — Ses silindi",
+        badge: "Adım 4: Ses silindi",
         wiped: true,
         summary: "Geçici WAV parçaları ve oturum klasörü otomatik silinir. Diskte 0 B ham kayıt kalır.",
         rows: [
@@ -165,15 +164,24 @@
   var I18N = {
     en: {
       pageTitle: "MeetBrief — Local-First Meeting Recorder & Markdown Notes",
+      "nav.skip": "Skip to content",
       "nav.privacy": "Privacy",
       "nav.providers": "Providers",
       "nav.downloads": "Downloads",
+      "nav.features": "Features",
+      "nav.shortcuts": "Shortcuts",
       "nav.search": "Commands",
       "hero.title": "Meeting notes that stay on your machine.",
       "hero.lead": "MeetBrief records system audio and your microphone together, writes structured Markdown notes using any cloud or offline model, and deletes temporary audio files automatically as soon as the note is saved.",
       "hero.ctaPrimary": "Download v0.2.0",
       "hero.ctaDemo": "Try live simulator",
       "hero.ctaDemoStop": "Stop & process demo",
+      "hero.specStackLabel": "Runtime",
+      "hero.specStackVal": "Tauri 2 + Rust",
+      "hero.specAudioLabel": "Audio retention",
+      "hero.specAudioVal": "0 B after note saves",
+      "hero.specModelsLabel": "AI backends",
+      "hero.specModelsVal": "17 cloud & local presets",
       "hero.meta": "Windows, macOS, and Linux. MIT licensed. Built with Tauri 2 and Rust.",
       "preview.tabCapture": "Capture",
       "preview.tabNotes": "Notes",
@@ -220,12 +228,12 @@
       "sim.bmQuestion": "Question",
       "sim.bmDefaultText": "Captured during live simulation",
       "sim.bmAdded": "Bookmark added",
-      "sim.startedToast": "Simulator recording started — try Pause, Mute, or bookmarks.",
+      "sim.startedToast": "Simulator recording started. Try Pause, Mute, or bookmarks.",
       "sim.pipe1": "Transcribing audio chunks…",
       "sim.pipe2": "Generating structured Markdown note…",
       "sim.pipe3": "Saving ~/.meetbrief/notes/q4-sync.md…",
-      "sim.pipe4": "Temporary WAV chunks wiped — 0 B left on disk",
-      "sim.wipedBanner": "Session processed — temporary audio deleted, Markdown saved.",
+      "sim.pipe4": "Temporary WAV chunks wiped: 0 B left on disk",
+      "sim.wipedBanner": "Session processed: temporary audio deleted, Markdown saved.",
       "privacy.title": "Temporary audio disappears when processing ends",
       "privacy.lead": "Click each step below to see what lives on your disk during a meeting. Raw audio is treated as scratch data and removed as soon as your Markdown note is written.",
       "privacy.playSteps": "Play steps",
@@ -247,7 +255,7 @@
       "providers.sttLabel": "Transcription (STT)",
       "providers.copyConfig": "Copy JSON",
       "providers.copied": "Copied",
-      "combo.modeOffline": "100% offline — nothing leaves your device",
+      "combo.modeOffline": "100% offline: nothing leaves your device",
       "combo.modeHybrid": "Hybrid (local + cloud)",
       "combo.modeCloud": "Cloud providers",
       "combo.keyNone": "No API key needed",
@@ -261,7 +269,7 @@
       "downloads.macDesc": "macOS 12+ · Apple Silicon & Intel .dmg",
       "downloads.linuxDesc": "Ubuntu / Debian / Arch · .AppImage / .deb",
       "downloads.getLinux": "Download for Linux",
-      "downloads.buildingMeta": "Release build pending — open Releases",
+      "downloads.buildingMeta": "Release build pending · open Releases",
       "downloads.terminalTitle": "Or install & run via terminal",
       "downloads.terminalPrereqWin": "Requires Node.js 20+, Rust, and C++ Build Tools (WebView2 is built into Windows 11).",
       "downloads.terminalPrereqMac": "Requires Xcode Command Line Tools, Node.js 20+, and Rust.",
@@ -296,7 +304,7 @@
       "shortcuts.bookmark": "Add live bookmark",
       "shortcuts.palette": "Command palette",
       "shortcuts.save": "Save settings / note",
-      "footer.copy": "MIT License — Metehan Yanık",
+      "footer.copy": "MIT License · Metehan Yanık",
       "footer.releases": "Releases",
       "footer.security": "Security",
       "cmd.placeholder": "Search actions...",
@@ -311,15 +319,24 @@
     },
     tr: {
       pageTitle: "MeetBrief — Toplantı Ses Kaydı ve Markdown Not Uygulaması",
+      "nav.skip": "İçeriğe geç",
       "nav.privacy": "Gizlilik",
       "nav.providers": "Sağlayıcılar",
       "nav.downloads": "İndir",
+      "nav.features": "Özellikler",
+      "nav.shortcuts": "Kısayollar",
       "nav.search": "Komutlar",
       "hero.title": "Bilgisayarınızdan çıkmayan toplantı notları.",
       "hero.lead": "MeetBrief sistem sesini ve mikrofonunuzu birlikte kaydeder, seçtiğiniz bulut veya yerel modelle düzenli Markdown notları çıkarır ve not kaydedildikten sonra geçici ses dosyalarını cihazdan otomatik siler.",
       "hero.ctaPrimary": "v0.2.0 indir",
       "hero.ctaDemo": "Simülatörü dene",
       "hero.ctaDemoStop": "Durdur ve işle",
+      "hero.specStackLabel": "Altyapı",
+      "hero.specStackVal": "Tauri 2 + Rust",
+      "hero.specAudioLabel": "Ses kalıntısı",
+      "hero.specAudioVal": "Not sonrası 0 B",
+      "hero.specModelsLabel": "AI motorları",
+      "hero.specModelsVal": "17 bulut ve yerel hazır ayar",
       "hero.meta": "Windows, macOS ve Linux. MIT lisanslı. Tauri 2 ve Rust ile yazıldı.",
       "preview.tabCapture": "Kayıt",
       "preview.tabNotes": "Notlar",
@@ -366,12 +383,12 @@
       "sim.bmQuestion": "Soru",
       "sim.bmDefaultText": "Canlı deneme sırasında eklendi",
       "sim.bmAdded": "Yer imi eklendi",
-      "sim.startedToast": "Simülasyon başladı — Duraklat, Mikrofon veya yer imi deneyin.",
+      "sim.startedToast": "Simülasyon başladı. Duraklat, Mikrofon veya yer imi deneyin.",
       "sim.pipe1": "Ses parçaları metne çevriliyor…",
       "sim.pipe2": "Markdown not üretiliyor…",
       "sim.pipe3": "~/.meetbrief/notes/q4-sync.md kaydediliyor…",
-      "sim.pipe4": "Geçici WAV parçaları silindi — diskte 0 B kaldı",
-      "sim.wipedBanner": "İşlem bitti — geçici ses silindi, Markdown not kaydedildi.",
+      "sim.pipe4": "Geçici WAV parçaları silindi: diskte 0 B kaldı",
+      "sim.wipedBanner": "İşlem bitti: geçici ses silindi, Markdown not kaydedildi.",
       "privacy.title": "İşlem bitince geçici ses dosyaları silinir",
       "privacy.lead": "Aşağıdaki adımlara tıklayarak toplantı sırasında diskinizde ne tutulduğunu görebilirsiniz. Ham ses yalnızca not üretilene kadar durur, sonra silinir.",
       "privacy.playSteps": "Adımları oynat",
@@ -393,7 +410,7 @@
       "providers.sttLabel": "Transkripsiyon (STT)",
       "providers.copyConfig": "JSON Kopyala",
       "providers.copied": "Kopyalandı",
-      "combo.modeOffline": "%100 çevrimdışı — veri cihazdan çıkmaz",
+      "combo.modeOffline": "%100 çevrimdışı: veri cihazdan çıkmaz",
       "combo.modeHybrid": "Karma (yerel + bulut)",
       "combo.modeCloud": "Bulut sağlayıcıları",
       "combo.keyNone": "API anahtarı gerekmez",
@@ -407,7 +424,7 @@
       "downloads.macDesc": "macOS 12+ · Apple Silicon ve Intel .dmg",
       "downloads.linuxDesc": "Ubuntu / Debian / Arch · .AppImage / .deb",
       "downloads.getLinux": "Linux için indir",
-      "downloads.buildingMeta": "Paket hazırlanıyor — Releases sayfasına gidin",
+      "downloads.buildingMeta": "Paket hazırlanıyor · Releases sayfasına gidin",
       "downloads.terminalTitle": "Veya terminal ile kur ve çalıştır",
       "downloads.terminalPrereqWin": "Node.js 20+, Rust ve C++ Build Tools gerekir (Windows 11'de WebView2 hazır gelir).",
       "downloads.terminalPrereqMac": "Xcode Command Line Tools, Node.js 20+ ve Rust gerekir.",
@@ -442,7 +459,7 @@
       "shortcuts.bookmark": "Canlı yer imi ekle",
       "shortcuts.palette": "Komut paleti",
       "shortcuts.save": "Ayarları / notu kaydet",
-      "footer.copy": "MIT Lisansı — Metehan Yanık",
+      "footer.copy": "MIT Lisansı · Metehan Yanık",
       "footer.releases": "Sürümler",
       "footer.security": "Güvenlik",
       "cmd.placeholder": "Eylem ara...",
@@ -554,7 +571,7 @@
         applyRepoLinks(repoSlug);
         var tag = release.tag_name || "v0.2.0";
         var pill = document.getElementById("release-pill-text");
-        if (pill) pill.textContent = "MeetBrief " + tag;
+        if (pill) pill.textContent = tag;
         var assets = Array.isArray(release.assets) ? release.assets : [];
         if (assets.length === 0) return;
 
@@ -646,6 +663,27 @@
     });
   }
 
+  // Mobile navigation drawer
+  var mobileMenuBtn = document.getElementById("mobile-menu-btn");
+  var mobileNavPanel = document.getElementById("mobile-nav-panel");
+
+  function closeMobileNav() {
+    if (!mobileMenuBtn || !mobileNavPanel) return;
+    mobileNavPanel.hidden = true;
+    mobileMenuBtn.setAttribute("aria-expanded", "false");
+  }
+
+  if (mobileMenuBtn && mobileNavPanel) {
+    mobileMenuBtn.addEventListener("click", function () {
+      var willOpen = mobileNavPanel.hidden;
+      mobileNavPanel.hidden = !willOpen;
+      mobileMenuBtn.setAttribute("aria-expanded", willOpen ? "true" : "false");
+    });
+    mobileNavPanel.querySelectorAll("a").forEach(function (link) {
+      link.addEventListener("click", closeMobileNav);
+    });
+  }
+
   // Theme & Language toggles
   var themeBtn = document.getElementById("theme-toggle");
   function toggleTheme() {
@@ -668,7 +706,7 @@
   });
 
   // Live Recording Simulator
-  var simState = "idle"; // idle | recording | paused | processing
+  var simState = "idle";
   var simSeconds = 0;
   var simMuted = false;
   var simTimer = null;
@@ -693,7 +731,7 @@
     var bars = wf.querySelectorAll("span");
     bars.forEach(function (bar, i) {
       if (!active || paused) {
-        bar.style.height = paused ? "7px" : "5px";
+        bar.style.height = paused ? "8px" : "5px";
         return;
       }
       var wave = prefersReducedMotion ? 12 + ((i * 5) % 12) : 6 + Math.floor(Math.random() * 20);
@@ -748,8 +786,8 @@
   function stopSimTimers() {
     if (simTimer) { clearInterval(simTimer); simTimer = null; }
     if (simMeterTimer) { clearInterval(simMeterTimer); simMeterTimer = null; }
-    document.getElementById("sim-meter-sys").style.width = "12%";
-    document.getElementById("sim-meter-mic").style.width = "8%";
+    document.getElementById("sim-meter-sys").style.width = "14%";
+    document.getElementById("sim-meter-mic").style.width = "10%";
     setWaveformBars(false, false);
   }
 
@@ -847,19 +885,20 @@
       var li = document.createElement("li");
       li.className = "bookmark-sample";
       var ts = document.createElement("span");
-      ts.className = "mono";
+      ts.className = "mono bm-time";
       ts.textContent = fmtTime(simSeconds);
       var tag = document.createElement("span");
       tag.className = "bm-tag";
       tag.textContent = labelMap[kind] || kind;
       var txt = document.createElement("span");
+      txt.className = "bm-desc";
       txt.textContent = dict["sim.bmDefaultText"];
       li.appendChild(ts);
       li.appendChild(tag);
       li.appendChild(txt);
       var list = document.getElementById("sim-bookmark-list");
       list.insertBefore(li, list.firstChild);
-      showToast((labelMap[kind] || kind) + " · " + fmtTime(simSeconds) + " — " + dict["sim.bmAdded"]);
+      showToast((labelMap[kind] || kind) + " · " + fmtTime(simSeconds) + " · " + dict["sim.bmAdded"]);
     });
   });
 
@@ -1092,7 +1131,7 @@
 
   function flashCopyBtn(btn, defaultKey, copiedKey) {
     btn.classList.add("is-copied");
-    btn.textContent = "✓ " + I18N[currentLang][copiedKey];
+    btn.textContent = I18N[currentLang][copiedKey];
     setTimeout(function () {
       btn.classList.remove("is-copied");
       btn.textContent = I18N[currentLang][defaultKey];
@@ -1205,6 +1244,7 @@
   var cmdCloseBtn = document.getElementById("cmd-close-btn");
 
   function openCmd() {
+    closeMobileNav();
     cmdOverlay.hidden = false;
     cmdInput.value = "";
     cmdActiveIdx = 0;
@@ -1228,6 +1268,10 @@
       e.preventDefault();
       if (cmdOverlay.hidden) openCmd();
       else closeCmd();
+      return;
+    }
+    if (e.key === "Escape" && mobileNavPanel && !mobileNavPanel.hidden) {
+      closeMobileNav();
       return;
     }
     if (cmdOverlay.hidden) return;

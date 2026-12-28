@@ -1,4 +1,5 @@
 use crate::audio::{self, AudioRecorder};
+use crate::local_ai::{self, DiscoveredLocalServer, LocalHttpRequest, LocalHttpResponse};
 use crate::tray::{self, TrayStateHolder};
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -585,6 +586,19 @@ pub async fn check_zoom_running() -> bool {
     })
     .await
     .unwrap_or(false)
+}
+
+#[tauri::command]
+pub async fn discover_local_ai_servers(
+    timeout_ms: Option<u64>,
+    custom_ollama_host: Option<String>,
+) -> Vec<DiscoveredLocalServer> {
+    local_ai::discover_local_ai_servers(timeout_ms, custom_ollama_host).await
+}
+
+#[tauri::command]
+pub async fn local_http_request(request: LocalHttpRequest) -> Result<LocalHttpResponse, String> {
+    local_ai::execute_local_http_request(request).await
 }
 
 #[tauri::command]

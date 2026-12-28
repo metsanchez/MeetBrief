@@ -1,6 +1,11 @@
-import { describe, it, expect, vi } from "vitest";
+import { describe, it, expect, vi, afterEach } from "vitest";
+import { invoke } from "@tauri-apps/api/core";
 import {
+  createTauriLoopbackFetch,
   fetchProviderModels,
+  isLoopbackUrl,
+  isTauriRuntime,
+  normalizeOllamaRoot,
   scanLocalAiServers,
 } from "../../src/services/localDiscovery";
 
@@ -9,18 +14,77 @@ function jsonResponse(data: unknown, status = 200): Response {
     ok: status >= 200 && status < 300,
     status,
     json: async () => data,
+    text: async () => JSON.stringify(data),
+  } as unknown as Response;
+}
+
+function malformedJsonResponse(raw = "{not-json", status = 200): Response {
+  return {
+    ok: status >= 200 && status < 300,
+    status,
+    json: async () => {
+      throw new SyntaxError("Unexpected token");
+    },
+    text: async () => raw,
   } as unknown as Response;
 }
 
 describe("localDiscovery service", () => {
-  it("discovers reachable Ollama, LM Studio, llama.cpp, Jan and Local Whisper servers and ignores unreachable ports", async () => {
+  afterEach(() => {
+    delete (window as unknown as Record<string, unknown>).__TAURI_INTERNALS__;
+    vi.clearAllMocks();
+  });
+
+  it("identifies loopback URLs strictly and normalizes Ollama host formats", () => {
+    expect(isLoopbackUrl("http://localhost:11434/api/tags")).toBe(true);
+    expect(isLoopbackUrl("http://127.0.0.1:8000/v1/audio/transcriptions")).toBe(true);
+    expect(isLoopbackUrl("http://[::1]:1234/v1/models")).toBe(true);
+
+    expect(isLoopbackUrl("https://localhost:11434/api/tags")).toBe(false);
+    expect(isLoopbackUrl("https://api.openai.com/v1/models")).toBe(false);
+    expect(isLoopbackUrl("http://192.168.1.50:11434/api/tags")).toBe(false);
+    expect(isLoopbackUrl("not-a-url")).toBe(false);
+
+    expect(normalizeOllamaRoot("http://localhost:11434/v1")).toBe("http://localhost:11434");
+    expect(normalizeOllamaRoot("0.0.0.0:11435")).toBe("http://127.0.0.1:11435");
+    expect(normalizeOllamaRoot(":11436")).toBe("http://127.0.0.1:11436");
+    expect(normalizeOllamaRoot("[::]:11437")).toBe("http://127.0.0.1:11437");
+    expect(normalizeOllamaRoot("http://127.0.0.1:11438/api/tags")).toBe("http://127.0.0.1:11438");
+    expect(normalizeOllamaRoot("")).toBeNull();
+  });
+
+  it("discovers all simultaneous local servers (Ollama with /api/ps running model, LM Studio, llama.cpp 9931 & 8080, Jan, Local Whisper)", async () => {
     const mockFetch = vi.fn(async (input: RequestInfo | URL) => {
       const url = String(input);
       if (url === "http://localhost:11434/api/tags") {
-        return jsonResponse({ models: [{ name: "qwen2.5" }, { name: "llama3.1" }, { name: "llama3.1" }] });
+        return jsonResponse({
+          models: [
+            { name: "qwen2.5-coder:7b-instruct" },
+            { name: "llama3.1:8b" },
+            { name: "qwen3.5:9b" },
+            { name: "llama3.1:8b" },
+          ],
+        });
+      }
+      if (url === "http://localhost:11434/api/ps") {
+        return jsonResponse({
+          models: [{ name: "qwen3.5:9b" }],
+        });
       }
       if (url === "http://localhost:1234/v1/models") {
         return jsonResponse({ data: [{ id: "mistral-7b" }] });
+      }
+      if (url === "http://localhost:9931/v1/models") {
+        return jsonResponse({ data: [{ id: "llama-cpp-local" }] });
+      }
+      if (url === "http://localhost:8080/v1/models") {
+        return jsonResponse({}, 404);
+      }
+      if (url === "http://localhost:8080/health") {
+        return jsonResponse({ status: "ok" }, 200);
+      }
+      if (url === "http://localhost:1337/v1/models") {
+        return jsonResponse({ data: [{ id: "jan-llama3" }] });
       }
       if (url === "http://localhost:8000/v1/models") {
         return jsonResponse({ data: [] }, 404);
@@ -33,31 +97,213 @@ describe("localDiscovery service", () => {
 
     const found = await scanLocalAiServers(mockFetch, 500);
 
-    expect(found.map((s) => s.providerId)).toEqual(
-      expect.arrayContaining(["ollama", "lm-studio", "local-whisper"])
-    );
-    expect(found.some((s) => s.providerId === "llama-cpp")).toBe(false);
-    expect(found.some((s) => s.providerId === "jan")).toBe(false);
+    expect(found.map((s) => s.id)).toEqual([
+      "ollama",
+      "lm-studio",
+      "llama-cpp-9931",
+      "llama-cpp-8080",
+      "jan",
+      "local-whisper",
+    ]);
 
     const ollama = found.find((s) => s.id === "ollama")!;
-    expect(ollama.models).toEqual(["llama3.1", "qwen2.5"]);
     expect(ollama.baseUrl).toBe("http://localhost:11434/v1");
+    expect(ollama.runningModels).toEqual(["qwen3.5:9b"]);
+    // Running model must appear first, followed by sorted remaining models
+    expect(ollama.models).toEqual([
+      "qwen3.5:9b",
+      "llama3.1:8b",
+      "qwen2.5-coder:7b-instruct",
+    ]);
 
     const whisper = found.find((s) => s.id === "local-whisper")!;
     expect(whisper.kind).toBe("transcription");
     expect(whisper.models).toEqual([]);
   });
 
-  it("returns empty array cleanly when no local servers respond", async () => {
-    const mockFetch = vi.fn().mockRejectedValue(new Error("offline")) as unknown as typeof fetch;
-    const found = await scanLocalAiServers(mockFetch, 200);
+  it("falls back to 127.0.0.1 when localhost fails and falls back to /v1/models when /api/tags returns 404", async () => {
+    const mockFetch = vi.fn(async (input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url.startsWith("http://localhost:")) {
+        throw new Error("IPv6 ::1 connection refused");
+      }
+      if (url === "http://127.0.0.1:11434/api/tags") {
+        return jsonResponse({}, 404);
+      }
+      if (url === "http://127.0.0.1:11434/api/ps") {
+        return jsonResponse({ models: [{ model: "deepseek-r1:8b" }] });
+      }
+      if (url === "http://127.0.0.1:11434/v1/models") {
+        return jsonResponse({
+          data: [{ id: "gemma3:4b" }, { id: "deepseek-r1:8b" }],
+        });
+      }
+      if (url === "http://127.0.0.1:8000/v1/models") {
+        return jsonResponse({ data: [{ id: "whisper-small" }] });
+      }
+      throw new Error("ECONNREFUSED");
+    }) as unknown as typeof fetch;
+
+    const found = await scanLocalAiServers(mockFetch, 500);
+    const ollama = found.find((s) => s.id === "ollama")!;
+    expect(ollama).toBeDefined();
+    expect(ollama.baseUrl).toBe("http://127.0.0.1:11434/v1");
+    expect(ollama.runningModels).toEqual(["deepseek-r1:8b"]);
+    expect(ollama.models).toEqual(["deepseek-r1:8b", "gemma3:4b"]);
+
+    const whisper = found.find((s) => s.id === "local-whisper")!;
+    expect(whisper).toBeDefined();
+    expect(whisper.baseUrl).toBe("http://127.0.0.1:8000/v1");
+    expect(whisper.models).toEqual(["whisper-small"]);
+  });
+
+  it("discovers Ollama on a custom host/port and handles malformed JSON & empty model lists cleanly", async () => {
+    const mockFetch = vi.fn(async (input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url === "http://127.0.0.1:11435/api/tags") {
+        return malformedJsonResponse("{broken");
+      }
+      if (url === "http://127.0.0.1:11435/api/ps") {
+        return jsonResponse({ models: [] });
+      }
+      throw new Error("ECONNREFUSED");
+    }) as unknown as typeof fetch;
+
+    const found = await scanLocalAiServers(mockFetch, 500, {
+      customOllamaHost: "0.0.0.0:11435",
+    });
+
+    expect(found).toHaveLength(1);
+    expect(found[0].id).toBe("ollama");
+    expect(found[0].baseUrl).toBe("http://127.0.0.1:11435/v1");
+    expect(found[0].models).toEqual([]);
+    expect(found[0].runningModels).toBeUndefined();
+  });
+
+  it("uses native Rust Tauri command when __TAURI_INTERNALS__ is present and falls back if invoke fails", async () => {
+    (window as unknown as Record<string, unknown>).__TAURI_INTERNALS__ = {};
+    expect(isTauriRuntime()).toBe(true);
+
+    vi.mocked(invoke).mockResolvedValueOnce([
+      {
+        id: "ollama",
+        providerId: "ollama",
+        name: "Ollama",
+        baseUrl: "http://127.0.0.1:11434/v1",
+        kind: "chat",
+        models: ["qwen2.5-coder:7b-instruct", "qwen3.5:9b"],
+        runningModels: ["qwen3.5:9b"],
+      },
+    ]);
+
+    const found = await scanLocalAiServers(undefined, 2000, {
+      customOllamaHost: "http://127.0.0.1:11434/v1",
+    });
+
+    expect(invoke).toHaveBeenCalledWith("discover_local_ai_servers", {
+      timeoutMs: 2000,
+      customOllamaHost: "http://127.0.0.1:11434/v1",
+    });
+    expect(found).toHaveLength(1);
+    expect(found[0].runningModels).toEqual(["qwen3.5:9b"]);
+    expect(found[0].models).toEqual(["qwen3.5:9b", "qwen2.5-coder:7b-instruct"]);
+
+    // When native invoke throws, gracefully falls back to browser fetch
+    vi.mocked(invoke).mockRejectedValueOnce(new Error("command unavailable"));
+    const originalFetch = globalThis.fetch;
+    globalThis.fetch = vi.fn().mockRejectedValue(new Error("offline")) as unknown as typeof fetch;
+    try {
+      const fallbackFound = await scanLocalAiServers(undefined, 200);
+      expect(fallbackFound).toEqual([]);
+    } finally {
+      globalThis.fetch = originalFetch;
+    }
+  });
+
+  it("routes loopback HTTP requests through Rust local_http_request and leaves remote URLs on standard fetch", async () => {
+    const remoteFetch = vi.fn(async () => jsonResponse({ data: [{ id: "gpt-4o" }] })) as unknown as typeof fetch;
+    const proxyFetch = createTauriLoopbackFetch(remoteFetch);
+
+    // Remote HTTPS goes straight to standard fetch
+    const remoteResp = await proxyFetch("https://api.openai.com/v1/models", {
+      method: "GET",
+      headers: { Authorization: "Bearer sk-test" },
+    });
+    expect(remoteResp.ok).toBe(true);
+    expect(remoteFetch).toHaveBeenCalledTimes(1);
+    expect(invoke).not.toHaveBeenCalled();
+
+    // Localhost JSON POST goes through Rust local_http_request and streams SSE response
+    const sseBody = `data: ${JSON.stringify({ choices: [{ delta: { content: "yerel yanit" } }] })}\n\ndata: [DONE]\n\n`;
+    vi.mocked(invoke).mockResolvedValueOnce({
+      status: 200,
+      headers: { "content-type": "text/event-stream" },
+      body: sseBody,
+    });
+
+    const localResp = await proxyFetch("http://localhost:11434/v1/chat/completions", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ model: "qwen3.5:9b", messages: [], stream: true }),
+    });
+    expect(localResp.ok).toBe(true);
+    expect(invoke).toHaveBeenCalledWith("local_http_request", {
+      request: expect.objectContaining({
+        url: "http://localhost:11434/v1/chat/completions",
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+      }),
+    });
+    expect(await localResp.text()).toBe(sseBody);
+
+    // Localhost FormData POST serializes multipart as bodyBase64 for Local Whisper
+    vi.mocked(invoke).mockResolvedValueOnce({
+      status: 200,
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ text: "ses metni" }),
+    });
+    const form = new FormData();
+    form.append("model", "whisper-1");
+    form.append("file", new Blob([new Uint8Array([1, 2, 3])], { type: "audio/wav" }), "audio.wav");
+
+    const uploadResp = await proxyFetch("http://127.0.0.1:8000/v1/audio/transcriptions", {
+      method: "POST",
+      body: form,
+    });
+    expect(uploadResp.ok).toBe(true);
+    const callArg = vi.mocked(invoke).mock.calls[1][1] as {
+      request: { headers: Record<string, string>; bodyBase64?: string };
+    };
+    expect(callArg.request.headers["Content-Type"]).toMatch(/^multipart\/form-data; boundary=/);
+    expect(typeof callArg.request.bodyBase64).toBe("string");
+    expect(atob(callArg.request.bodyBase64!)).toContain('name="model"');
+    expect(atob(callArg.request.bodyBase64!)).toContain('filename="audio.wav"');
+  });
+
+  it("handles aborted AbortSignal cleanly on timeouts and returns empty array when offline", async () => {
+    const hangingFetch = vi.fn(
+      (_input: RequestInfo | URL, init?: RequestInit) =>
+        new Promise<Response>((_resolve, reject) => {
+          init?.signal?.addEventListener("abort", () => {
+            const err = new Error("Timeout");
+            err.name = "AbortError";
+            reject(err);
+          });
+        })
+    ) as unknown as typeof fetch;
+
+    const found = await scanLocalAiServers(hangingFetch, 30);
     expect(found).toEqual([]);
   });
 
-  it("fetches sorted unique models from Ollama native tags and OpenAI-compatible endpoints", async () => {
+  it("fetches models from Ollama (/api/tags + /api/ps + /v1/models fallback), Azure (preserving api-version), Anthropic, and OpenAI", async () => {
     const ollamaFetch = vi.fn(async (input: RequestInfo | URL) => {
-      if (String(input).endsWith("/api/tags")) {
+      const url = String(input);
+      if (url.endsWith("/api/tags")) {
         return jsonResponse({ models: [{ name: "gemma3" }, { name: "deepseek-r1" }] });
+      }
+      if (url.endsWith("/api/ps")) {
+        return jsonResponse({ models: [{ name: "gemma3" }] });
       }
       return jsonResponse({}, 404);
     }) as unknown as typeof fetch;
@@ -66,7 +312,26 @@ describe("localDiscovery service", () => {
       { providerId: "ollama", apiKey: "", apiBaseUrl: "http://localhost:11434/v1" },
       ollamaFetch
     );
-    expect(ollamaModels).toEqual(["deepseek-r1", "gemma3"]);
+    // Running model first
+    expect(ollamaModels).toEqual(["gemma3", "deepseek-r1"]);
+
+    const azureFetch = vi.fn(async (input: RequestInfo | URL) => {
+      expect(String(input)).toBe(
+        "https://demo.openai.azure.com/openai/deployments/gpt-4o/models?api-version=2024-06-01"
+      );
+      return jsonResponse({ data: [{ id: "gpt-4o" }] });
+    }) as unknown as typeof fetch;
+
+    const azureModels = await fetchProviderModels(
+      {
+        providerId: "azure-openai",
+        apiKey: "az-key",
+        apiBaseUrl: "https://demo.openai.azure.com/openai/deployments/gpt-4o",
+        azureApiVersion: "2024-06-01",
+      },
+      azureFetch
+    );
+    expect(azureModels).toEqual(["gpt-4o"]);
 
     const openaiFetch = vi.fn(async () =>
       jsonResponse({ data: [{ id: "gpt-4o-mini" }, { id: "gpt-4o" }, { id: "gpt-4o" }] })

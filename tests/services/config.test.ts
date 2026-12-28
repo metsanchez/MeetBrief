@@ -151,6 +151,32 @@ describe("loadConfigWithMigration", () => {
     expect(state.written).toHaveLength(0);
   });
 
+  it("normalizes unknown providerId, whitespace dirs, and non-string apiKey/apiBaseUrl safely", async () => {
+    const cfgPath = "/Users/alice/.meetbrief/config.json";
+    const { fs } = createMemoryFs({
+      [cfgPath]: JSON.stringify({
+        providerId: "retired-unknown-provider",
+        transcriptionProviderId: "bad-tx-id",
+        apiKey: null,
+        apiBaseUrl: 12345,
+        notesDir: "   ",
+        recordingsDir: "",
+      }),
+    });
+
+    const cfg = await loadConfigWithMigration({
+      homeDir: async () => "/Users/alice",
+      fs,
+    });
+
+    expect(cfg.providerId).toBe(DEFAULT_CONFIG.providerId);
+    expect(cfg.transcriptionProviderId).toBe(DEFAULT_CONFIG.providerId);
+    expect(cfg.apiKey).toBe("");
+    expect(cfg.apiBaseUrl).toBe(DEFAULT_CONFIG.apiBaseUrl);
+    expect(cfg.notesDir).toBe("/Users/alice/.meetbrief/notes");
+    expect(cfg.recordingsDir).toBe("/Users/alice/.meetbrief/recordings");
+  });
+
   it.each([
     {
       label: "readTextFile throws",
