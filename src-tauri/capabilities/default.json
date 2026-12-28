@@ -15,39 +15,39 @@
     "notification:allow-is-permission-granted",
     {
       "identifier": "fs:allow-read-file",
-      "allow": [{ "path": "$HOME/.meetbrief/**" }, { "path": "$HOME/.zoomnotetaker/**" }, { "path": "$HOME/**" }]
+      "allow": [{ "path": "$HOME/.meetbrief/**" }, { "path": "$HOME/**" }]
     },
     {
       "identifier": "fs:allow-write-file",
-      "allow": [{ "path": "$HOME/.meetbrief/**" }, { "path": "$HOME/.zoomnotetaker/**" }]
+      "allow": [{ "path": "$HOME/.meetbrief/**" }]
     },
     {
       "identifier": "fs:allow-read-text-file",
-      "allow": [{ "path": "$HOME/.meetbrief/**" }, { "path": "$HOME/.zoomnotetaker/**" }, { "path": "$HOME/**" }]
+      "allow": [{ "path": "$HOME/.meetbrief/**" }, { "path": "$HOME/**" }]
     },
     {
       "identifier": "fs:allow-write-text-file",
-      "allow": [{ "path": "$HOME/.meetbrief/**" }, { "path": "$HOME/.zoomnotetaker/**" }, { "path": "$HOME/**" }]
+      "allow": [{ "path": "$HOME/.meetbrief/**" }, { "path": "$HOME/**" }]
     },
     {
       "identifier": "fs:allow-mkdir",
-      "allow": [{ "path": "$HOME/.meetbrief/**" }, { "path": "$HOME/.zoomnotetaker/**" }, { "path": "$HOME/**" }]
+      "allow": [{ "path": "$HOME/.meetbrief/**" }, { "path": "$HOME/**" }]
     },
     {
       "identifier": "fs:allow-read-dir",
-      "allow": [{ "path": "$HOME/.meetbrief/**" }, { "path": "$HOME/.zoomnotetaker/**" }, { "path": "$HOME/**" }]
+      "allow": [{ "path": "$HOME/.meetbrief/**" }, { "path": "$HOME/**" }]
     },
     {
       "identifier": "fs:allow-copy-file",
-      "allow": [{ "path": "$HOME/.meetbrief/**" }, { "path": "$HOME/.zoomnotetaker/**" }, { "path": "$HOME/**" }]
+      "allow": [{ "path": "$HOME/.meetbrief/**" }, { "path": "$HOME/**" }]
     },
     {
       "identifier": "fs:allow-remove",
-      "allow": [{ "path": "$HOME/.meetbrief/**" }, { "path": "$HOME/.zoomnotetaker/**" }, { "path": "$HOME/**" }]
+      "allow": [{ "path": "$HOME/.meetbrief/**" }, { "path": "$HOME/**" }]
     },
     {
       "identifier": "fs:allow-exists",
-      "allow": [{ "path": "$HOME/.meetbrief/**" }, { "path": "$HOME/.zoomnotetaker/**" }, { "path": "$HOME/**" }]
+      "allow": [{ "path": "$HOME/.meetbrief/**" }, { "path": "$HOME/**" }]
     }
   ]
 }

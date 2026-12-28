@@ -1,28 +1,33 @@
 # Changelog
 
-Bu proje [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) formatına yaklaşır ve [Semantic Versioning](https://semver.org/) kullanmayı hedefler.
+Bu proje [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) formatını ve [Semantic Versioning](https://semver.org/) yaklaşımını takip eder.
 
 ## [Unreleased]
 
-### Changed
-
-- Proje adı `ZoomInOut` yerine `MeetBrief` olarak güncellendi (`meetbrief`, `com.metehanyanik.meetbrief`, `~/.meetbrief`; eski `~/.zoomnotetaker` yapılandırması için geriye dönük geçiş desteği eklendi)
-
 ### Added
 
-- MIT lisans ve açık kaynak katkı / güvenlik belgeleri
-- Profesyonel README (kurulum, gizlilik, BYOK)
-- `config.example.json` örnek yapılandırma şablonu
+- Geçici ses kayıtlarının not üretimi bittikten sonra cihazdan otomatik silinmesi ve içe aktarılan dış dosyaların korunması
+- 17 bulut ve yerel yapay zeka sağlayıcısı (OpenAI, Anthropic, Gemini, OpenRouter, Groq, DeepSeek, Mistral, Together, xAI, Azure, Custom, Ollama, LM Studio, llama.cpp, Jan, Yerel Whisper)
+- Not üretimi ve transkripsiyon için birbirinden bağımsız sağlayıcı ve model seçimi
+- 16 masaüstü ve tarayıcı toplantı uygulaması algılama (Windows'ta bloklamayan Win32 API'leri)
+- Canlı yer imleri, özel toplantı şablonları, notla sohbet, farklı formatlarda yeniden özetleme ve tüm notlardaki görevleri toplayan Görevler ekranı
+- Studio Koyu / Editöryal Açık temalar, komut paleti (`Ctrl/Cmd+K`), yüzen mini kayıt çubuğu ve kurulum sihirbazı
+- MeetBrief uygulama logosu, masaüstü/web ikonları ve İngilizce/Türkçe GitHub dokümantasyonu
+
+### Changed
+
+- Ayarlar ekranında API anahtarı boşken de genel tercihlerin kaydedilebilmesi ve net geri bildirim/toast sistemi
+- Windows'ta arka plan komutlarının ana UI thread'ini bloklamayacak şekilde `spawn_blocking` üzerine taşınması
 
 ## [0.1.0] — 2026-04-10
 
 ### Added
 
-- Zoom ve çevrimiçi toplantılar için masaüstü not asistanı (Tauri 2 + React)
+- Çevrimiçi toplantılar için masaüstü not uygulaması (Tauri 2 + React)
 - Sistem sesi (loopback) ve mikrofon kaydı
 - OpenAI-uyumlu API üzerinden transkripsiyon ve yapılandırılmış not üretimi
 - Yerel Markdown notları ve isteğe bağlı Obsidian vault kopyası
-- Global kısayollar ve tray entegrasyonu
+- Global kısayollar ve sistem tepsisi entegrasyonu
 
 [Unreleased]: https://github.com/metsanchez/meetbrief/compare/v0.1.0...HEAD
 [0.1.0]: https://github.com/metsanchez/meetbrief/releases/tag/v0.1.0

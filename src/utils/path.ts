@@ -86,6 +86,52 @@ export function sanitizeFilenamePart(
   return cleaned;
 }
 
+export function isPathInsideDir(targetPath: string, baseDir: string): boolean {
+  if (!targetPath || !baseDir) return false;
+
+  const normalize = (p: string): string => {
+    const unified = p.replace(/\\/g, "/");
+    const isAbsolute = unified.startsWith("/");
+    const driveMatch = unified.match(/^([a-zA-Z]:)(\/|$)/);
+    const prefix = driveMatch ? driveMatch[1].toLowerCase() : "";
+    const rest = driveMatch ? unified.slice(2) : unified;
+    const segments: string[] = [];
+
+    for (const part of rest.split("/")) {
+      if (!part || part === ".") continue;
+      if (part === "..") {
+        if (segments.length > 0 && segments[segments.length - 1] !== "..") {
+          segments.pop();
+        } else if (!isAbsolute && !prefix) {
+          segments.push("..");
+        }
+        continue;
+      }
+      segments.push(part);
+    }
+
+    const joined = segments.join("/");
+    if (prefix) {
+      return `${prefix}/${joined}`.replace(/\/+$/, "");
+    }
+    if (isAbsolute) {
+      return `/${joined}`;
+    }
+    return joined;
+  };
+
+  const normTarget = normalize(targetPath);
+  const normBase = normalize(baseDir);
+  if (!normBase || normTarget === normBase) return false;
+
+  const hasDrive = /^[a-z]:\//.test(normBase) || /^[a-z]:$/.test(normBase);
+  const cmpTarget = hasDrive ? normTarget.toLowerCase() : normTarget;
+  const cmpBase = hasDrive ? normBase.toLowerCase() : normBase;
+  const prefix = cmpBase.endsWith("/") ? cmpBase : `${cmpBase}/`;
+
+  return cmpTarget.startsWith(prefix);
+}
+
 export function isMacPlatform(): boolean {
   if (typeof navigator === "undefined") {
     return false;

@@ -1,12 +1,16 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
-import { readDir, readTextFile, writeTextFile, exists } from "@tauri-apps/plugin-fs";
+import { readDir, readTextFile, writeTextFile, exists, remove } from "@tauri-apps/plugin-fs";
 import { invoke } from "@tauri-apps/api/core";
 import { NoteDetailScreen } from "../../src/components/NoteDetailScreen";
 import { NotesListScreen } from "../../src/components/NotesListScreen";
+import { ProcessingScreen } from "../../src/components/ProcessingScreen";
 import { SettingsScreen } from "../../src/components/SettingsScreen";
 import { RecordingScreen } from "../../src/components/RecordingScreen";
-import type { AppConfig, SavedNote } from "../../src/types";
+import { TranscriptionService } from "../../src/services/transcription";
+import { NoteGeneratorService } from "../../src/services/noteGenerator";
+import { StorageService } from "../../src/services/storage";
+import type { AppConfig, MeetingNote, SavedNote } from "../../src/types";
 
 const baseConfig: AppConfig = {
   apiKey: "sk-test",
@@ -433,6 +437,95 @@ describe("UI components", () => {
 
       fireEvent.click(screen.getByRole("button", { name: "Toplantı uyarısını kapat" }));
       expect(screen.queryByText(/Microsoft Teams açık görünüyor/i)).not.toBeInTheDocument();
+    });
+  });
+
+  describe("ProcessingScreen audio cleanup", () => {
+    const sampleNote: MeetingNote = {
+      meeting_title: "Weekly Sync",
+      date: "2026-12-28",
+      duration: "00:05:00",
+      participants: [],
+      summary: "Özet metni",
+      topics: [],
+      key_decisions: [],
+      open_questions: [],
+      next_steps: [],
+    };
+
+    it("deletes temporary recording chunks inside recordingsDir and removes session folder", async () => {
+      vi.spyOn(TranscriptionService.prototype, "transcribeChunks").mockResolvedValueOnce(
+        "Merhaba dünya"
+      );
+      vi.spyOn(NoteGeneratorService.prototype, "generateNotes").mockResolvedValueOnce({
+        ...sampleNote,
+      });
+      vi.spyOn(StorageService, "saveNote").mockResolvedValueOnce(
+        "/Users/alice/.meetbrief/notes/2026-12-28_weekly-sync.md"
+      );
+      vi.mocked(exists).mockResolvedValue(true);
+      vi.mocked(remove).mockResolvedValue(undefined);
+
+      const chunk = "/Users/alice/.meetbrief/recordings/weekly-sync/sys-000.wav";
+      const onComplete = vi.fn();
+
+      render(
+        <ProcessingScreen
+          chunks={[chunk]}
+          meetingTitle="Weekly Sync"
+          meetingType="general"
+          config={baseConfig}
+          cleanupSourceAudio={true}
+          onComplete={onComplete}
+          onError={vi.fn()}
+          onBack={vi.fn()}
+        />
+      );
+
+      await waitFor(() => {
+        expect(onComplete).toHaveBeenCalledTimes(1);
+      });
+      expect(remove).toHaveBeenCalledWith(chunk);
+      expect(remove).toHaveBeenCalledWith(
+        "/Users/alice/.meetbrief/recordings/weekly-sync"
+      );
+      expect(
+        screen.getByText(/Geçici ses dosyaları cihazdan silindi/i)
+      ).toBeInTheDocument();
+    });
+
+    it("never deletes externally imported audio files", async () => {
+      vi.spyOn(TranscriptionService.prototype, "transcribeChunks").mockResolvedValueOnce(
+        "İçe aktarılan ses"
+      );
+      vi.spyOn(NoteGeneratorService.prototype, "generateNotes").mockResolvedValueOnce({
+        ...sampleNote,
+      });
+      vi.spyOn(StorageService, "saveNote").mockResolvedValueOnce(
+        "/Users/alice/.meetbrief/notes/2026-12-28_import.md"
+      );
+      vi.mocked(remove).mockResolvedValue(undefined);
+
+      const externalAudio = "/Users/alice/Downloads/recording.mp3";
+      const onComplete = vi.fn();
+
+      render(
+        <ProcessingScreen
+          chunks={[externalAudio]}
+          meetingTitle="Imported"
+          meetingType="general"
+          config={baseConfig}
+          cleanupSourceAudio={false}
+          onComplete={onComplete}
+          onError={vi.fn()}
+          onBack={vi.fn()}
+        />
+      );
+
+      await waitFor(() => {
+        expect(onComplete).toHaveBeenCalledTimes(1);
+      });
+      expect(remove).not.toHaveBeenCalled();
     });
   });
 });

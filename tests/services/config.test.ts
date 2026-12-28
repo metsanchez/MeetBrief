@@ -92,9 +92,7 @@ describe("config path helpers", () => {
     expect(paths.configPath).toBe(`${expectedConfigDir}/config.json`);
     expect(paths.defaultNotesDir).toBe(`${expectedConfigDir}/notes`);
     expect(paths.defaultRecordingsDir).toBe(`${expectedConfigDir}/recordings`);
-    expect(paths.legacyConfigPath).toBe(`${expectedBase}.zoomnotetaker/config.json`);
     expect(paths.configPath).not.toContain("\\/");
-    expect(paths.legacyConfigPath).not.toContain("\\/");
   });
 
   it("returns /tmp/meetbrief fallback paths", () => {
@@ -131,16 +129,14 @@ describe("loadConfigWithMigration", () => {
     expect(state.written).toHaveLength(0);
   });
 
-  it("reads existing .meetbrief/config.json directly without reading legacy config", async () => {
+  it("reads existing .meetbrief/config.json directly", async () => {
     const newPath = "/Users/alice/.meetbrief/config.json";
-    const legacyPath = "/Users/alice/.zoomnotetaker/config.json";
     const { fs, state } = createMemoryFs({
       [newPath]: JSON.stringify({
         apiKey: "sk-current",
         providerId: "openai",
         notesDir: "",
       }),
-      [legacyPath]: JSON.stringify({ apiKey: "sk-legacy" }),
     });
 
     const cfg = await loadConfigWithMigration({
@@ -153,43 +149,6 @@ describe("loadConfigWithMigration", () => {
     expect(cfg.recordingsDir).toBe("/Users/alice/.meetbrief/recordings");
     expect(state.readPaths).toEqual([newPath]);
     expect(state.written).toHaveLength(0);
-  });
-
-  it("migrates legacy .zoomnotetaker/config.json when .meetbrief/config.json does not exist", async () => {
-    const legacyPath = "C:\\Users\\user\\.zoomnotetaker/config.json";
-    const newPath = "C:\\Users\\user\\.meetbrief/config.json";
-    const { fs, state } = createMemoryFs({
-      [legacyPath]: JSON.stringify({
-        apiKey: "sk-legacy-secret",
-        providerId: "anthropic",
-        chatModel: "claude-sonnet-4-20250514",
-        notesDir: "D:\\MyNotes",
-        recordingsDir: "",
-        useLoopback: false,
-      }),
-    });
-
-    const cfg = await loadConfigWithMigration({
-      homeDir: async () => "C:\\Users\\user\\",
-      fs,
-    });
-
-    expect(cfg.apiKey).toBe("sk-legacy-secret");
-    expect(cfg.providerId).toBe("anthropic");
-    expect(cfg.chatModel).toBe("claude-sonnet-4-20250514");
-    expect(cfg.notesDir).toBe("D:\\MyNotes");
-    expect(cfg.recordingsDir).toBe("C:\\Users\\user\\.meetbrief/recordings");
-    expect(cfg.useLoopback).toBe(false);
-
-    expect(fs.mkdir).toHaveBeenCalledWith("C:\\Users\\user\\.meetbrief", { recursive: true });
-    expect(state.written).toHaveLength(1);
-    expect(state.written[0].path).toBe(newPath);
-    expect(JSON.parse(state.written[0].content)).toMatchObject({
-      apiKey: "sk-legacy-secret",
-      providerId: "anthropic",
-      notesDir: "D:\\MyNotes",
-      recordingsDir: "C:\\Users\\user\\.meetbrief/recordings",
-    });
   });
 
   it.each([
@@ -211,18 +170,13 @@ describe("loadConfigWithMigration", () => {
       readOverride: undefined,
     },
   ])(
-    "does NOT fall back to legacy or overwrite .meetbrief/config.json when it exists and $label",
+    "returns home defaults without overwriting .meetbrief/config.json when it exists and $label",
     async ({ rawContent, readOverride }) => {
       const newPath = "/Users/alice/.meetbrief/config.json";
-      const legacyPath = "/Users/alice/.zoomnotetaker/config.json";
 
       const { fs, state } = createMemoryFs(
         {
           [newPath]: rawContent,
-          [legacyPath]: JSON.stringify({
-            apiKey: "sk-legacy-should-not-load",
-            providerId: "openai",
-          }),
         },
         readOverride ? { readTextFile: vi.fn(readOverride) } : {}
       );
@@ -235,17 +189,14 @@ describe("loadConfigWithMigration", () => {
       expect(cfg.apiKey).toBe("");
       expect(cfg.notesDir).toBe("/Users/alice/.meetbrief/notes");
       expect(cfg.recordingsDir).toBe("/Users/alice/.meetbrief/recordings");
-      expect(state.readPaths).not.toContain(legacyPath);
       expect(state.written).toHaveLength(0);
       expect(state.files[newPath]).toBe(rawContent);
     }
   );
 
-  it("returns home defaults without writing when exists() throws on new config check", async () => {
+  it("returns home defaults without writing when exists() throws on config check", async () => {
     const { fs, state } = createMemoryFs(
-      {
-        "/Users/alice/.zoomnotetaker/config.json": JSON.stringify({ apiKey: "sk-legacy" }),
-      },
+      {},
       {
         exists: vi.fn(async () => {
           throw new Error("EIO: fs unavailable");
@@ -262,91 +213,6 @@ describe("loadConfigWithMigration", () => {
     expect(cfg.notesDir).toBe("/Users/alice/.meetbrief/notes");
     expect(cfg.recordingsDir).toBe("/Users/alice/.meetbrief/recordings");
     expect(state.readPaths).toHaveLength(0);
-    expect(state.written).toHaveLength(0);
-  });
-
-  it("returns home defaults when exists() throws on legacy config check", async () => {
-    const newPath = "/Users/alice/.meetbrief/config.json";
-    const legacyPath = "/Users/alice/.zoomnotetaker/config.json";
-    const { fs, state } = createMemoryFs(
-      {},
-      {
-        exists: vi.fn(async (path: string) => {
-          if (path === newPath) return false;
-          if (path === legacyPath) throw new Error("EACCES: legacy dir unreadable");
-          return false;
-        }),
-      }
-    );
-
-    const cfg = await loadConfigWithMigration({
-      homeDir: async () => "/Users/alice",
-      fs,
-    });
-
-    expect(cfg.apiKey).toBe("");
-    expect(cfg.notesDir).toBe("/Users/alice/.meetbrief/notes");
-    expect(cfg.recordingsDir).toBe("/Users/alice/.meetbrief/recordings");
-    expect(state.written).toHaveLength(0);
-  });
-
-  it.each([
-    {
-      label: "mkdir throws",
-      overrides: {
-        mkdir: vi.fn(async () => {
-          throw new Error("EROFS: read-only file system");
-        }),
-      },
-    },
-    {
-      label: "writeTextFile throws",
-      overrides: {
-        writeTextFile: vi.fn(async () => {
-          throw new Error("ENOSPC: disk full");
-        }),
-      },
-    },
-  ])(
-    "still returns migrated legacy config when $label during best-effort persistence",
-    async ({ overrides }) => {
-      const legacyPath = "/Users/alice/.zoomnotetaker/config.json";
-      const { fs } = createMemoryFs(
-        {
-          [legacyPath]: JSON.stringify({
-            apiKey: "sk-legacy-ok",
-            notesDir: "",
-            recordingsDir: "/Users/alice/CustomRecs",
-          }),
-        },
-        overrides
-      );
-
-      const cfg = await loadConfigWithMigration({
-        homeDir: async () => "/Users/alice",
-        fs,
-      });
-
-      expect(cfg.apiKey).toBe("sk-legacy-ok");
-      expect(cfg.notesDir).toBe("/Users/alice/.meetbrief/notes");
-      expect(cfg.recordingsDir).toBe("/Users/alice/CustomRecs");
-    }
-  );
-
-  it("falls back to home defaults when legacy .zoomnotetaker/config.json is corrupt", async () => {
-    const legacyPath = "/Users/alice/.zoomnotetaker/config.json";
-    const { fs, state } = createMemoryFs({
-      [legacyPath]: "{corrupt-legacy-json",
-    });
-
-    const cfg = await loadConfigWithMigration({
-      homeDir: async () => "/Users/alice",
-      fs,
-    });
-
-    expect(cfg.apiKey).toBe("");
-    expect(cfg.notesDir).toBe("/Users/alice/.meetbrief/notes");
-    expect(cfg.recordingsDir).toBe("/Users/alice/.meetbrief/recordings");
     expect(state.written).toHaveLength(0);
   });
 });

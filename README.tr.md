@@ -1,13 +1,13 @@
 <div align="center">
-  <a href="https://github.com/metsanchez/zoominout">
-    <img src="./assets/github-banner.png" alt="MeetBrief — Local-First AI Meeting Recorder & Note Studio" width="100%" />
+  <a href="https://github.com/metsanchez/meetbrief">
+    <img src="./assets/github-banner.png" alt="MeetBrief — Toplantı Ses Kaydı ve AI Not Uygulaması" width="100%" />
   </a>
 
   <br />
   <br />
 
   <p>
-    <strong>Toplantı sesinizi çift kanallı yakalayan, bulut veya %100 yerel yapay zekâ modelleriyle yapılandırılmış Markdown notlara dönüştüren açık kaynak masaüstü uygulaması.</strong>
+    <strong>Toplantı sesini çift kanallı kaydedip düzenli Markdown notlara çeviren, iş bittikten sonra geçici ses dosyalarını cihazdan otomatik silen açık kaynak masaüstü uygulaması.</strong>
   </p>
 
   <p>
@@ -15,11 +15,11 @@
   </p>
 
   <p>
-    <a href="https://github.com/metsanchez/zoominout/actions/workflows/release.yml">
-      <img src="https://img.shields.io/github/actions/workflow/status/metsanchez/zoominout/release.yml?style=flat-square&label=Release&logo=githubactions&logoColor=white" alt="Release Workflow" />
+    <a href="https://github.com/metsanchez/meetbrief/actions/workflows/release.yml">
+      <img src="https://img.shields.io/github/actions/workflow/status/metsanchez/meetbrief/release.yml?style=flat-square&label=Release&logo=githubactions&logoColor=white" alt="Release Workflow" />
     </a>
     <a href="./LICENSE">
-      <img src="https://img.shields.io/github/license/metsanchez/zoominout?style=flat-square&color=34D399" alt="MIT License" />
+      <img src="https://img.shields.io/github/license/metsanchez/meetbrief?style=flat-square&color=34D399" alt="MIT License" />
     </a>
     <img src="https://img.shields.io/badge/Tauri-v2-38BDF8?style=flat-square&logo=tauri&logoColor=white" alt="Tauri v2" />
     <img src="https://img.shields.io/badge/Rust-Core-F97316?style=flat-square&logo=rust&logoColor=white" alt="Rust Core" />
@@ -28,81 +28,129 @@
   </p>
 
   <p>
-    <a href="#-neden-meetbrief"><strong>Neden MeetBrief?</strong></a> ·
-    <a href="#-öne-çıkan-özellikler"><strong>Özellikler</strong></a> ·
-    <a href="#-evrensel-ai-sağlayıcıları"><strong>AI Sağlayıcıları</strong></a> ·
-    <a href="#-toplantı-algılama"><strong>Platform Algılama</strong></a> ·
-    <a href="#%EF%B8%8F-mimari"><strong>Mimari</strong></a> ·
-    <a href="#-kurulum-ve-geliştirme"><strong>Kurulum</strong></a> ·
-    <a href="#-gizlilik-ve-byok"><strong>Gizlilik & BYOK</strong></a>
+    <a href="#gizlilik-ve-güvenlik"><strong>Gizlilik ve Güvenlik</strong></a> ·
+    <a href="#özellikler"><strong>Özellikler</strong></a> ·
+    <a href="#kurulum"><strong>Kurulum</strong></a> ·
+    <a href="#yapay-zeka-sağlayıcıları"><strong>AI Sağlayıcıları</strong></a> ·
+    <a href="#toplantı-algılama"><strong>Toplantı Algılama</strong></a> ·
+    <a href="#mimari"><strong>Mimari</strong></a> ·
+    <a href="#kısayollar"><strong>Kısayollar</strong></a>
   </p>
 </div>
 
 ---
 
-## ✨ Neden MeetBrief?
+## Gizlilik ve Güvenlik
 
-Çoğu toplantı asistanı sesi kendi bulutuna yükler, abonelik ister veya ağır Electron süreçleriyle RAM tüketir. **MeetBrief**, hafif **Tauri 2 + Rust** çekirdeğiyle yerel-öncelikli, hızlı ve tamamen sizin kontrolünüzde bir stüdyo deneyimi sunar.
+MeetBrief, toplantı kayıtlarını başka bir buluta yüklemeden veya diskte büyük ses dosyaları biriktirmeden çalışacak şekilde tasarlandı.
 
-| | |
+- **Geçici ses dosyaları otomatik silinir:** Kayıt sırasında oluşan ses parçaları yalnızca işlem bitene kadar `~/.meetbrief/recordings/` altında tutulur. Markdown not kaydedildiği anda (veya kayıt iptal edildiğinde) bu parçalar ve oturum klasörü cihazdan silinir.
+- **Dışarıdan eklenen dosyalara dokunulmaz:** Sürükleyip bıraktığınız veya dosya seçiciyle eklediğiniz kendi ses dosyalarınız olduğu yerde kalır.
+- **Sunucu, hesap veya izleme yok:** MeetBrief'e ait bir arka plan servisi yoktur. Notlar düz Markdown olarak `~/.meetbrief/notes/` klasöründe durur.
+- **Kendi API anahtarınız (BYOK):** Anahtar ve adres bilgileri yalnızca yerel `~/.meetbrief/config.json` dosyasında saklanır; istekler doğrudan seçtiğiniz sağlayıcıya gider.
+- **Tamamen çevrimdışı kullanım:** Ollama, LM Studio, llama.cpp veya Jan'i Yerel Whisper (`faster-whisper-server` / Speaches) ile eşleştirerek ses ve metni cihaz dışına hiç çıkarmadan kullanabilirsiniz.
+
+---
+
+## Özellikler
+
+### Kayıt
+- **Çift kanallı ses yakalama:** Sistem sesi (loopback) ve mikrofonu aynı anda veya sadece mikrofonu kaydedin.
+- **Duraklatma, devam etme ve canlı seviye ölçer:** Kayıt sırasında sistem ve mikrofon seviyelerini takip edin, kısayolla mikrofonu kapatın.
+- **Canlı yer imi:** Görüşme sürerken `Önemli`, `Karar`, `Aksiyon` veya `Soru` etiketiyle zaman damgalı not düşün (`Ctrl/Cmd+Shift+B`).
+- **Ses dosyası ekleme:** Elinizdeki `wav`, `mp3`, `m4a`, `ogg`, `webm`, `flac`, `aac`, `mp4` ve `opus` dosyalarını seçerek veya sürükleyip bırakarak metne çevirin.
+- **Yarım kalan kayıt kurtarma:** Uygulama beklenmedik şekilde kapanırsa yarım kalan kayıt klasörlerini açılışta gösterir, devam ettirmenizi veya silmenizi sağlar.
+
+### Notlar ve Yapay Zeka Asistanı
+- **Markdown okuyucu:** GFM tabloları, vurgu kutuları, doğrudan diske kaydedilen görev kutucukları ve konuşmacıya göre ayrılmış (`Ben` / `Karşı taraf`) transkript.
+- **Yan yana görünüm:** Sol tarafta notu okurken sağ tarafta transkripti veya yapay zeka panelini açık tutun.
+- **Notla sohbet ve yeniden özetleme:** Toplantıyla ilgili sorular sorun veya notu farklı formatlarda yeniden özetleyip doğrudan nota ekleyin.
+- **Tüm görevler tek ekranda (`Görevler`):** Farklı toplantı notlarındaki aksiyon maddelerini filtreleyin, arayın, işaretleyin ve kopyalayın.
+- **Özel şablonlar ve dil seçimi:** Kendi prompt şablonlarınızı ekleyin, transkripsiyon ve not dilini ayrı seçin, özel terim listesiyle tanıma kalitesini artırın.
+- **Sabitleme ve dışa aktarma:** Önemli notları başa sabitleyin; Obsidian vault'una kopyalayın veya Markdown, HTML, PDF, düz metin, Slack/Teams metni ve SRT altyazı olarak kaydedin.
+
+### Masaüstü Kullanımı
+- **Koyu ve açık tema:** Ayarlar ekranında canlı önizlemeyle geçiş yapabilirsiniz.
+- **Komut paleti (`Ctrl/Cmd+K`):** Not arama, kayıt başlatma/durdurma, dosya ekleme ve ekran geçişleri için.
+- **Yüzen kayıt çubuğu ve sistem tepsisi:** Başka ekrandayken kaydı duraklatın, mikrofonu kapatın veya kaydı bitirin.
+- **Kurulum sihirbazı:** Bulut veya yerel modelleri birkaç adımda ayarlayın.
+
+---
+
+## Kurulum
+
+```bash
+git clone https://github.com/metsanchez/meetbrief.git
+cd meetbrief
+npm install
+```
+
+Geliştirme modunda başlatın:
+
+```bash
+npm run tauri dev
+```
+
+Kurulum paketi oluşturun (imzasız v0.1 beta):
+
+```bash
+npm run tauri build
+```
+
+Paketler `src-tauri/target/release/bundle/` altında oluşur. v0.1 beta imzasız olduğu için Windows SmartScreen ve macOS Gatekeeper uyarıları normaldir.
+
+<details>
+<summary><strong>İşletim sistemi gereksinimleri ve manuel ayar</strong></summary>
+
+| Platform | Gereksinimler |
 | :--- | :--- |
-| **⚡ Native Performans** | Rust (`cpal` + Win32) ses/sistem çekirdeği ve bloklamayan `async` Tauri komutları sayesinde arayüz kayıt ve tarama sırasında donmaz. |
-| **🔒 Yerel-Öncelikli & BYOK** | Tüm kayıtlar ve Markdown notlar cihazınızda (`~/.meetbrief/`) kalır. MeetBrief bulutu, hesap veya telemetri yoktur. |
-| **🧩 Ayrık AI Mimarisi** | **Not üretimi (Chat)** ve **transkripsiyon (STT)** sağlayıcılarını birbirinden tamamen bağımsız seçin — ör. `OpenRouter + Groq` veya `Ollama + Yerel Whisper`. |
-| **🌐 Evrensel Uyumluluk** | 17 bulut & yerel AI preset'i, yerel sunucu otomatik keşfi ve 16 masaüstü/tarayıcı toplantı uygulaması algılama. |
+| **Windows 10/11** | [Node.js 20+](https://nodejs.org/), [Rust](https://rustup.rs/), MSVC Build Tools (veya MinGW-w64 GNU), WebView2 |
+| **macOS 12+** | Node.js 20+, Rust, Xcode Command Line Tools |
+| **Linux** | Node.js 20+, Rust, WebKitGTK 4.1 (`libwebkit2gtk-4.1-dev`) |
+
+Ayrıntılar için [Tauri v2 Prerequisites](https://v2.tauri.app/start/prerequisites/) sayfasına bakabilirsiniz.
+
+Manuel yapılandırmak isterseniz [`config.example.json`](./config.example.json) dosyasını `~/.meetbrief/config.json` (Windows'ta `%USERPROFILE%\.meetbrief\config.json`) olarak kopyalayabilir veya kurulum sihirbazını kullanabilirsiniz.
+
+</details>
+
+### Testler
+
+```bash
+# Arayüz ve servis testleri
+npx vitest run
+
+# Rust çekirdek testleri
+cargo test --manifest-path src-tauri/Cargo.toml --lib
+```
 
 ---
 
-## 🚀 Öne Çıkan Özellikler
+## Yapay Zeka Sağlayıcıları
 
-### Kayıt Stüdyosu
-- **Çift kanallı ses yakalama:** Sistem sesi (loopback) + mikrofon aynı anda veya yalnızca mikrofon modu.
-- **Duraklat / Devam Et & Canlı VU metre:** Kayıt sırasında mikrofon ve sistem kanalı seviyelerini gerçek zamanlı izleyin.
-- **Canlı yer imleri (Bookmark):** `Önemli`, `Karar`, `Aksiyon`, `Soru` etiketleriyle anlık zaman damgalı not alın (`Ctrl/Cmd+Shift+B`).
-- **Ses dosyası içe aktarma & sürükle-bırak:** Mevcut `wav`, `mp3`, `m4a`, `ogg`, `webm`, `flac`, `aac`, `mp4`, `opus` dosyalarını tek tıkla transkribe edin.
-- **Çökme kurtarma:** Beklenmedik kapanmalarda yarım kalan kayıt parçalarını otomatik bulup kurtarın.
-
-### Editöryal Notlar & AI Asistan
-- **Zengin Markdown okuyucu:** GFM tablolar, callout kartları, diske anında kaydedilen interaktif checkbox'lar ve konuşmacı balonlu (`Ben` / `Karşı taraf`) transkript.
-- **Yan Yana (Split-View) görünüm:** Solda toplantı notu, sağda transkript veya **AI Asistan**.
-- **Toplantı Notu ile AI Sohbet & Yeniden Özetleme:** Notunuz hakkında sorular sorun; tek tıkla farklı formatlarda yeniden özetleyip nota ekleyin.
-- **Global Görevler Merkezi (`Görevler`):** Tüm toplantı notlarındaki aksiyon maddelerini tek ekranda filtreleyin, arayın, işaretleyin ve kopyalayın.
-- **Özel toplantı şablonları & çoklu dil:** Transkripsiyon dili, çıktı dili ve terim sözlüğü (`customVocabulary`) desteği.
-- **Not sabitleme & çoklu dışa aktarma:** Obsidian Vault, Markdown (`.md`), HTML (`.html`), PDF, Düz Metin (`.txt`), Slack/Teams ve SRT altyazı (`.srt`).
-
-### Modern Masaüstü Deneyimi
-- **Studio Koyu & Editöryal Açık temalar** — tek tıkla geçiş ve canlı önizleme.
-- **Komut Paleti (`Ctrl/Cmd+K`)** — not arama, kayıt başlatma, dosya içe aktarma ve hızlı gezinme.
-- **Yüzen mini kayıt çubuğu & Sistem Tepsisi (Tray)** — başka bir sekmedeyken kaydı duraklatın veya durdurun.
-- **Hızlı Kurulum Sihirbazı:** Bulut veya `%100 Yerel & Çevrimdışı` modu birkaç adımda yapılandırın.
-
----
-
-## 🤖 Evrensel AI Sağlayıcıları
-
-MeetBrief **17 yerleşik sağlayıcı preset'i** ile gelir. **Ayarlar → Yapay Zeka (API)** ekranından tek tıkla **Yerel Sunucuları Tara** ve **Modelleri Getir** özelliklerini kullanabilirsiniz.
+MeetBrief **17 hazır sağlayıcı** içerir. Not üretimi (Chat) ve transkripsiyon (STT) için **farklı sağlayıcıları** ayrı ayrı ayarlayabilirsiniz. **Ayarlar → Yapay Zeka (API)** ekranından çalışan yerel sunucuları tarayabilir ve model listesini doğrudan çekebilirsiniz.
 
 ### Bulut Sağlayıcıları
 
-| Sağlayıcı | Chat (Not / AI) | Transkripsiyon (STT) | Not |
+| Sağlayıcı | Not Üretimi | Transkripsiyon | Not |
 | :--- | :---: | :---: | :--- |
-| **OpenAI** | ✅ | ✅ | Varsayılan üretim preset'i (`gpt-4o`, `gpt-4o-transcribe`) |
+| **OpenAI** | ✅ | ✅ | Varsayılan ayar (`gpt-4o`, `gpt-4o-transcribe`) |
 | **Anthropic** | ✅ | — | Messages API (`claude-sonnet-4-20250514`) |
-| **Google Gemini** | ✅ | ✅ | OpenAI-uyumlu endpoint (`gemini-2.0-flash`) |
-| **OpenRouter** | ✅ | ✅* | Tek anahtarla 200+ LLM (`anthropic/claude-sonnet-4` vb.) |
-| **Groq** | ✅ | ✅ | Ultra hızlı `whisper-large-v3-turbo` + Llama 3.3 |
+| **Google Gemini** | ✅ | ✅ | OpenAI-uyumlu uç nokta (`gemini-2.0-flash`) |
+| **OpenRouter** | ✅ | ✅* | Tek anahtarla 200+ model |
+| **Groq** | ✅ | ✅ | Hızlı `whisper-large-v3-turbo` ve Llama 3.3 |
 | **DeepSeek** | ✅ | — | `deepseek-chat` |
 | **Mistral AI** | ✅ | — | `mistral-large-latest` |
-| **Together AI** | ✅ | ✅ | Open LLM + `openai/whisper-large-v3` |
+| **Together AI** | ✅ | ✅ | Açık LLM'ler ve `openai/whisper-large-v3` |
 | **xAI (Grok)** | ✅ | — | `grok-2-latest` |
-| **Azure OpenAI** | ✅ | ✅ | Özel deployment URL + `api-version` |
-| **Custom (OpenAI-uyumlu)** | ✅ | ✅ | Herhangi bir `/v1` gateway veya şirket içi proxy |
+| **Azure OpenAI** | ✅ | ✅ | Özel deployment adresi ve `api-version` |
+| **Custom (OpenAI-uyumlu)** | ✅ | ✅ | Herhangi bir `/v1` adresi veya şirket içi proxy |
 
-<sub>* OpenRouter üzerinde ses transkripsiyonu model bazında değişebildiğinden, ayrı bir STT sağlayıcısı (Groq, OpenAI veya Yerel Whisper) seçmeniz önerilir.</sub>
+<sub>* OpenRouter'da ses transkripsiyonu seçilen modele göre değişir. Bunun için ayrı transkripsiyon sağlayıcısından Groq, OpenAI veya Yerel Whisper seçilmesi daha sağlıklıdır.</sub>
 
 ### Yerel / Çevrimdışı Sağlayıcılar (API anahtarı gerekmez)
 
-| Sunucu | Varsayılan Adres | Chat | Transkripsiyon (STT) |
+| Sunucu | Varsayılan Adres | Not Üretimi | Transkripsiyon |
 | :--- | :--- | :---: | :---: |
 | **Ollama** | `http://localhost:11434/v1` | ✅ | — |
 | **LM Studio** | `http://localhost:1234/v1` | ✅ | — |
@@ -110,114 +158,57 @@ MeetBrief **17 yerleşik sağlayıcı preset'i** ile gelir. **Ayarlar → Yapay 
 | **Jan Local AI** | `http://localhost:1337/v1` | ✅ | — |
 | **Yerel Whisper / Speaches** | `http://localhost:8000/v1` | — | ✅ |
 
-> **Popüler Ayrık Kombinasyonlar:**
-> - **Hız + Kalite:** Not üretimi `OpenRouter` (Claude/GPT/Gemini) + Transkripsiyon `Groq` (`whisper-large-v3-turbo`)
-> - **%100 Çevrimdışı / Gizli:** Not üretimi `Ollama` (`llama3.1`) + Transkripsiyon `Yerel Whisper` (`faster-whisper-server` / `Speaches`)
-> - **Kurumsal:** Not üretimi `Anthropic` + Transkripsiyon `OpenAI` veya `Azure OpenAI`
+**Sık kullanılan kombinasyonlar:**
+- **Hızlı bulut:** Notlar için `OpenRouter` + transkripsiyon için `Groq` (`whisper-large-v3-turbo`)
+- **Tamamen çevrimdışı:** Notlar için `Ollama` + transkripsiyon için `Yerel Whisper` (`faster-whisper-server` / `Speaches`)
+- **İş / kurumsal:** Notlar için `Anthropic` + transkripsiyon için `OpenAI` veya `Azure OpenAI`
 
 ---
 
-## 🎯 Toplantı Algılama
+## Toplantı Algılama
 
-MeetBrief **16 toplantı platformunu** otomatik algılar ve kayıt başlatmanızı hatırlatır (bildirimler Ayarlar'dan kapatılabilir):
+MeetBrief **16 masaüstü ve tarayıcı toplantı uygulamasını** fark edip tek seferlik bildirim gösterir (Ayarlar'dan kapatılabilir):
 
-- **Masaüstü (7):** Zoom · Microsoft Teams · Discord · Slack · Webex · Skype · Loom
-- **Tarayıcı (9):** Google Meet · Zoom Web · Teams Web · Jitsi Meet · Whereby · Webex Web · Amazon Chime · BigBlueButton · Gather
+- **Masaüstü (7):** Zoom, Microsoft Teams, Discord, Slack, Webex, Skype, Loom
+- **Tarayıcı (9):** Google Meet, Zoom Web, Teams Web, Jitsi Meet, Whereby, Webex Web, Amazon Chime, BigBlueButton, Gather
 
-**Platforma özgü mimari:** Windows'ta `ToolHelp` + `EnumWindows` + `GetWindowTextW` (sıfır alt süreç, ana UI thread'ini bloklamayan `spawn_blocking`), macOS'ta `ps` + `osascript`, Linux'ta `ps` + `wmctrl`.
+Windows'ta alt süreç çalıştırmadan doğrudan Win32 `ToolHelp` + `EnumWindows` + `GetWindowTextW` çağrıları `spawn_blocking` içinde çalışır; arayüz donmaz. macOS'te `ps` + `osascript`, Linux'ta `ps` + `wmctrl` kullanılır.
 
 ---
 
-## 🏗️ Mimari
+## Mimari
 
 ```mermaid
 flowchart LR
-    A["Ses Yakalama (Rust / cpal)"] --> B["WAV Parçaları (~/.meetbrief/recordings)"]
-    B --> C["Ayrık STT İstemcisi (OpenAI / Groq / Yerel Whisper)"]
-    C --> D["Ayrık Chat İstemcisi (17 Cloud & Local LLM)"]
-    D --> E["Yerel Markdown Arşivi (~/.meetbrief/notes)"]
-    E --> F["GFM Okuyucu & AI Sohbet"]
-    E --> G["Global Görevler Merkezi"]
-    E --> H["Obsidian Vault / Dışa Aktarma"]
+    A["Ses Yakalama (Rust / cpal)"] --> B["Geçici WAV Parçaları (~/.meetbrief/recordings)"]
+    B --> C["Transkripsiyon İstemcisi (Bulut veya Yerel Whisper)"]
+    C --> D["Chat İstemcisi (17 Bulut / Yerel LLM)"]
+    D --> E["Markdown Notları (~/.meetbrief/notes)"]
+    E --> F["Geçici Ses Dosyaları Silinir"]
+    E --> G["Not Okuyucu ve AI Sohbet"]
+    E --> H["Görevler Ekranı"]
+    E --> I["Obsidian / Dışa Aktarma"]
 ```
 
 ---
 
-## 📦 Kurulum ve Geliştirme
-
-```bash
-git clone https://github.com/metsanchez/zoominout.git
-cd zoominout
-npm install
-```
-
-Geliştirme modunda çalıştırın:
-
-```bash
-npm run tauri dev
-```
-
-Üretim derlemesi (imzasız v0.1 beta):
-
-```bash
-npm run tauri build
-```
-
-> Çıktılar `src-tauri/target/release/bundle/` altında oluşur. v0.1 beta sürümü kod imzası içermez; Windows SmartScreen / macOS Gatekeeper uyarıları beklenen davranıştır.
-
-<details>
-<summary><strong>İşletim sistemi önkoşulları ve manuel yapılandırma</strong></summary>
-
-| Platform | Önkoşullar |
-| :--- | :--- |
-| **Windows 10/11** | [Node.js 20+](https://nodejs.org/), [Rust](https://rustup.rs/), MSVC Build Tools (veya MinGW-w64 GNU), WebView2 |
-| **macOS 12+** | Node.js 20+, Rust, Xcode Command Line Tools |
-| **Linux** | Node.js 20+, Rust, WebKitGTK 4.1 (`libwebkit2gtk-4.1-dev`) |
-
-Ayrıntılar: [Tauri v2 Prerequisites](https://v2.tauri.app/start/prerequisites/).
-
-Manuel yapılandırma için [`config.example.json`](./config.example.json) dosyasını `~/.meetbrief/config.json` (Windows: `%USERPROFILE%\.meetbrief\config.json`) olarak kopyalayabilir veya doğrudan **Hızlı Kurulum Sihirbazı**'nı kullanabilirsiniz. Önceki `~/.zoomnotetaker` yapılandırmaları otomatik taşınır.
-
-</details>
-
-### Testler
-
-```bash
-# Frontend birim ve bileşen testleri (145 test)
-npx vitest run
-
-# Rust çekirdek testleri (12 test)
-cargo test --manifest-path src-tauri/Cargo.toml --lib
-```
-
----
-
-## ⌨️ Klavye Kısayolları
+## Kısayollar
 
 | Kısayol | Kapsam | İşlev |
 | :--- | :--- | :--- |
 | `Ctrl/Cmd + Shift + R` | Global | Kaydı başlat / durdur |
 | `Ctrl/Cmd + Shift + P` | Global | Kaydı duraklat / devam ettir |
-| `Ctrl/Cmd + Shift + M` | Global | Mikrofonu sessize al / aç |
-| `Ctrl/Cmd + Shift + B` | Global | Canlı yer imi (Önemli) ekle |
+| `Ctrl/Cmd + Shift + M` | Global | Mikrofonu kapat / aç |
+| `Ctrl/Cmd + Shift + B` | Global | Canlı yer imi (`Önemli`) ekle |
 | `Ctrl/Cmd + K` | Uygulama içi | Komut paletini aç |
 | `Ctrl/Cmd + S` | Ayarlar / Not düzenle | Değişiklikleri kaydet |
 
 ---
 
-## 🔒 Gizlilik ve BYOK
-
-- API anahtarlarınız ve yapılandırmanız yalnızca yerel `~/.meetbrief/config.json` dosyasında saklanır.
-- Ses kayıtları ve Markdown notlar cihazınızda tutulur; üçüncü taraf bir MeetBrief sunucusuna hiçbir veri gönderilmez.
-- Transkripsiyon ve özetleme istekleri yalnızca sizin seçtiğiniz sağlayıcıya (veya `localhost`'taki yerel model sunucunuza) gider.
-- Gerçek anahtarları asla commit etmeyin (`.gitignore` korumalıdır).
-
----
-
-## 🤝 Katkı, Güvenlik ve Lisans
+## Katkı, Güvenlik ve Lisans
 
 - **Katkı:** [`CONTRIBUTING.md`](./CONTRIBUTING.md)
-- **Güvenlik bildirimi:** [`SECURITY.md`](./SECURITY.md)
+- **Güvenlik:** [`SECURITY.md`](./SECURITY.md)
 - **Davranış kuralları:** [`CODE_OF_CONDUCT.md`](./CODE_OF_CONDUCT.md)
 - **Sürüm notları:** [`CHANGELOG.md`](./CHANGELOG.md)
 - **Lisans:** [MIT](./LICENSE) © Metehan Yanık
@@ -227,5 +218,5 @@ cargo test --manifest-path src-tauri/Cargo.toml --lib
 <div align="center">
   <img src="./public/meetbrief-icon.png" alt="MeetBrief Logo" width="48" height="48" />
   <br />
-  <sub>Tauri 2 · Rust · React 19 · TypeScript ile geliştirildi.</sub>
+  <sub>Tauri 2 · Rust · React 19 · TypeScript.</sub>
 </div>

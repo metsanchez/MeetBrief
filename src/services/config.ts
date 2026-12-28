@@ -2,7 +2,6 @@ import type { AppConfig } from "../types";
 import { DEFAULT_PROVIDER_ID, getProviderPreset } from "./providers";
 
 export const CONFIG_DIR_NAME = ".meetbrief";
-export const LEGACY_CONFIG_DIR_NAME = ".zoomnotetaker";
 export const TMP_FALLBACK_ROOT = "/tmp/meetbrief";
 
 const defaultPreset = getProviderPreset(DEFAULT_PROVIDER_ID)!;
@@ -23,8 +22,6 @@ export interface ConfigPaths {
   base: string;
   configDir: string;
   configPath: string;
-  legacyConfigDir: string;
-  legacyConfigPath: string;
   defaultNotesDir: string;
   defaultRecordingsDir: string;
 }
@@ -58,13 +55,10 @@ export function normalizeHomeBase(home: string): string {
 export function resolveConfigPaths(home: string): ConfigPaths {
   const base = normalizeHomeBase(home);
   const configDir = `${base}${CONFIG_DIR_NAME}`;
-  const legacyConfigDir = `${base}${LEGACY_CONFIG_DIR_NAME}`;
   return {
     base,
     configDir,
     configPath: `${configDir}/config.json`,
-    legacyConfigDir,
-    legacyConfigPath: `${legacyConfigDir}/config.json`,
     defaultNotesDir: `${configDir}/notes`,
     defaultRecordingsDir: `${configDir}/recordings`,
   };
@@ -139,35 +133,11 @@ export async function loadConfigWithMigration(
       const parsed = parseConfigJson(raw);
       return withResolvedDirs(baseConfig, parsed, paths);
     } catch {
-      // Do NOT fall back to legacy config or overwrite the existing file
       return homeDefaults;
     }
   }
 
-  try {
-    const legacyExists = await options.fs.exists(paths.legacyConfigPath);
-    if (!legacyExists) {
-      return homeDefaults;
-    }
-
-    const legacyRaw = await options.fs.readTextFile(paths.legacyConfigPath);
-    const parsedLegacy = parseConfigJson(legacyRaw);
-    const migrated = withResolvedDirs(baseConfig, parsedLegacy, paths);
-
-    try {
-      await options.fs.mkdir(paths.configDir, { recursive: true });
-      await options.fs.writeTextFile(
-        paths.configPath,
-        JSON.stringify(migrated, null, 2)
-      );
-    } catch {
-      // Best-effort persistence; return migrated config even if write fails
-    }
-
-    return migrated;
-  } catch {
-    return homeDefaults;
-  }
+  return homeDefaults;
 }
 
 export async function saveConfigToDisk(

@@ -52,7 +52,7 @@ export interface AppClientConfig {
 
 /**
  * Provider-agnostic AI client.
- * Geriye dönük: `new MLPlatformClient(baseUrl, apiKey)` hâlâ çalışır (custom-openai).
+ * Geriye dönük: `new MLPlatformClient(baseUrl, apiKey)` hala çalışır (custom-openai).
  */
 export class MLPlatformClient {
   private runtime: ProviderRuntimeConfig;

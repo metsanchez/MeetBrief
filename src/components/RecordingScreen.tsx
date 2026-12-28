@@ -343,13 +343,9 @@ export function RecordingScreen({
     (rec: OrphanedRecording) => {
       const title = rec.name || meetingTitle.trim() || "Kurtarılan Toplantı";
       setOrphaned((prev) => prev.filter((item) => item.dirPath !== rec.dirPath));
-      if (onImportAudioFiles) {
-        onImportAudioFiles(rec.chunks, title, meetingType);
-      } else {
-        onRecordingStopped(rec.chunks, title, new Map(), meetingType, []);
-      }
+      onRecordingStopped(rec.chunks, title, new Map(), meetingType, []);
     },
-    [onImportAudioFiles, onRecordingStopped, meetingTitle, meetingType]
+    [onRecordingStopped, meetingTitle, meetingType]
   );
 
   const handleDiscardOrphaned = useCallback(

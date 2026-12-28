@@ -11,7 +11,7 @@ import { MLPlatformClient } from "../services/api";
 import { TranscriptionService } from "../services/transcription";
 import { NoteGeneratorService } from "../services/noteGenerator";
 import { StorageService } from "../services/storage";
-import { getDirname } from "../utils/path";
+import { getDirname, isPathInsideDir } from "../utils/path";
 import type {
   AppConfig,
   MeetingNote,
@@ -101,6 +101,7 @@ interface Props {
   config: AppConfig;
   bookmarks?: RecordingBookmark[];
   preTranscribed?: Map<string, string>;
+  cleanupSourceAudio?: boolean;
   onComplete: (notePath: string) => void;
   onError: (error: string) => void;
   onBack: () => void;
@@ -117,11 +118,11 @@ const STEP_META: Record<
   },
   generating_notes: {
     label: "Not Üretimi",
-    hint: "Yapay zekâ özet ve aksiyonları çıkarıyor",
+    hint: "Yapay zeka özet ve aksiyonları çıkarıyor",
   },
   saving: {
     label: "Kayıt",
-    hint: "Markdown not ve transkript diske yazılıyor",
+    hint: "Markdown not kaydediliyor ve geçici ses dosyaları temizleniyor",
   },
 };
 
@@ -132,6 +133,7 @@ export function ProcessingScreen({
   config,
   bookmarks,
   preTranscribed,
+  cleanupSourceAudio = true,
   onComplete,
   onError,
   onBack,
@@ -149,6 +151,7 @@ export function ProcessingScreen({
   const [streamPreview, setStreamPreview] = useState("");
   const [retrying, setRetrying] = useState(false);
   const [completedPath, setCompletedPath] = useState<string | null>(null);
+  const [cleanedAudio, setCleanedAudio] = useState(false);
   const previewRef = useRef<HTMLDivElement>(null);
   const startedRef = useRef(false);
   const cancelledRef = useRef(false);
@@ -222,7 +225,7 @@ export function ProcessingScreen({
           },
           errorMessage: undefined,
         }));
-        setProgress("Yapay zekâ notları oluşturuyor...");
+        setProgress("Yapay zeka notları oluşturuyor...");
         setStreamPreview("");
 
         const noteService = new NoteGeneratorService(chatClient);
@@ -289,46 +292,63 @@ export function ProcessingScreen({
         await StorageService.copyToObsidian(filePath, config.obsidianVaultPath);
       }
 
-      const maxRetries = 3;
-      const failedFiles: string[] = [];
-      try {
-        const { remove, exists } = await import("@tauri-apps/plugin-fs");
-        for (const chunkPath of chunks) {
-          let deleted = false;
-          for (let attempt = 0; attempt < maxRetries; attempt++) {
-            try {
-              await remove(chunkPath);
-              deleted = true;
-              break;
-            } catch (e) {
-              console.warn(`[Cleanup] Attempt ${attempt + 1}/${maxRetries} failed for ${chunkPath}:`, e);
-              if (attempt < maxRetries - 1) {
-                await new Promise((r) => setTimeout(r, 500 * (attempt + 1)));
+      let deletedAnyChunk = false;
+      if (cleanupSourceAudio && config.recordingsDir) {
+        const maxRetries = 3;
+        const failedFiles: string[] = [];
+        const sessionDirs = new Set<string>();
+        try {
+          const { remove, exists } = await import("@tauri-apps/plugin-fs");
+          for (const chunkPath of chunks) {
+            if (!isPathInsideDir(chunkPath, config.recordingsDir)) {
+              continue;
+            }
+            let deleted = false;
+            for (let attempt = 0; attempt < maxRetries; attempt++) {
+              try {
+                await remove(chunkPath);
+                deleted = true;
+                deletedAnyChunk = true;
+                const parentDir = getDirname(chunkPath);
+                if (parentDir && isPathInsideDir(parentDir, config.recordingsDir)) {
+                  sessionDirs.add(parentDir);
+                }
+                break;
+              } catch (e) {
+                console.warn(`[Cleanup] Attempt ${attempt + 1}/${maxRetries} failed for ${chunkPath}:`, e);
+                if (attempt < maxRetries - 1) {
+                  await new Promise((r) => setTimeout(r, 500 * (attempt + 1)));
+                }
               }
             }
+            if (!deleted) failedFiles.push(chunkPath);
           }
-          if (!deleted) failedFiles.push(chunkPath);
-        }
 
-        const dir = chunks[0] ? getDirname(chunks[0]) : "";
-        if (dir) {
-          try {
-            const dirExists = await exists(dir);
-            if (dirExists) await remove(dir);
-          } catch (e) {
-            console.warn(`[Cleanup] Recording directory could not be removed (${dir}):`, e);
+          for (const dir of sessionDirs) {
+            try {
+              const dirExists = await exists(dir);
+              if (!dirExists) continue;
+              try {
+                await remove(dir);
+              } catch {
+                await remove(dir, { recursive: true });
+              }
+            } catch (e) {
+              console.warn(`[Cleanup] Recording directory could not be removed (${dir}):`, e);
+            }
           }
-        }
 
-        if (failedFiles.length > 0) {
-          console.error(`[Cleanup] ${failedFiles.length} dosya silinemedi:`, failedFiles);
+          if (failedFiles.length > 0) {
+            console.error(`[Cleanup] ${failedFiles.length} dosya silinemedi:`, failedFiles);
+          }
+        } catch (e) {
+          console.error("[Cleanup] Ses dosyası temizleme başarısız:", e);
         }
-      } catch (e) {
-        console.error("[Cleanup] Ses dosyası temizleme başarısız:", e);
       }
 
       if (cancelledRef.current || controller.signal.aborted) return;
 
+      setCleanedAudio(deletedAnyChunk);
       setState((s) => ({
         ...s,
         steps: { ...s.steps, saving: "completed" },
@@ -437,7 +457,11 @@ export function ProcessingScreen({
           <div className="processing-complete-actions">
             <span className="processing-complete-badge">
               <Check size={15} strokeWidth={2} aria-hidden={true} />
-              <span>Notlar hazır!</span>
+              <span>
+                {cleanedAudio
+                  ? "Notlar hazır · Geçici ses dosyaları cihazdan silindi"
+                  : "Notlar hazır!"}
+              </span>
             </span>
             {onViewNote && (
               <button

@@ -92,6 +92,7 @@ export default function App() {
   const [preTranscribed, setPreTranscribed] = useState<Map<string, string>>(
     new Map()
   );
+  const [cleanupSourceAudio, setCleanupSourceAudio] = useState(true);
   const [selectedNote, setSelectedNote] = useState<SavedNote | null>(null);
   const [recentNotes, setRecentNotes] = useState<SavedNote[]>([]);
   const [openTaskCount, setOpenTaskCount] = useState(0);
@@ -448,6 +449,7 @@ export default function App() {
       setPreTranscribed(pre);
       setMeetingType(type_);
       setBookmarks(newBookmarks);
+      setCleanupSourceAudio(true);
       setIsProcessing(true);
       setScreen("processing");
       invoke("update_tray_state", {
@@ -468,6 +470,7 @@ export default function App() {
       setMeetingType(type);
       setBookmarks([]);
       setPreTranscribed(new Map());
+      setCleanupSourceAudio(false);
       setIsProcessing(true);
       setScreen("processing");
       invoke("update_tray_state", {
@@ -768,6 +771,7 @@ export default function App() {
               bookmarks={bookmarks}
               config={config}
               preTranscribed={preTranscribed}
+              cleanupSourceAudio={cleanupSourceAudio}
               onComplete={handleProcessingComplete}
               onError={handleProcessingError}
               onBack={() => {

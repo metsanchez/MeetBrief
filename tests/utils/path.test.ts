@@ -2,6 +2,7 @@ import { describe, it, expect } from "vitest";
 import {
   getBasename,
   getDirname,
+  isPathInsideDir,
   joinPath,
   sanitizeFilenamePart,
 } from "../../src/utils/path";
@@ -77,6 +78,50 @@ describe("path utilities", () => {
     it("truncates overly long names to 80 characters", () => {
       const long = "a".repeat(120);
       expect(sanitizeFilenamePart(long).length).toBeLessThanOrEqual(80);
+    });
+  });
+
+  describe("isPathInsideDir", () => {
+    it("accepts nested Unix and Windows paths regardless of slash style or drive case", () => {
+      expect(
+        isPathInsideDir(
+          "/Users/alice/.meetbrief/recordings/standup/sys-000.wav",
+          "/Users/alice/.meetbrief/recordings"
+        )
+      ).toBe(true);
+      expect(
+        isPathInsideDir(
+          "c:\\Users\\user\\.meetbrief\\recordings\\sync\\mic-000.wav",
+          "C:/Users/user/.meetbrief/recordings/"
+        )
+      ).toBe(true);
+    });
+
+    it("rejects the base dir itself, external paths, and traversal escapes", () => {
+      expect(
+        isPathInsideDir(
+          "/Users/alice/.meetbrief/recordings",
+          "/Users/alice/.meetbrief/recordings"
+        )
+      ).toBe(false);
+      expect(
+        isPathInsideDir(
+          "/Users/alice/Downloads/external.mp3",
+          "/Users/alice/.meetbrief/recordings"
+        )
+      ).toBe(false);
+      expect(
+        isPathInsideDir(
+          "/Users/alice/.meetbrief/recordings/../notes/meeting.md",
+          "/Users/alice/.meetbrief/recordings"
+        )
+      ).toBe(false);
+      expect(
+        isPathInsideDir(
+          "/Users/alice/.meetbrief/recordings-extra/file.wav",
+          "/Users/alice/.meetbrief/recordings"
+        )
+      ).toBe(false);
     });
   });
 });
