@@ -1,0 +1,562 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>MeetBrief — Local-First Meeting Recorder &amp; Markdown Notes</title>
+    <meta
+      name="description"
+      content="Open-source desktop app built with Tauri 2 and Rust. Records dual-channel meeting audio, generates structured Markdown notes, and automatically deletes temporary audio after processing."
+    />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="MeetBrief — Local-First Meeting Recorder &amp; Markdown Notes" />
+    <meta
+      property="og:description"
+      content="Dual-channel audio recording, 17 cloud and local AI providers, split transcription, automatic temporary audio cleanup, and plain Markdown notes on your disk."
+    />
+    <meta property="og:image" content="./og-banner.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="MeetBrief — Local-First Meeting Recorder &amp; Markdown Notes" />
+    <meta
+      name="twitter:description"
+      content="Record meetings, generate Markdown notes with any cloud or offline model, and automatically delete temporary audio files when done."
+    />
+    <meta name="twitter:image" content="./og-banner.png" />
+    <link rel="icon" type="image/svg+xml" href="./meetbrief-icon.svg" />
+    <link rel="alternate icon" type="image/png" href="./meetbrief-icon.png" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <script>
+      (function () {
+        try {
+          var savedTheme = localStorage.getItem("meetbrief-site-theme");
+          if (savedTheme === "light" || savedTheme === "dark") {
+            document.documentElement.dataset.theme = savedTheme;
+          }
+          var params = new URLSearchParams(window.location.search);
+          var urlLang = params.get("lang");
+          var savedLang = localStorage.getItem("meetbrief-site-lang");
+          var lang = urlLang === "tr" || urlLang === "en" ? urlLang : savedLang === "tr" ? "tr" : "en";
+          document.documentElement.lang = lang;
+        } catch (e) {}
+      })();
+    </script>
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <header class="site-header">
+      <div class="container header-inner">
+        <a class="brand" href="#top" aria-label="MeetBrief">
+          <img src="./meetbrief-icon.svg" alt="" width="28" height="28" />
+          <span class="brand-name">MeetBrief</span>
+        </a>
+
+        <nav class="header-nav" aria-label="Primary navigation">
+          <a href="#privacy" data-i18n="nav.privacy">Privacy</a>
+          <a href="#providers" data-i18n="nav.providers">Providers</a>
+          <a href="#install" data-i18n="nav.install">Install</a>
+          <a href="https://github.com/metsanchez/meetbrief" target="_blank" rel="noreferrer">GitHub</a>
+        </nav>
+
+        <div class="header-controls">
+          <div class="lang-switch" role="group" aria-label="Language">
+            <button type="button" class="lang-btn" data-lang="en" aria-pressed="true">EN</button>
+            <button type="button" class="lang-btn" data-lang="tr" aria-pressed="false">TR</button>
+          </div>
+          <button
+            type="button"
+            class="theme-btn"
+            id="theme-toggle"
+            aria-label="Toggle color theme"
+            title="Toggle color theme"
+          >
+            <svg class="icon-sun" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="4"></circle>
+              <path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>
+            </svg>
+            <svg class="icon-moon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"></path>
+            </svg>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main id="top">
+      <!-- Hero + Interactive App Window -->
+      <section class="hero">
+        <div class="container hero-grid">
+          <div class="hero-copy">
+            <h1 data-i18n="hero.title">Meeting notes that stay on your machine.</h1>
+            <p class="hero-lead" data-i18n="hero.lead">
+              MeetBrief records system audio and your microphone together, writes structured Markdown notes using any cloud or offline model, and deletes temporary audio files automatically as soon as the note is saved.
+            </p>
+            <div class="hero-actions">
+              <a
+                class="btn btn-primary"
+                href="https://github.com/metsanchez/meetbrief/releases"
+                target="_blank"
+                rel="noreferrer"
+                data-i18n="hero.ctaPrimary"
+              >
+                Download beta
+              </a>
+              <a
+                class="btn btn-secondary"
+                href="https://github.com/metsanchez/meetbrief"
+                target="_blank"
+                rel="noreferrer"
+                data-i18n="hero.ctaSecondary"
+              >
+                View source on GitHub
+              </a>
+            </div>
+            <p class="hero-meta" data-i18n="hero.meta">
+              Windows, macOS, and Linux. MIT licensed. Built with Tauri 2 and Rust.
+            </p>
+          </div>
+
+          <div class="app-preview" aria-label="Interactive MeetBrief preview">
+            <div class="window-chrome">
+              <div class="window-dots" aria-hidden="true">
+                <span></span>
+                <span></span>
+                <span></span>
+              </div>
+              <div class="preview-tabs" role="tablist" aria-label="App screens">
+                <button type="button" class="preview-tab active" role="tab" aria-selected="true" data-preview="capture" data-i18n="preview.tabCapture">
+                  Capture
+                </button>
+                <button type="button" class="preview-tab" role="tab" aria-selected="false" data-preview="notes" data-i18n="preview.tabNotes">
+                  Notes
+                </button>
+                <button type="button" class="preview-tab" role="tab" aria-selected="false" data-preview="split" data-i18n="preview.tabSplit">
+                  Split AI
+                </button>
+              </div>
+              <span class="window-status">
+                <span class="dot-live" aria-hidden="true"></span>
+                <span>MeetBrief</span>
+              </span>
+            </div>
+
+            <div class="window-body">
+              <!-- Tab 1: Capture Studio -->
+              <div class="preview-panel active" data-panel="capture" role="tabpanel">
+                <div class="detected-strip">
+                  <span class="detected-badge" aria-hidden="true">M</span>
+                  <span data-i18n="preview.detected">Google Meet detected in browser</span>
+                </div>
+                <div class="capture-timer-row">
+                  <div>
+                    <div class="capture-title" data-i18n="preview.meetingTitle">Q4 Planning Sync</div>
+                    <div class="capture-sub" data-i18n="preview.captureMode">System audio + Microphone</div>
+                  </div>
+                  <div class="capture-clock">00:18:42</div>
+                </div>
+                <div class="meter-group">
+                  <div class="meter-row">
+                    <span data-i18n="preview.systemLabel">System</span>
+                    <div class="meter-track"><div class="meter-fill meter-sys" style="width: 68%"></div></div>
+                  </div>
+                  <div class="meter-row">
+                    <span data-i18n="preview.micLabel">Mic</span>
+                    <div class="meter-track"><div class="meter-fill meter-mic" style="width: 46%"></div></div>
+                  </div>
+                </div>
+                <div class="bookmark-sample">
+                  <span class="mono">00:18:10</span>
+                  <span class="bm-tag" data-i18n="preview.bmKind">Decision</span>
+                  <span data-i18n="preview.bmText">Ship offline Whisper preset in v0.1</span>
+                </div>
+                <div class="privacy-footnote">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+                    <path d="m9 12 2 2 4-4"></path>
+                  </svg>
+                  <span data-i18n="preview.cleanupNotice">Temporary WAV chunks are deleted once the note saves.</span>
+                </div>
+              </div>
+
+              <!-- Tab 2: Notes & Transcript -->
+              <div class="preview-panel" data-panel="notes" role="tabpanel" hidden>
+                <div class="notes-preview-grid">
+                  <div class="notes-pane">
+                    <div class="pane-head">
+                      <span data-i18n="preview.noteHeading">Action items</span>
+                      <span class="mono task-counter" id="demo-task-count">1/3</span>
+                    </div>
+                    <div class="task-progress-track">
+                      <div class="task-progress-fill" id="demo-task-bar" style="width: 33%"></div>
+                    </div>
+                    <ul class="demo-tasks">
+                      <li>
+                        <label>
+                          <input type="checkbox" checked />
+                          <span data-i18n="preview.task1">Publish Windows and macOS beta builds</span>
+                        </label>
+                      </li>
+                      <li>
+                        <label>
+                          <input type="checkbox" />
+                          <span data-i18n="preview.task2">Test Ollama + Local Whisper offline flow</span>
+                        </label>
+                      </li>
+                      <li>
+                        <label>
+                          <input type="checkbox" />
+                          <span data-i18n="preview.task3">Share notes to Obsidian vault</span>
+                        </label>
+                      </li>
+                    </ul>
+                  </div>
+
+                  <div class="transcript-pane">
+                    <div class="pane-head">
+                      <span data-i18n="preview.txHeading">Transcript</span>
+                    </div>
+                    <div class="bubble bubble-other">
+                      <span class="bubble-who" data-i18n="preview.speakerOther">Other</span>
+                      <p data-i18n="preview.lineOther">Can we keep audio off disk once the summary is written?</p>
+                    </div>
+                    <div class="bubble bubble-self">
+                      <span class="bubble-who" data-i18n="preview.speakerSelf">You</span>
+                      <p data-i18n="preview.lineSelf">Yes, chunks are deleted right after saving Markdown.</p>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Tab 3: Split AI Routing -->
+              <div class="preview-panel" data-panel="split" role="tabpanel" hidden>
+                <div class="route-card">
+                  <div class="route-row">
+                    <div>
+                      <div class="route-label" data-i18n="preview.chatRole">Note generation (Chat)</div>
+                      <div class="route-model mono">openrouter · anthropic/claude-sonnet-4</div>
+                    </div>
+                    <span class="route-pill" data-i18n="preview.cloudTag">Cloud</span>
+                  </div>
+                  <div class="route-divider" aria-hidden="true"></div>
+                  <div class="route-row">
+                    <div>
+                      <div class="route-label" data-i18n="preview.sttRole">Transcription (STT)</div>
+                      <div class="route-model mono">groq · whisper-large-v3-turbo</div>
+                    </div>
+                    <span class="route-pill" data-i18n="preview.fastTag">Fast STT</span>
+                  </div>
+                </div>
+                <div class="route-card route-card-alt">
+                  <div class="route-row">
+                    <div>
+                      <div class="route-label" data-i18n="preview.offlineOption">Or run 100% offline</div>
+                      <div class="route-model mono">ollama (llama3.1) + local-whisper (8000)</div>
+                    </div>
+                    <span class="route-pill route-pill-ok" data-i18n="preview.localTag">Local</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Privacy & Automatic Audio Lifecycle -->
+      <section class="section" id="privacy">
+        <div class="container">
+          <div class="section-intro">
+            <h2 data-i18n="privacy.title">Temporary audio disappears when processing ends</h2>
+            <p data-i18n="privacy.lead">
+              Most meeting tools store recordings in a vendor cloud or quietly pile up gigabytes of WAV files. MeetBrief treats raw audio as scratch data that is removed as soon as your Markdown note is safely written.
+            </p>
+          </div>
+
+          <ol class="lifecycle-steps">
+            <li>
+              <span class="step-num">1</span>
+              <h3 data-i18n="privacy.s1Title">Capture</h3>
+              <p data-i18n="privacy.s1Desc">System and mic streams save to temporary chunks under <code class="mono">~/.meetbrief/recordings/</code> while you talk.</p>
+            </li>
+            <li>
+              <span class="step-num">2</span>
+              <h3 data-i18n="privacy.s2Title">Transcribe &amp; summarize</h3>
+              <p data-i18n="privacy.s2Desc">Chunks go strictly to the speech and chat endpoints you configured, or stay on localhost.</p>
+            </li>
+            <li>
+              <span class="step-num">3</span>
+              <h3 data-i18n="privacy.s3Title">Save Markdown</h3>
+              <p data-i18n="privacy.s3Desc">The structured summary, tasks, and transcript save locally in <code class="mono">~/.meetbrief/notes/</code>.</p>
+            </li>
+            <li>
+              <span class="step-num">4</span>
+              <h3 data-i18n="privacy.s4Title">Wipe audio</h3>
+              <p data-i18n="privacy.s4Desc">Every temporary recording chunk and its session folder are deleted automatically. External imported files are never touched.</p>
+            </li>
+          </ol>
+
+          <div class="privacy-facts">
+            <div class="fact-item">
+              <strong data-i18n="privacy.f1Title">No MeetBrief backend</strong>
+              <span data-i18n="privacy.f1Desc">No sign-up, no subscription, and no telemetry sent anywhere.</span>
+            </div>
+            <div class="fact-item">
+              <strong data-i18n="privacy.f2Title">Keys stay local</strong>
+              <span data-i18n="privacy.f2Desc">API credentials live solely in <code class="mono">~/.meetbrief/config.json</code>.</span>
+            </div>
+            <div class="fact-item">
+              <strong data-i18n="privacy.f3Title">100% offline capable</strong>
+              <span data-i18n="privacy.f3Desc">Run Ollama or LM Studio with Local Whisper so nothing leaves your device.</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Interactive Split AI Provider Switchboard -->
+      <section class="section" id="providers">
+        <div class="container">
+          <div class="section-intro">
+            <h2 data-i18n="providers.title">Use separate models for notes and transcription</h2>
+            <p data-i18n="providers.lead">
+              17 built-in cloud and local presets let you pick the best speech engine independently from the LLM writing your summaries. Test your own combination below.
+            </p>
+          </div>
+
+          <div class="preset-bar" role="group" aria-label="Recommended setups">
+            <button type="button" class="preset-btn active" data-preset="fast" data-i18n="providers.presetFast">
+              Fast cloud: OpenRouter + Groq
+            </button>
+            <button type="button" class="preset-btn" data-preset="offline" data-i18n="providers.presetOffline">
+              100% offline: Ollama + Local Whisper
+            </button>
+            <button type="button" class="preset-btn" data-preset="enterprise" data-i18n="providers.presetEnterprise">
+              Work: Anthropic + OpenAI
+            </button>
+          </div>
+
+          <div class="combinator">
+            <div class="combinator-controls">
+              <div class="field">
+                <label for="chat-provider-select" data-i18n="providers.chatLabel">Note generation (Chat)</label>
+                <select id="chat-provider-select">
+                  <option value="openrouter">OpenRouter (200+ LLMs)</option>
+                  <option value="openai">OpenAI (gpt-4o)</option>
+                  <option value="anthropic">Anthropic (Claude Sonnet 4)</option>
+                  <option value="gemini">Google Gemini (2.0 Flash)</option>
+                  <option value="groq">Groq (Llama 3.3 70B)</option>
+                  <option value="deepseek">DeepSeek (deepseek-chat)</option>
+                  <option value="mistral">Mistral AI (mistral-large)</option>
+                  <option value="together">Together AI (Llama 3.3)</option>
+                  <option value="xai">xAI (Grok 2)</option>
+                  <option value="azure-openai">Azure OpenAI</option>
+                  <option value="ollama">Ollama (Local)</option>
+                  <option value="lm-studio">LM Studio (Local)</option>
+                  <option value="llama-cpp">llama.cpp Server (Local)</option>
+                  <option value="jan">Jan Local AI (Local)</option>
+                  <option value="custom-openai">Custom (OpenAI-compatible)</option>
+                </select>
+              </div>
+
+              <div class="field">
+                <label for="stt-provider-select" data-i18n="providers.sttLabel">Transcription (STT)</label>
+                <select id="stt-provider-select">
+                  <option value="groq">Groq (whisper-large-v3-turbo)</option>
+                  <option value="openai">OpenAI (gpt-4o-transcribe)</option>
+                  <option value="gemini">Google Gemini (2.0 Flash)</option>
+                  <option value="together">Together AI (whisper-large-v3)</option>
+                  <option value="azure-openai">Azure OpenAI (whisper)</option>
+                  <option value="local-whisper">Local Whisper / Speaches</option>
+                  <option value="custom-openai">Custom STT Endpoint</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="combinator-output" id="combinator-output" aria-live="polite">
+              <div class="combo-head">
+                <span class="combo-mode" id="combo-mode">Cloud</span>
+                <span class="combo-key-note" id="combo-key-note">API key required</span>
+              </div>
+              <div class="combo-endpoints">
+                <div class="combo-row">
+                  <span data-i18n="providers.chatEndpointLabel">Notes</span>
+                  <code class="mono" id="combo-chat-url">https://openrouter.ai/api/v1</code>
+                </div>
+                <div class="combo-row">
+                  <span data-i18n="providers.sttEndpointLabel">Speech</span>
+                  <code class="mono" id="combo-stt-url">https://api.groq.com/openai/v1</code>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Features & Meeting Detection -->
+      <section class="section" id="features">
+        <div class="container">
+          <div class="two-col-editorial">
+            <div>
+              <h2 data-i18n="features.title">Built for real meetings, not demos</h2>
+              <dl class="feature-list">
+                <div>
+                  <dt data-i18n="features.f1Title">Live bookmarks &amp; custom templates</dt>
+                  <dd data-i18n="features.f1Desc">Tag highlights, decisions, questions, or tasks mid-call with Ctrl/Cmd+Shift+B and tailor summary prompts to your team.</dd>
+                </div>
+                <div>
+                  <dt data-i18n="features.f2Title">Rich Markdown &amp; interactive tasks</dt>
+                  <dd data-i18n="features.f2Desc">GFM tables, callouts, speaker-labeled transcripts, split-view reading, and checkboxes written straight to disk.</dd>
+                </div>
+                <div>
+                  <dt data-i18n="features.f3Title">Chat with notes &amp; global task hub</dt>
+                  <dd data-i18n="features.f3Desc">Ask follow-up questions, reformat notes in one click, and track open action items across every meeting in one screen.</dd>
+                </div>
+                <div>
+                  <dt data-i18n="features.f4Title">Obsidian sync &amp; 7 export formats</dt>
+                  <dd data-i18n="features.f4Desc">Copy notes to your Obsidian vault or export as Markdown, HTML, PDF, plain text, Slack/Teams text, or SRT subtitles.</dd>
+                </div>
+                <div>
+                  <dt data-i18n="features.f5Title">Command palette &amp; floating pill</dt>
+                  <dd data-i18n="features.f5Desc">Jump to any note or action with Ctrl/Cmd+K and pause, mute, or stop recording from a compact floating bar.</dd>
+                </div>
+              </dl>
+            </div>
+
+            <div class="detection-column">
+              <h2 data-i18n="detect.title">Detects 16 meeting apps</h2>
+              <p class="muted" data-i18n="detect.desc">
+                Get a single quiet prompt when a call opens. Notifications can be turned off in Settings.
+              </p>
+
+              <div class="platform-group">
+                <h3 data-i18n="detect.desktopHeading">Desktop apps (7)</h3>
+                <ul class="platform-list">
+                  <li>Zoom</li>
+                  <li>Microsoft Teams</li>
+                  <li>Discord</li>
+                  <li>Slack</li>
+                  <li>Webex</li>
+                  <li>Skype</li>
+                  <li>Loom</li>
+                </ul>
+              </div>
+
+              <div class="platform-group">
+                <h3 data-i18n="detect.browserHeading">Browser meetings (9)</h3>
+                <ul class="platform-list">
+                  <li>Google Meet</li>
+                  <li>Zoom Web</li>
+                  <li>Teams Web</li>
+                  <li>Jitsi Meet</li>
+                  <li>Whereby</li>
+                  <li>Webex Web</li>
+                  <li>Amazon Chime</li>
+                  <li>BigBlueButton</li>
+                  <li>Gather</li>
+                </ul>
+              </div>
+
+              <p class="tech-note" data-i18n="detect.tech">
+                On Windows, detection calls Win32 ToolHelp and EnumWindows on a background thread so the interface never stalls. macOS uses ps and osascript; Linux uses ps and wmctrl.
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Install & Shortcuts -->
+      <section class="section" id="install">
+        <div class="container install-grid">
+          <div>
+            <h2 data-i18n="install.title">Install or build from source</h2>
+            <p class="muted" data-i18n="install.lead">
+              Download the latest unsigned v0.1 beta binary from GitHub Releases, or run locally with Node.js 20+ and Rust.
+            </p>
+            <div class="hero-actions">
+              <a
+                class="btn btn-primary"
+                href="https://github.com/metsanchez/meetbrief/releases"
+                target="_blank"
+                rel="noreferrer"
+                data-i18n="install.downloadBtn"
+              >
+                Open GitHub Releases
+              </a>
+            </div>
+            <p class="tech-note" data-i18n="install.unsignedNote">
+              Note: v0.1 beta builds are unsigned, so Windows SmartScreen or macOS Gatekeeper may ask for confirmation on first launch.
+            </p>
+
+            <div class="terminal-box">
+              <div class="terminal-head">
+                <span class="mono">bash</span>
+                <button type="button" class="copy-btn" id="copy-cmd-btn" data-i18n="install.copy">
+                  Copy
+                </button>
+              </div>
+              <pre class="mono" id="install-commands"><code>git clone https://github.com/metsanchez/meetbrief.git
+cd meetbrief
+npm install
+npm run tauri dev</code></pre>
+            </div>
+          </div>
+
+          <div>
+            <h2 data-i18n="shortcuts.title">Keyboard shortcuts</h2>
+            <table class="shortcuts-table">
+              <tbody>
+                <tr>
+                  <td data-i18n="shortcuts.record">Start / stop recording</td>
+                  <td><kbd>Ctrl/Cmd</kbd> <kbd>Shift</kbd> <kbd>R</kbd></td>
+                </tr>
+                <tr>
+                  <td data-i18n="shortcuts.pause">Pause / resume</td>
+                  <td><kbd>Ctrl/Cmd</kbd> <kbd>Shift</kbd> <kbd>P</kbd></td>
+                </tr>
+                <tr>
+                  <td data-i18n="shortcuts.mute">Mute / unmute mic</td>
+                  <td><kbd>Ctrl/Cmd</kbd> <kbd>Shift</kbd> <kbd>M</kbd></td>
+                </tr>
+                <tr>
+                  <td data-i18n="shortcuts.bookmark">Add live bookmark</td>
+                  <td><kbd>Ctrl/Cmd</kbd> <kbd>Shift</kbd> <kbd>B</kbd></td>
+                </tr>
+                <tr>
+                  <td data-i18n="shortcuts.palette">Command palette</td>
+                  <td><kbd>Ctrl/Cmd</kbd> <kbd>K</kbd></td>
+                </tr>
+                <tr>
+                  <td data-i18n="shortcuts.save">Save settings / note</td>
+                  <td><kbd>Ctrl/Cmd</kbd> <kbd>S</kbd></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="container footer-inner">
+        <div class="footer-brand">
+          <img src="./meetbrief-icon.png" alt="MeetBrief" width="28" height="28" />
+          <div>
+            <strong>MeetBrief</strong>
+            <span data-i18n="footer.copy">MIT License — Metehan Yanık</span>
+          </div>
+        </div>
+        <div class="footer-links">
+          <a href="https://github.com/metsanchez/meetbrief" target="_blank" rel="noreferrer">GitHub</a>
+          <a href="https://github.com/metsanchez/meetbrief/releases" target="_blank" rel="noreferrer" data-i18n="footer.releases">Releases</a>
+          <a href="https://github.com/metsanchez/meetbrief/blob/main/README.tr.md" target="_blank" rel="noreferrer">Türkçe README</a>
+          <a href="https://github.com/metsanchez/meetbrief/blob/main/SECURITY.md" target="_blank" rel="noreferrer" data-i18n="footer.security">Security</a>
+          <a href="https://github.com/metsanchez/meetbrief/blob/main/CHANGELOG.md" target="_blank" rel="noreferrer">Changelog</a>
+        </div>
+      </div>
+    </footer>
+
+    <script src="./app.js" defer></script>
+  </body>
+</html>

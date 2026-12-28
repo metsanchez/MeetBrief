@@ -28,6 +28,7 @@
   </p>
 
   <p>
+    <a href="https://metsanchez.github.io/meetbrief/"><strong>Website</strong></a> ·
     <a href="#privacy-and-security"><strong>Privacy & Security</strong></a> ·
     <a href="#features"><strong>Features</strong></a> ·
     <a href="#installation"><strong>Installation</strong></a> ·

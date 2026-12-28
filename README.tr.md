@@ -28,6 +28,7 @@
   </p>
 
   <p>
+    <a href="https://metsanchez.github.io/meetbrief/?lang=tr"><strong>Web Sitesi</strong></a> ·
     <a href="#gizlilik-ve-güvenlik"><strong>Gizlilik ve Güvenlik</strong></a> ·
     <a href="#özellikler"><strong>Özellikler</strong></a> ·
     <a href="#kurulum"><strong>Kurulum</strong></a> ·
