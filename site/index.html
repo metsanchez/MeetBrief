@@ -59,7 +59,7 @@
           <a href="#privacy" data-i18n="nav.privacy">Privacy</a>
           <a href="#providers" data-i18n="nav.providers">Providers</a>
           <a href="#downloads" data-i18n="nav.downloads">Downloads</a>
-          <a data-repo-link="repo" href="https://github.com/metsanchez/meetbrief" target="_blank" rel="noreferrer">GitHub</a>
+          <a data-repo-link="repo" href="https://github.com/metsanchez/MeetBrief" target="_blank" rel="noreferrer">GitHub</a>
         </nav>
 
         <div class="header-controls">
@@ -101,7 +101,7 @@
       <section class="hero">
         <div class="container hero-grid">
           <div class="hero-copy">
-            <a class="release-pill" data-repo-link="releases" href="https://github.com/metsanchez/meetbrief/releases" target="_blank" rel="noreferrer">
+            <a class="release-pill" data-repo-link="releases" href="https://github.com/metsanchez/MeetBrief/releases" target="_blank" rel="noreferrer">
               <span class="pill-dot" aria-hidden="true"></span>
               <span id="release-pill-text">MeetBrief v0.2.0 beta</span>
             </a>
@@ -482,7 +482,7 @@
                 <span class="dl-tag" data-os-badge="windows" hidden data-i18n="downloads.detectedOs">Your OS</span>
               </div>
               <p data-i18n="downloads.winDesc">Windows 10/11 (x64) · .exe / .msi installer</p>
-              <a class="btn btn-secondary dl-link" id="dl-win" data-repo-link="releases" href="https://github.com/metsanchez/meetbrief/releases" target="_blank" rel="noreferrer">
+              <a class="btn btn-secondary dl-link" id="dl-win" data-repo-link="releases" href="https://github.com/metsanchez/MeetBrief/releases" target="_blank" rel="noreferrer">
                 <span data-i18n="downloads.getWin">Download for Windows</span>
               </a>
               <span class="dl-meta mono" id="dl-win-meta">v0.2.0</span>
@@ -495,10 +495,10 @@
               </div>
               <p data-i18n="downloads.macDesc">macOS 12+ · Apple Silicon &amp; Intel .dmg</p>
               <div class="dl-btn-pair">
-                <a class="btn btn-secondary dl-link" id="dl-mac-arm" data-repo-link="releases" href="https://github.com/metsanchez/meetbrief/releases" target="_blank" rel="noreferrer">
+                <a class="btn btn-secondary dl-link" id="dl-mac-arm" data-repo-link="releases" href="https://github.com/metsanchez/MeetBrief/releases" target="_blank" rel="noreferrer">
                   Apple Silicon
                 </a>
-                <a class="btn btn-secondary dl-link" id="dl-mac-x64" data-repo-link="releases" href="https://github.com/metsanchez/meetbrief/releases" target="_blank" rel="noreferrer">
+                <a class="btn btn-secondary dl-link" id="dl-mac-x64" data-repo-link="releases" href="https://github.com/metsanchez/MeetBrief/releases" target="_blank" rel="noreferrer">
                   Intel
                 </a>
               </div>
@@ -511,7 +511,7 @@
                 <span class="dl-tag" data-os-badge="linux" hidden data-i18n="downloads.detectedOs">Your OS</span>
               </div>
               <p data-i18n="downloads.linuxDesc">Ubuntu / Debian / Arch · .AppImage / .deb</p>
-              <a class="btn btn-secondary dl-link" id="dl-linux" data-repo-link="releases" href="https://github.com/metsanchez/meetbrief/releases" target="_blank" rel="noreferrer">
+              <a class="btn btn-secondary dl-link" id="dl-linux" data-repo-link="releases" href="https://github.com/metsanchez/MeetBrief/releases" target="_blank" rel="noreferrer">
                 <span data-i18n="downloads.getLinux">Download for Linux</span>
               </a>
               <span class="dl-meta mono" id="dl-linux-meta">v0.2.0</span>
@@ -660,11 +660,11 @@
           </div>
         </div>
         <div class="footer-links">
-          <a data-repo-link="repo" href="https://github.com/metsanchez/meetbrief" target="_blank" rel="noreferrer">GitHub</a>
-          <a data-repo-link="releases" href="https://github.com/metsanchez/meetbrief/releases" target="_blank" rel="noreferrer" data-i18n="footer.releases">Releases</a>
-          <a data-repo-link="readmeTr" href="https://github.com/metsanchez/meetbrief/blob/main/README.tr.md" target="_blank" rel="noreferrer">Türkçe README</a>
-          <a data-repo-link="security" href="https://github.com/metsanchez/meetbrief/blob/main/SECURITY.md" target="_blank" rel="noreferrer" data-i18n="footer.security">Security</a>
-          <a data-repo-link="changelog" href="https://github.com/metsanchez/meetbrief/blob/main/CHANGELOG.md" target="_blank" rel="noreferrer">Changelog</a>
+          <a data-repo-link="repo" href="https://github.com/metsanchez/MeetBrief" target="_blank" rel="noreferrer">GitHub</a>
+          <a data-repo-link="releases" href="https://github.com/metsanchez/MeetBrief/releases" target="_blank" rel="noreferrer" data-i18n="footer.releases">Releases</a>
+          <a data-repo-link="readmeTr" href="https://github.com/metsanchez/MeetBrief/blob/main/README.tr.md" target="_blank" rel="noreferrer">Türkçe README</a>
+          <a data-repo-link="security" href="https://github.com/metsanchez/MeetBrief/blob/main/SECURITY.md" target="_blank" rel="noreferrer" data-i18n="footer.security">Security</a>
+          <a data-repo-link="changelog" href="https://github.com/metsanchez/MeetBrief/blob/main/CHANGELOG.md" target="_blank" rel="noreferrer">Changelog</a>
         </div>
       </div>
     </footer>
@@ -679,6 +679,12 @@
           </svg>
           <input type="text" id="cmd-input" placeholder="Search actions..." autocomplete="off" spellcheck="false" />
           <kbd>Esc</kbd>
+          <button type="button" class="cmd-close-btn" id="cmd-close-btn" aria-label="Close command palette">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M18 6 6 18"></path>
+              <path d="m6 6 12 12"></path>
+            </svg>
+          </button>
         </div>
         <div class="cmd-list" id="cmd-list" role="listbox"></div>
       </div>

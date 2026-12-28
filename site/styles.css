@@ -70,12 +70,18 @@
   box-sizing: border-box;
 }
 
+[hidden] {
+  display: none !important;
+}
+
 html {
   scroll-behavior: smooth;
+  overflow-x: hidden;
 }
 
 body {
   margin: 0;
+  overflow-x: hidden;
   background: var(--bg-canvas);
   color: var(--text-primary);
   font-family: var(--font-sans);
@@ -245,6 +251,14 @@ code,
   grid-template-columns: minmax(0, 0.96fr) minmax(0, 1.08fr);
   gap: 52px;
   align-items: center;
+}
+
+.hero-copy,
+.app-preview,
+.combinator-controls,
+.config-box,
+.terminal-box {
+  min-width: 0;
 }
 
 .release-pill {
@@ -1509,6 +1523,27 @@ kbd {
   font-size: 15px;
 }
 
+.cmd-close-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border-radius: 7px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--text-tertiary);
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.cmd-close-btn:hover {
+  background: var(--bg-hover);
+  border-color: var(--border);
+  color: var(--text-primary);
+}
+
 .cmd-list {
   max-height: 320px;
   overflow-y: auto;
@@ -1627,18 +1662,68 @@ kbd {
 }
 
 @media (max-width: 680px) {
+  .container {
+    width: calc(100% - 28px);
+  }
+
+  .header-inner {
+    gap: 10px;
+  }
+
+  .header-controls {
+    gap: 6px;
+  }
+
   .header-nav,
   .cmd-trigger-label,
-  .cmd-trigger kbd {
+  .cmd-trigger kbd,
+  .window-dots,
+  .window-status {
     display: none;
   }
 
+  .window-chrome {
+    justify-content: center;
+    padding: 10px 12px;
+  }
+
+  .preview-tabs {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .preview-tab {
+    flex: 1;
+    padding: 6px 8px;
+    font-size: 12px;
+  }
+
+  .window-body {
+    padding: 16px;
+  }
+
+  .capture-timer-row {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
+  }
+
   .hero {
-    padding: 42px 0 54px;
+    padding: 36px 0 48px;
+  }
+
+  .hero-copy,
+  .app-preview {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .hero-copy h1 {
+    max-width: 100%;
   }
 
   .section {
-    padding: 50px 0;
+    padding: 48px 0;
   }
 
   .notes-preview-grid {
@@ -1650,10 +1735,6 @@ kbd {
     padding-top: 14px;
     border-left: 0;
     border-top: 1px solid var(--border);
-  }
-
-  .window-status {
-    display: none;
   }
 }
 

@@ -1,17 +1,9 @@
 (function () {
   "use strict";
 
-  // Detect active GitHub repository so links work before and after repo rename
-  var pathParts = window.location.pathname.split("/").filter(Boolean);
-  var hostIsPages = window.location.hostname.endsWith("github.io");
-  var detectedRepo =
-    hostIsPages && pathParts.length > 0 && pathParts[0] === "zoominout"
-      ? "metsanchez/zoominout"
-      : "metsanchez/meetbrief";
-  var fallbackRepo =
-    detectedRepo === "metsanchez/meetbrief"
-      ? "metsanchez/zoominout"
-      : "metsanchez/meetbrief";
+  // Detect active GitHub repository case-insensitively
+  var detectedRepo = "metsanchez/MeetBrief";
+  var fallbackRepo = "metsanchez/meetbrief";
 
   var PROVIDERS = {
     openrouter: { url: "https://openrouter.ai/api/v1", chatModel: "anthropic/claude-sonnet-4", sttModel: "", local: false },
@@ -498,15 +490,34 @@
     renderBuildSnippet();
   }
 
+  function isLegacyZoomInOutRelease(release) {
+    if (!release) return true;
+    var name = String(release.name || "").toLowerCase();
+    var tag = String(release.tag_name || "").toLowerCase();
+    if (name.includes("zoominout") || tag.includes("zoominout")) return true;
+    var assets = Array.isArray(release.assets) ? release.assets : [];
+    return assets.some(function (a) {
+      return String((a && a.name) || "").toLowerCase().includes("zoominout");
+    });
+  }
+
   function fetchReleaseAssets(repoSlug, triedFallback) {
-    fetch("https://api.github.com/repos/" + repoSlug + "/releases/latest", {
+    fetch("https://api.github.com/repos/" + repoSlug + "/releases", {
       headers: { Accept: "application/vnd.github+json" }
     })
       .then(function (res) {
-        if (!res.ok) throw new Error("No latest release");
+        if (!res.ok) throw new Error("No releases");
         return res.json();
       })
-      .then(function (release) {
+      .then(function (list) {
+        var releases = Array.isArray(list) ? list : [];
+        var valid = releases.filter(function (r) {
+          return r && !r.draft && !isLegacyZoomInOutRelease(r);
+        });
+        if (valid.length === 0) {
+          throw new Error("No MeetBrief release yet");
+        }
+        var release = valid[0];
         applyRepoLinks(repoSlug);
         var tag = release.tag_name || "v0.2.0";
         var pill = document.getElementById("release-pill-text");
@@ -1018,6 +1029,9 @@
     return actions;
   }
 
+  var cmdOpenBtn = document.getElementById("cmd-open-btn");
+  var cmdCloseBtn = document.getElementById("cmd-close-btn");
+
   function openCmd() {
     cmdOverlay.hidden = false;
     cmdInput.value = "";
@@ -1026,10 +1040,15 @@
     cmdInput.focus();
   }
   function closeCmd() {
+    var wasOpen = !cmdOverlay.hidden;
     cmdOverlay.hidden = true;
+    if (wasOpen && cmdOpenBtn) {
+      cmdOpenBtn.focus();
+    }
   }
 
-  document.getElementById("cmd-open-btn").addEventListener("click", openCmd);
+  cmdOpenBtn.addEventListener("click", openCmd);
+  if (cmdCloseBtn) cmdCloseBtn.addEventListener("click", closeCmd);
   cmdOverlay.addEventListener("click", function (e) { if (e.target === cmdOverlay) closeCmd(); });
   cmdInput.addEventListener("input", function () { cmdActiveIdx = 0; renderCmdList(); });
   window.addEventListener("keydown", function (e) {
