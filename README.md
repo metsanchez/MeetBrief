@@ -68,9 +68,9 @@
 
 ## Why MeetBrief?
 
-- **Native Obsidian Vault auto-detection & 1-click sync:** Automatically detects your local Obsidian vaults (`obsidian.json` on Windows, macOS, and Linux) and writes clean YAML frontmatter, Obsidian callouts (`> [!summary]`, `> [!todo]`, `> [!success]`), and clickable `- [ ]` tasks straight to `.md` files — while deleting temporary WAV chunks automatically (`0 B` left on disk).
-- **Zero-CORS local discovery & live model picker:** Pair any speech engine (Local Whisper, Groq, OpenAI, Gemini, Together, Azure) with any LLM across **17 presets**. Works out of the box with local Ollama (no `OLLAMA_ORIGINS=*` hack needed on Windows), LM Studio, llama.cpp, Jan, and Local Whisper, auto-fetches live models from any provider, and cleanly handles reasoning `<think>` tags on DeepSeek / Qwen3.5.
-- **One-click ready-to-send transforms + 8 exports:** Turn any meeting note into a **Slack / Teams update**, **Jira / Linear ticket**, **Follow-up Email**, **Executive Brief**, or **EN / TR translation** in one click, and export as Markdown, standalone HTML, PDF, plain text, Slack/Teams text, Jira/Linear copy, SRT subtitles, or Obsidian Vault sync.
+- **Native Obsidian Vault auto-detection & 1-click sync:** Automatically detects your local Obsidian vaults (`obsidian.json` on Windows, macOS, and Linux) and writes clean YAML frontmatter, Obsidian callouts (`> [!abstract]`, `> [!todo]`, `> [!success]`), and clickable `- [ ]` tasks straight to `.md` files — while deleting temporary WAV chunks automatically (`0 B` left on disk).
+- **Zero-CORS local discovery & live model picker:** Pair any speech engine (Local Whisper, Groq, OpenAI, Gemini, Together, Azure) with any LLM across **17 presets**. Works out of the box with local Ollama (no `OLLAMA_ORIGINS=*` hack needed on Windows), LM Studio, llama.cpp, Jan, and Local Whisper. Settings fetches the live model list from the selected provider; local servers work with whatever is installed. Reasoning `<think>` tags are stripped from model output.
+- **9 note analysis templates + 9 ready-to-paste transforms + 8 exports:** Choose from **9 built-in analysis profiles** (`General`, `Detailed Notes`, `Key Points`, `Standup`, `Planning`, `Retrospective`, `1:1`, `Client Call`, `Tech Review`) plus your own custom templates. Transform any finished note with **9 one-click transforms** (`Slack / Teams` mrkdwn, `Jira / Linear`, `Follow-up Email`, `Executive Brief`, `Key Takeaways`, `Detailed Breakdown`, `Client Recap`, `Translate to EN`, `Translate to TR`). Each result starts with the deliverable itself. A cleaner strips chatty lead-ins and model sign-offs from every transform, including **Translate to EN** and **Translate to TR**, and leaves the note's Markdown in place. Export in **8 formats**.
 - **100% free MIT, full EN / TR desktop UI:** Includes a cross-meeting **Global Action Items Hub**, **9-format Audio File Import**, **Crash Recovery**, and live English/Turkish UI switching — with zero Pro paywall and no meeting bot joining your calls.
 
 ---
@@ -85,7 +85,7 @@
 | **Independent Split Chat/STT (17 Presets) + Zero-CORS Discovery** | ✅ Any STT + any LLM + live model fetch | ❌ Managed cloud | ⚠️ Fixed local Whisper + LLM | ⚠️ Limited presets |
 | **0 B Temporary Audio Retained** | ✅ Auto-deleted on save | ❌ Cloud processed | ❌ Keeps recordings | ⚠️ Configurable |
 | **Global Action Items Hub + 9-Format Import + Crash Recovery** | ✅ All built in | ❌ No import / local hub | ❌ Basic notes list | ⚠️ Partial |
-| **One-Click Transforms & 8 Exports (incl. Jira / Linear & SRT)** | ✅ 6 AI transforms + 8 exports | ⚠️ Templates only | ❌ Basic export | ⚠️ Limited exports |
+| **9 Ready-to-Paste Transforms & 8 Exports (incl. Jira / Linear & SRT)** | ✅ 9 transforms + 8 exports | ⚠️ Templates only | ❌ Basic export | ⚠️ Limited exports |
 | **Full EN / TR Desktop UI** | ✅ Live EN / TR switcher | ❌ English only | ❌ English only | ❌ English only |
 | **Platforms** | Windows, macOS (ARM64 + Intel), Linux | macOS, Windows | macOS, Windows | macOS (primary) |
 
@@ -113,11 +113,12 @@ MeetBrief is built so you do not have to trust a third-party meeting cloud or ke
 - **Audio file import:** Transcribe existing `wav`, `mp3`, `m4a`, `ogg`, `webm`, `flac`, `aac`, `mp4`, or `opus` files via picker or drag-and-drop.
 - **Crash recovery:** Detect unfinished recording folders after an unexpected exit and resume or discard them.
 
-### Notes, Obsidian Sync, One-Click Transforms & 8 Exports
-- **Native Obsidian Vault auto-detection & 1-click sync:** Automatically locates local Obsidian vaults via `obsidian.json` (Windows, macOS, Linux) and syncs notes with clean YAML frontmatter, Obsidian callouts (`> [!summary]`, `> [!todo]`, `> [!success]`), and clickable `- [ ]` checkboxes.
+### Notes, Obsidian Sync, 9 Templates, 9 Transforms & 8 Exports
+- **Native Obsidian Vault auto-detection & 1-click sync:** Automatically locates local Obsidian vaults via `obsidian.json` (Windows, macOS, Linux) and syncs notes with clean YAML frontmatter, Obsidian callouts (`> [!abstract]`, `> [!todo]`, `> [!success]`), and clickable `- [ ]` checkboxes.
+- **9 built-in meeting analysis templates + custom templates:** Tailor extraction for `General`, `Detailed Notes`, `Key Points`, `Standup`, `Planning`, `Retrospective`, `1:1`, `Client Call`, or `Tech Review`, plus define your own custom prompt templates.
 - **Markdown reader:** GFM tables, callout blocks, clickable checkboxes persisted straight to disk, styled code blocks with copy button, and speaker-labeled (`You` / `Other` or `Ben` / `Karşı taraf`) transcripts.
 - **Split-view workspace:** Read the summary beside the transcript or the AI assistant panel.
-- **One-click template transforms & Note AI chat:** Ask follow-up questions about any meeting or transform notes into ready-to-send **Executive Brief**, **Follow-up Email**, **Slack / Teams update**, **Jira / Linear tickets**, or **EN / TR translations** and copy or append them directly to the note.
+- **9 ready-to-paste transforms & Note AI chat:** Ask follow-up questions about any meeting or transform notes into **Slack / Teams** (`*bold*` mrkdwn and `☐` tasks), **Jira / Linear** (one Markdown card per action item), **Follow-up Email** (plain text with a subject line), **Executive Brief**, **Key Takeaways**, **Detailed Breakdown**, **Client Recap**, **Translate to EN**, or **Translate to TR**. Output starts with the deliverable itself. A cleaner removes chatty lead-ins and model sign-offs from every transform, including **Translate to EN** and **Translate to TR**, without rewriting the note's Markdown, so the result pastes straight into Slack, Jira, or email.
 - **Global Action Items Hub:** View, filter, search, check off, and copy open tasks from every meeting note in one place.
 - **Custom templates and languages:** Define prompt templates, choose transcription/output languages, and boost domain terms with custom vocabulary.
 - **Pinning and 8 export formats:** Pin key notes, sync to an **Obsidian Vault**, or export as **Markdown (`.md`)**, **standalone HTML (`.html`)**, **PDF**, **Plain Text (`.txt`)**, **Slack / Teams text**, **Jira / Linear 1-click copy**, or **SRT subtitles (`.srt`)**.
@@ -133,7 +134,7 @@ MeetBrief is built so you do not have to trust a third-party meeting cloud or ke
 
 ## Installation
 
-Download prebuilt **v0.2.2 beta** installers from [GitHub Releases](https://github.com/metsanchez/MeetBrief/releases) (Windows `.exe` / `.msi`, macOS Apple Silicon `aarch64.dmg` & Intel `x64.dmg`, Linux `.AppImage` / `.deb` / `.rpm`), or build from source:
+This source tree is **v0.3.0**. Download the latest published installers from [GitHub Releases](https://github.com/metsanchez/MeetBrief/releases) — **Apple Silicon (`aarch64.dmg`)**, **Intel (`x64.dmg`)**, **Windows (`.exe` / `.msi`)**, and **Linux (`.AppImage` / `.deb` / `.rpm`)** — or build from source. The newest published release at the time of writing is **v0.2.2**, which already ships all of those installers:
 
 ```bash
 git clone https://github.com/metsanchez/MeetBrief.git
@@ -147,7 +148,7 @@ Run in development mode:
 npm run tauri dev
 ```
 
-Build the desktop installer (unsigned v0.2.2 beta):
+Build the desktop installer (unsigned v0.3.0):
 
 ```bash
 npm run tauri build
@@ -155,9 +156,9 @@ npm run tauri build
 
 Installers are generated under `src-tauri/target/release/bundle/`.
 
-### First-Launch Note (Unsigned v0.2.2 Beta)
+### First-Launch Note (Unsigned Beta)
 
-Because v0.2.2 beta builds are unsigned, your OS may show a security prompt on first launch:
+Because published beta builds and local v0.3.0 builds are unsigned, your OS may show a security prompt on first launch:
 
 - **Windows (SmartScreen):** Click **More info** -> **Run anyway**.
 - **macOS (Gatekeeper — Apple Silicon & Intel):** After moving MeetBrief to `/Applications`, clear the quarantine attribute in Terminal:
@@ -197,40 +198,40 @@ cargo test --manifest-path src-tauri/Cargo.toml --lib
 
 ## AI Providers
 
-MeetBrief includes **17 built-in presets** and lets you use **separate providers** for note generation (Chat) and transcription (STT). From **Settings -> AI (API)** you can automatically discover running local servers (`Ollama`, `LM Studio`, `llama.cpp`, `Jan`, `Local Whisper`) via native Rust loopback probing (no `OLLAMA_ORIGINS=*` CORS hack required on Windows), **auto-fetch the live model list** directly from every selected provider so defaults never trap you on deprecated models, and use reasoning models like DeepSeek / Qwen3.5 cleanly (automatic `<think>` tag stripping).
+MeetBrief includes **17 built-in presets** and is **model-agnostic**: Settings fetches the live model list from every selected provider, so you pick from whatever is available on your account or machine. Local providers start with an empty model field until that list loads. From **Settings -> AI & Providers (API)** you can also auto-discover running local servers (`Ollama`, `LM Studio`, `llama.cpp`, `Jan`, `Local Whisper`) via native Rust loopback probing (no `OLLAMA_ORIGINS=*` CORS hack required on Windows).
 
 ### Cloud Providers
 
-| Provider | Chat | Transcription | Example Models (or Live-Fetched) |
+| Provider | Chat | Transcription | Models |
 | :--- | :---: | :---: | :--- |
-| **OpenAI** | ✅ | ✅ | `gpt-6.2-sol` (Chat), `gpt-4o-transcribe` (STT) |
-| **Anthropic** | ✅ | — | Messages API (`claude-sonnet-5-6`) |
-| **Google Gemini** | ✅ | ✅ | OpenAI-compatible endpoint (`gemini-3.8-flash`) |
-| **OpenRouter** | ✅ | ✅* | Access 200+ LLMs (`anthropic/claude-sonnet-5-6`) |
-| **Groq** | ✅ | ✅ | `openai/gpt-oss-120b` / `llama-3.3-70b-versatile`, `whisper-large-v3-turbo` |
-| **DeepSeek** | ✅ | — | `deepseek-flash` |
-| **Mistral AI** | ✅ | — | `mistral-large-latest` |
-| **Together AI** | ✅ | ✅ | Open LLMs and `openai/whisper-large-v3` |
-| **xAI (Grok)** | ✅ | — | `grok-4.7` |
-| **Azure OpenAI** | ✅ | ✅ | Custom deployment URL (`gpt-6.2-sol`, `whisper`) and `api-version` |
+| **OpenAI** | ✅ | ✅ | Any available model (auto-fetched live) |
+| **Anthropic** | ✅ | — | Any available Claude model (auto-fetched live) |
+| **Google Gemini** | ✅ | ✅ | Any available Gemini model (auto-fetched live) |
+| **OpenRouter** | ✅ | ✅* | Any model on your OpenRouter account (auto-fetched live) |
+| **Groq** | ✅ | ✅ | Any available chat & Whisper model (auto-fetched live) |
+| **DeepSeek** | ✅ | — | Any available model (auto-fetched live, `<think>` stripped) |
+| **Mistral AI** | ✅ | — | Any available model (auto-fetched live) |
+| **Together AI** | ✅ | ✅ | Any available chat & Whisper model (auto-fetched live) |
+| **xAI (Grok)** | ✅ | — | Any available Grok model (auto-fetched live) |
+| **Azure OpenAI** | ✅ | ✅ | Any deployment URL & `api-version` |
 | **Custom (OpenAI-compatible)** | ✅ | ✅ | Any `/v1` gateway or internal proxy |
 
 <sub>* Transcription support on OpenRouter depends on the selected model. Pairing OpenRouter with a dedicated STT provider (Groq, OpenAI, or Local Whisper) via Split Provider settings is recommended.</sub>
 
 ### Local / Offline Providers (No API Key Needed)
 
-| Server | Default URL | Chat | Transcription | Example Model (Auto-Discovered) |
+| Server | Default URL | Chat | Transcription | Models |
 | :--- | :--- | :---: | :---: | :--- |
-| **Ollama** | `http://localhost:11434/v1` | ✅ | — | `qwen3.5:9b` (auto-discovered live) |
-| **LM Studio** | `http://localhost:1234/v1` | ✅ | — | Loaded local model |
-| **llama.cpp Server** | `http://localhost:9931/v1` | ✅ | — | Loaded GGUF model |
-| **Jan Local AI** | `http://localhost:1337/v1` | ✅ | — | `qwen3.5:9b` |
-| **Local Whisper / Speaches** | `http://localhost:8000/v1` | — | ✅ | `large-v3-turbo` |
+| **Ollama** | `http://localhost:11434/v1` | ✅ | — | Any installed model (auto-detected from the live list) |
+| **LM Studio** | `http://localhost:1234/v1` | ✅ | — | Any loaded local model (auto-detected) |
+| **llama.cpp Server** | `http://localhost:9931/v1` | ✅ | — | Any loaded GGUF model (auto-detected) |
+| **Jan Local AI** | `http://localhost:1337/v1` | ✅ | — | Any installed local model (auto-detected) |
+| **Local Whisper / Speaches** | `http://localhost:8000/v1` | — | ✅ | Any Whisper model (auto-detected) |
 
 **Common split setups:**
-- **100% offline:** `Ollama` (`qwen3.5:9b`, auto-discovered live) for notes + `Local Whisper` (`large-v3-turbo`) for transcription
-- **Fast cloud mix:** `OpenRouter` (`anthropic/claude-sonnet-5-6`) for notes + `Groq` (`whisper-large-v3-turbo`) for transcription
-- **Work / enterprise:** `Anthropic` (`claude-sonnet-5-6`) for notes + `OpenAI` (`gpt-4o-transcribe`) or `Azure OpenAI` for transcription
+- **100% offline:** `Ollama` (any installed LLM) for notes + `Local Whisper` (any Whisper model) for transcription
+- **Fast cloud mix:** `OpenRouter` (any LLM) for notes + `Groq` (Whisper) for transcription
+- **Work / enterprise:** `Anthropic` for notes + `OpenAI` or `Azure OpenAI` for transcription
 
 ---
 

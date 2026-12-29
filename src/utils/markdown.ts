@@ -6,6 +6,27 @@
 
 export type MarkdownUiLanguage = "en" | "tr";
 
+export function detectMeetingLanguage(text: string): "en" | "tr" {
+  const sample = text.trim();
+  if (!sample) return "tr";
+
+  const turkishChars = sample.match(/[ğüşıöçĞÜŞİÖÇ]/g)?.length ?? 0;
+  const englishHits =
+    sample.match(
+      /\b(the|and|with|for|that|from|this|will|team|meeting|summary|decision|ship|friday|plan|release|should|keep)\b/gi
+    )?.length ?? 0;
+  const turkishHits =
+    sample.match(
+      /\b(ve|ile|bir|için|icin|olarak|karar|toplantı|toplanti|görev|gorev|ekip|haftalık|haftalik)\b/gi
+    )?.length ?? 0;
+
+  if (turkishHits >= 2 && turkishHits >= englishHits) return "tr";
+  if (englishHits >= 1 && turkishHits === 0 && turkishChars <= 2) return "en";
+  if (turkishChars >= 3 || turkishHits > englishHits) return "tr";
+  if (englishHits > turkishHits) return "en";
+  return turkishChars > 0 ? "tr" : "tr";
+}
+
 export interface CalloutStyle {
   emoji: string;
   className: string;
@@ -41,7 +62,7 @@ export const CALLOUT_STYLES: Record<string, CalloutStyle> = {
   todo: {
     emoji: "📋",
     className: "callout-todo",
-    defaultTitle: "Aksiyon Maddeleri",
+    defaultTitle: "Görevler",
     defaultTitleEn: "Action Items",
   },
   question: {

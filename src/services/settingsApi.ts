@@ -149,7 +149,7 @@ export function validateProviderSettings(
     getProviderPreset(DEFAULT_PROVIDER_ID)!;
 
   if (preset.auth.style !== "none" && !fields.apiKey?.trim()) {
-    errors.apiKey = isEn ? "API Key is required" : "API Key boş bırakılamaz";
+    errors.apiKey = isEn ? "API Key is required" : "API anahtarı boş bırakılamaz";
   }
 
   const needsUrl =
@@ -159,7 +159,7 @@ export function validateProviderSettings(
     preset.id === "legacy-openai";
 
   if (needsUrl && !fields.apiBaseUrl?.trim()) {
-    errors.apiBaseUrl = isEn ? "API URL is required" : "API URL boş bırakılamaz";
+    errors.apiBaseUrl = isEn ? "API URL is required" : "API adresi boş bırakılamaz";
   } else if (fields.apiBaseUrl?.trim()) {
     try {
       new URL(fields.apiBaseUrl.trim());
@@ -175,7 +175,7 @@ export function validateProviderSettings(
     !fields.chatModel?.trim() &&
     !preset.defaultModels.chat
   ) {
-    errors.chatModel = isEn ? "Chat model is required" : "Chat modeli gerekli";
+    errors.chatModel = isEn ? "Chat model is required" : "Sohbet modeli gerekli";
   }
 
   return { ok: Object.keys(errors).length === 0, errors };
@@ -199,7 +199,7 @@ export function validateTranscriptionSettings(
   if (preset.auth.style !== "none" && !config.transcriptionApiKey?.trim()) {
     errors.transcriptionApiKey = isEn
       ? "Transcription API Key is required"
-      : "Transkripsiyon API Key boş bırakılamaz";
+      : "Transkripsiyon API anahtarı boş bırakılamaz";
   }
 
   const needsUrl =
@@ -211,7 +211,7 @@ export function validateTranscriptionSettings(
   if (needsUrl && !config.transcriptionApiBaseUrl?.trim()) {
     errors.transcriptionApiBaseUrl = isEn
       ? "Transcription API URL is required"
-      : "Transkripsiyon API URL boş bırakılamaz";
+      : "Transkripsiyon sunucu adresi boş bırakılamaz";
   } else if (config.transcriptionApiBaseUrl?.trim()) {
     try {
       new URL(config.transcriptionApiBaseUrl.trim());

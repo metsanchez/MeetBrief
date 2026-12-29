@@ -43,10 +43,14 @@ export interface RecordingState {
 
 export type BuiltinMeetingType =
   | "general"
+  | "detailed"
+  | "keypoints"
   | "standup"
+  | "planning"
   | "retrospective"
   | "one-on-one"
-  | "planning";
+  | "client-call"
+  | "tech-review";
 
 export type MeetingType = BuiltinMeetingType | (string & {});
 

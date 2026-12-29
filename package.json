@@ -1,7 +1,7 @@
 {
   "name": "meetbrief",
   "private": true,
-  "version": "0.2.2",
+  "version": "0.3.0",
   "description": "MeetBrief — Split-AI meeting notes studio with Obsidian Markdown and automatic temporary audio cleanup (Tauri + React)",
   "license": "MIT",
   "author": "Metehan Yanık",

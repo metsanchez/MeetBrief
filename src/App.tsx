@@ -46,8 +46,11 @@ import {
 import {
   DEFAULT_CONFIG,
   loadConfigWithMigration,
+  localProviderNeedsChatModel,
+  pickSingleDiscoveredChatModel,
   saveConfigToDisk,
 } from "./services/config";
+import { fetchProviderModelsDetailed } from "./services/localDiscovery";
 import { loadAllActionItems } from "./services/actionItems";
 import { pickAudioFile } from "./services/dialog";
 import { StorageService } from "./services/storage";
@@ -142,7 +145,8 @@ export default function App() {
   const txPreset = config.useSeparateTranscriptionProvider
     ? getProviderPreset(config.transcriptionProviderId ?? "local-whisper")
     : chatPreset;
-  const chatReady = isChatProviderReady(config);
+  const missingLocalChatModel = localProviderNeedsChatModel(config);
+  const chatReady = isChatProviderReady(config) && !missingLocalChatModel;
   const txReady = isTranscriptionProviderReady(config);
   const providerReady = chatReady && txReady;
   const isLocalMode = Boolean(
@@ -402,6 +406,40 @@ export default function App() {
       };
       return merged;
     });
+    await resolveMissingLocalChatModel(loaded);
+  }
+
+  async function resolveMissingLocalChatModel(loaded: AppConfig) {
+    if (!localProviderNeedsChatModel(loaded)) return;
+    const dict = getDictionary(resolveUiLanguage(loaded.uiLanguage));
+    let models: string[] = [];
+    try {
+      const result = await fetchProviderModelsDetailed({
+        providerId: loaded.providerId ?? "ollama",
+        apiKey: loaded.apiKey ?? "",
+        apiBaseUrl: loaded.apiBaseUrl,
+        role: "chat",
+      });
+      models = result.models;
+    } catch {
+      models = [];
+    }
+
+    const onlyModel = pickSingleDiscoveredChatModel(models);
+    if (onlyModel) {
+      const next: AppConfig = { ...loaded, chatModel: onlyModel };
+      await saveConfig(next, {
+        silent: true,
+        successMessage: dict.app.localModelSelected(onlyModel),
+      });
+      showToast(dict.app.localModelSelected(onlyModel), "success");
+      return;
+    }
+
+    showToast(
+      models.length === 0 ? dict.app.localModelNone : dict.app.localModelChoose,
+      "info"
+    );
   }
 
   const showToast = useCallback((msg: string, tone: ToastTone = "info") => {

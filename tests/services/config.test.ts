@@ -287,6 +287,53 @@ describe("saveConfigToDisk", () => {
     expect(JSON.parse(state.written[0].content)).toEqual(toSave);
   });
 
+  it("detects a local provider whose saved config has no chat model", async () => {
+    const { localProviderNeedsChatModel, pickSingleDiscoveredChatModel } =
+      await import("../../src/services/config");
+
+    expect(
+      localProviderNeedsChatModel({
+        ...DEFAULT_CONFIG,
+        providerId: "ollama",
+        chatModel: "",
+      })
+    ).toBe(true);
+    expect(
+      localProviderNeedsChatModel({
+        ...DEFAULT_CONFIG,
+        providerId: "ollama",
+        chatModel: "llama3.1:8b",
+      })
+    ).toBe(false);
+    expect(
+      localProviderNeedsChatModel({
+        ...DEFAULT_CONFIG,
+        providerId: "openai",
+        apiKey: "sk-test",
+        chatModel: "",
+      })
+    ).toBe(false);
+    expect(pickSingleDiscoveredChatModel(["llama3.1:8b"])).toBe("llama3.1:8b");
+    expect(pickSingleDiscoveredChatModel(["a", "b"])).toBeNull();
+    expect(pickSingleDiscoveredChatModel([])).toBeNull();
+  });
+
+  it("does not inherit a cloud default model when a saved local provider omits chatModel", async () => {
+    const { fs } = createMemoryFs({
+      "/Users/alice/.meetbrief/config.json": JSON.stringify({
+        providerId: "ollama",
+        apiBaseUrl: "http://localhost:11434/v1",
+        apiKey: "",
+      }),
+    });
+    const cfg = await loadConfigWithMigration({
+      homeDir: async () => "/Users/alice",
+      fs,
+    });
+    expect(cfg.providerId).toBe("ollama");
+    expect(cfg.chatModel ?? "").toBe("");
+  });
+
   it("throws when homeDir returns empty string", async () => {
     const { fs } = createMemoryFs();
     await expect(

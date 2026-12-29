@@ -105,6 +105,25 @@ describe("Provider Registry", () => {
     expect(resolved.chatModel).toBe("gpt-6.2-sol");
   });
 
+  it("does not invent a local chat model when config has none", () => {
+    const resolved = resolveProviderEndpoints({
+      providerId: "ollama",
+      apiKey: "",
+      apiBaseUrl: "http://127.0.0.1:11434/v1",
+    });
+    expect(resolved.chatModel).toBe("");
+  });
+
+  it("keeps a saved local chat model when resolving endpoints", () => {
+    const resolved = resolveProviderEndpoints({
+      providerId: "ollama",
+      apiKey: "",
+      apiBaseUrl: "http://127.0.0.1:11434/v1",
+      chatModel: "llama3.1:8b",
+    });
+    expect(resolved.chatModel).toBe("llama3.1:8b");
+  });
+
   it("resolves Anthropic messages endpoint with x-api-key", () => {
     const resolved = resolveProviderEndpoints({
       providerId: "anthropic",
@@ -1014,7 +1033,7 @@ describe("Comprehensive 17-provider matrix: URLs, auth headers, chat SSE, transc
     expect(mockFetch).toHaveBeenCalledTimes(1);
   });
 
-  it("uses modern late-2026 default models across cloud and local presets", () => {
+  it("keeps cloud preset defaults and leaves local chat models empty until fetch", () => {
     expect(getProviderPreset("openai")?.defaultModels.chat).toBe("gpt-6.2-sol");
     expect(getProviderPreset("openai")?.defaultModels.transcription).toBe("gpt-4o-transcribe");
     expect(getProviderPreset("anthropic")?.defaultModels.chat).toBe("claude-sonnet-5-6");
@@ -1026,8 +1045,10 @@ describe("Comprehensive 17-provider matrix: URLs, auth headers, chat SSE, transc
     expect(getProviderPreset("deepseek")?.defaultModels.chat).toBe("deepseek-flash");
     expect(getProviderPreset("mistral")?.defaultModels.chat).toBe("mistral-large-latest");
     expect(getProviderPreset("xai")?.defaultModels.chat).toBe("grok-4.7");
-    expect(getProviderPreset("ollama")?.defaultModels.chat).toBe("qwen3.5:9b");
-    expect(getProviderPreset("jan")?.defaultModels.chat).toBe("qwen3.5:9b");
-    expect(getProviderPreset("local-whisper")?.defaultModels.transcription).toBe("large-v3-turbo");
+    expect(getProviderPreset("ollama")?.defaultModels.chat).toBe("");
+    expect(getProviderPreset("jan")?.defaultModels.chat).toBe("");
+    expect(getProviderPreset("lm-studio")?.defaultModels.chat).toBe("");
+    expect(getProviderPreset("llama-cpp")?.defaultModels.chat).toBe("");
+    expect(getProviderPreset("local-whisper")?.defaultModels.transcription).toBe("");
   });
 });

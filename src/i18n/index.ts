@@ -83,10 +83,10 @@ const PROVIDER_NOTES_EN: Record<string, string> = {
     "200+ LLMs with one API key (Claude, GPT, Gemini, DeepSeek, etc.). For audio transcription, enable a separate STT provider below (e.g., Groq, OpenAI, or Local Whisper).",
   groq: "Ultra-fast Whisper transcription and LLM.",
   ollama:
-    "100% local LLM. No API key required; choose Local Whisper or a cloud provider for transcription.",
-  "lm-studio": "Local LM Studio server. No API key required.",
+    "100% local LLM — any installed Ollama model is auto-detected. No API key required; choose Local Whisper or a cloud provider for transcription.",
+  "lm-studio": "Local LM Studio server — any loaded model is auto-detected. No API key required.",
   "local-whisper":
-    "Local OpenAI-compatible Whisper server (faster-whisper-server, whisper.cpp, Speaches). No API key required.",
+    "Local OpenAI-compatible Whisper server (faster-whisper-server, whisper.cpp, Speaches) — any installed Whisper model works. No API key required.",
   "azure-openai":
     "Base URL: https://{resource}.openai.azure.com/openai/deployments/{deployment}",
   "custom-openai":
@@ -116,8 +116,31 @@ export function getLocalizedProviderNote(
   if (lang === "en") {
     return PROVIDER_NOTES_EN[providerId] ?? fallback;
   }
-  return fallback;
+  return PROVIDER_NOTES_TR[providerId] ?? fallback;
 }
+
+const PROVIDER_NOTES_TR: Record<string, string> = {
+  anthropic:
+    "Sohbet için Messages API kullanılır. Yazıya döküm için aşağıdan ayrı bir transkripsiyon sağlayıcısı açın.",
+  gemini: "Gemini'nin OpenAI uyumlu uç noktası.",
+  openrouter:
+    "Tek API anahtarıyla birçok model. Yazıya döküm için aşağıdan ayrı bir STT sağlayıcısı (Groq, OpenAI veya Yerel Whisper) seçin.",
+  groq: "Hızlı Whisper transkripsiyonu ve LLM.",
+  ollama:
+    "Yerel LLM. Ollama'da yüklü modeller otomatik listelenir; tek bir model zorunlu değildir. API anahtarı gerekmez. Yazıya döküm için Yerel Whisper veya bir bulut sağlayıcı seçin.",
+  "lm-studio":
+    "Yerel LM Studio sunucusu. Yüklü modeller otomatik listelenir. API anahtarı gerekmez.",
+  "local-whisper":
+    "Yerel OpenAI uyumlu Whisper sunucusu. Kurulu modeller otomatik listelenir. API anahtarı gerekmez.",
+  "azure-openai":
+    "Base URL: https://{resource}.openai.azure.com/openai/deployments/{deployment}",
+  "custom-openai":
+    "OpenAI uyumlu herhangi bir geçit. Sunucu adresi /v1 kökünü göstermelidir.",
+  "llama-cpp": "Yerel llama-server (9931 veya 8080). API anahtarı gerekmez.",
+  jan: "Yerel Jan masaüstü sunucusu. API anahtarı gerekmez.",
+  "legacy-openai":
+    "Eski tam chat/completions URL'si. Varsayılan yol değildir; gerekirse açıkça seçin.",
+};
 
 export function getLocalizedServerName(
   providerId: string,
@@ -144,14 +167,14 @@ const tr = {
     next: "İleri",
     loading: "Yükleniyor…",
     clearSearch: "Aramayı temizle",
-    optional: "opsiyonel",
+    optional: "isteğe bağlı",
     modelCount: (n: number) => `${n} model`,
-    legacySuffix: " (legacy)",
+    legacySuffix: " (eski)",
   },
   app: {
     commandsBtn: "Komutlar",
-    openCommandPaletteAria: "Komut paletini aç",
-    mainNavAria: "Ana navigasyon",
+    openCommandPaletteAria: "Komutları aç",
+    mainNavAria: "Ana menü",
     navRecording: "Kayıt",
     navProcessing: "İşleniyor",
     navNotes: "Notlar",
@@ -183,6 +206,11 @@ const tr = {
     configSavedWithoutKey:
       "Ayarlar kaydedildi (AI için API anahtarını daha sonra ekleyebilirsiniz)",
     configSaveFailed: (msg: string) => `Ayarlar kaydedilemedi: ${msg}`,
+    localModelNone:
+      "Yerel bir sohbet modeli bulunamadı. Not üretmeden önce Ayarlar'dan bir model seçin.",
+    localModelChoose:
+      "Birden fazla yerel model var. Hangisini kullanacağınızı Ayarlar'dan seçin.",
+    localModelSelected: (name: string) => `Yerel notlar için ${name} seçildi.`,
     meetingNotificationBody: (name: string) =>
       `${name} açık görünüyor — MeetBrief ile kayda başlayabilirsiniz.`,
     notesReadyNotification: "Toplantı notları hazır!",
@@ -217,6 +245,8 @@ const tr = {
       'Dosya yolu alınamadı. Lütfen "Ses Dosyası İçe Aktar" düğmesini kullanın.',
     warnNoApiKey:
       "API anahtarı henüz girilmedi — not üretimi için Ayarlar'dan yapılandırın.",
+    warnNoLocalModel:
+      "Yerel sağlayıcı için bir sohbet modeli seçilmedi. Not üretmeden önce Ayarlar'dan bir model seçin.",
     warnTxNotReady:
       "Transkripsiyon sağlayıcısı hazır değil. Ayarlar'dan API anahtarını veya URL'yi kontrol edin.",
     warnNoTxSupport: (name: string) =>
@@ -234,7 +264,7 @@ const tr = {
     errorPrefix: (msg: string) => `Hata: ${msg}`,
     emptyAudioWarning:
       "Kayıtta ses algılanamadı. Lütfen ses kaynağını kontrol edip tekrar deneyin.",
-    meetingTitlePlaceholder: "Toplantı adı (opsiyonel)",
+    meetingTitlePlaceholder: "Toplantı adı (isteğe bağlı)",
     meetingTitleAria: "Toplantı adı",
     templateCaption: "Şablon",
     importAudioBtn: "Ses Dosyası İçe Aktar",
@@ -274,10 +304,14 @@ const tr = {
     shortcutBookmark: "Hızlı yer imi ekle",
     meetingTypes: {
       general: "Genel",
+      detailed: "Detaylı Not",
+      keypoints: "Ana noktalar",
       standup: "Standup",
+      planning: "Planlama",
       retrospective: "Retrospektif",
       "one-on-one": "1:1",
-      planning: "Planlama",
+      "client-call": "Müşteri",
+      "tech-review": "Teknik İnceleme",
     },
   },
   bookmarks: {
@@ -286,7 +320,7 @@ const tr = {
     kinds: {
       highlight: "Önemli",
       decision: "Karar",
-      action: "Aksiyon",
+      action: "Görev",
       question: "Soru",
     },
     addKindTitle: (time: string, label: string) =>
@@ -324,9 +358,9 @@ const tr = {
     pinAria: "Notu sabitle",
   },
   actions: {
-    sectionAria: "Aksiyon maddeleri",
+    sectionAria: "Görevler",
     title: "Görevler",
-    subtitle: "Tüm toplantı notlarından toplanan aksiyon maddeleri",
+    subtitle: "Tüm toplantı notlarından toplanan görevler",
     copied: "Kopyalandı",
     copyOpen: "Açık Görevleri Kopyala",
     copiedToast: "Açık görevler panoya kopyalandı",
@@ -347,16 +381,16 @@ const tr = {
     loading: "Görevler yükleniyor...",
     emptySearchTitle: "Aramayla eşleşen görev bulunamadı",
     emptySearchDesc: "Farklı bir anahtar kelime deneyin veya filtreyi değiştirin.",
-    emptyNoItemsTitle: "Henüz aksiyon maddesi yok",
+    emptyNoItemsTitle: "Henüz görev yok",
     emptyNoItemsDesc:
       "Toplantı notlarındaki onay kutuları burada otomatik olarak toplanır.",
     emptyOpenTitle: "Tüm görevler tamamlandı",
     emptyOpenDesc:
-      "Açık aksiyon maddesi kalmadı. Tamamlananları inceleyebilirsiniz.",
+      "Açık görev kalmadı. Tamamlananları inceleyebilirsiniz.",
     emptyCompletedTitle: "Henüz tamamlanan görev yok",
     emptyCompletedDesc: "Açık görevleri işaretlediğinizde burada listelenir.",
     emptyDefaultTitle: "Gösterilecek görev yok",
-    emptyDefaultDesc: "Seçili filtreye uygun aksiyon maddesi bulunamadı.",
+    emptyDefaultDesc: "Seçili filtreye uygun görev bulunamadı.",
     showCompleted: "Tamamlananları göster",
     markOpenAria: (task: string) => `"${task}" görevini açık olarak işaretle`,
     markCompletedAria: (task: string) =>
@@ -374,18 +408,18 @@ const tr = {
       },
       generating_notes: {
         label: "Not Üretimi",
-        hint: "Yapay zeka özet ve aksiyonları çıkarıyor",
+        hint: "Yapay zeka özet ve görevleri çıkarıyor",
       },
       saving: {
         label: "Kayıt",
         hint: "Markdown not kaydediliyor ve geçici ses dosyaları temizleniyor",
       },
     },
-    chunksProcessing: (total: number) => `0/${total} chunk işleniyor...`,
+    chunksProcessing: (total: number) => `0/${total} bölüm işleniyor...`,
     chunksPreDone: (n: number) =>
-      `${n} chunk zaten hazır, kalanlar işleniyor...`,
+      `${n} bölüm zaten hazır, kalanlar işleniyor...`,
     chunksProgress: (done: number, total: number) =>
-      `${done}/${total} chunk işlendi`,
+      `${done}/${total} bölüm işlendi`,
     generatingProgress: "Yapay zeka notları oluşturuyor...",
     savingProgress: "Not kaydediliyor...",
     cancelAria: "İşlemi iptal et",
@@ -422,7 +456,7 @@ const tr = {
       storage: "Depolama & Obsidian",
       appearance: "Görünüm & Kısayollar",
     },
-    secRecordingTitle: "Kayıt & Algılama Yapılandırması",
+    secRecordingTitle: "Kayıt ve algılama",
     secRecordingDesc:
       "Ses kaynakları, transkripsiyon çalışma modu ve toplantı algılama tercihleri.",
     recordModeLabel: "Kayıt Modu",
@@ -440,7 +474,7 @@ const tr = {
     txModeBackground: "Arka Plan (Hızlı)",
     txModeClassic: "Klasik",
     txModeBgHint:
-      "Kayıt sırasında chunk'lar arka planda transkribe edilir. Toplantı bitince sadece not üretimi beklenir.",
+      "Kayıt sırasında ses bölümleri arka planda yazıya dökülür. Toplantı bitince yalnızca not üretimi beklenir.",
     txModeClassicHint:
       "Tüm transkripsiyon ve not üretimi toplantı bittikten sonra yapılır.",
     defaultMeetingTypeLabel: "Varsayılan Toplantı Türü",
@@ -451,7 +485,7 @@ const tr = {
       "Zoom, Microsoft Teams, Discord, Slack, Webex veya Google Meet açıldığında tek seferlik hatırlatma gösterir.",
     secLanguageTitle: "Dil & Özel Şablonlar",
     secLanguageDesc:
-      "Konuşma tanıma dili, üretilen not dili ve özel toplantı prompt şablonları.",
+      "Konuşma tanıma dili, üretilen not dili ve özel toplantı şablonları.",
     txLangLabel: "Transkripsiyon Dili",
     txLangAuto: "Otomatik Algıla",
     outputLangLabel: "Not Çıktı Dili",
@@ -472,7 +506,7 @@ const tr = {
       `"${name}" şablonu eklendi — kaydetmek için Kaydet'e basın`,
     templateRemovedToast:
       "Şablon kaldırıldı — kaydetmek için Kaydet'e basın",
-    secAiTitle: "API Yapılandırması — Not Üretimi (Chat)",
+    secAiTitle: "Yapay zeka — not üretimi",
     secAiDesc:
       "Bulut veya yerel yapay zeka modelleriyle not üretimi ve transkripsiyon bağlantıları.",
     localDiscoveryTitle: "Yerel Sunucu Keşfi",
@@ -482,8 +516,8 @@ const tr = {
     scanLocalServers: "Yerel Sunucuları Tara",
     scanErrorFallback: "Yerel sunucu taraması sırasında bir hata oluştu.",
     kindTranscription: "Transkripsiyon",
-    kindBoth: "Chat + Transkripsiyon",
-    kindChat: "Chat",
+    kindBoth: "Sohbet + yazıya döküm",
+    kindChat: "Sohbet",
     runningPrefix: "Çalışıyor: ",
     selected: "Seçildi",
     connect: "Bağlan",
@@ -492,18 +526,20 @@ const tr = {
     serverAppliedToast: (name: string, model?: string) =>
       `${name}${model ? ` (${model})` : ""} ayarlara uygulandı — kalıcı olması için Kaydet'e basın`,
     providerLabel: "Sağlayıcı",
-    apiKeyLabel: "API Key",
-    apiKeyOptionalSuffix: " (opsiyonel)",
+    apiKeyLabel: "API anahtarı",
+    apiKeyOptionalSuffix: " (isteğe bağlı)",
     apiKeyLocalPlaceholder: "Yerel sunucu için gerekmez",
     apiKeyPlaceholder: "API anahtarı",
     toggleApiKeyAria: "API anahtarını göster/gizle",
-    apiBaseUrlLabel: "API Base URL",
-    chatModelLabel: "Chat modeli",
+    apiBaseUrlLabel: "API adresi",
+    chatModelLabel: "Sohbet modeli",
+    chatModelPlaceholder: "Modelleri getirin, listeden seçin",
+    txModelPlaceholder: "Modelleri getirin, listeden seçin",
     txModelLabel: "Transkripsiyon modeli",
     currentModelSuffix: " (mevcut)",
     customModelOption: "Özel model adı gir...",
     fetchModels: "Modelleri Getir",
-    fetchChatModelsAria: "Chat modellerini getir",
+    fetchChatModelsAria: "Sohbet modellerini getir",
     fetchTxModelsAria: "Transkripsiyon modellerini getir",
     selectFromList: "Listeden seç",
     modelsEmpty: "Model listesi boş döndü.",
@@ -513,7 +549,7 @@ const tr = {
     modelsLoadedWithPick: (count: number, picked: string) =>
       `${count} kullanılabilir model yüklendi (${picked} seçildi).`,
     modelsLoaded: (count: number) => `${count} kullanılabilir model yüklendi.`,
-    azureVersionLabel: "Azure API version",
+    azureVersionLabel: "Azure API sürümü",
     testConnection: "Bağlantıyı test et",
     testing: "Test ediliyor…",
     invalidConnectionSettings: "Bağlantı ayarları geçersiz.",
@@ -521,11 +557,11 @@ const tr = {
     separateTxToggle:
       "Transkripsiyon için ayrı sağlayıcı kullan (örn. Anthropic + Groq / Ollama + Yerel Whisper)",
     txProviderLabel: "Transkripsiyon Sağlayıcısı",
-    txApiKeyLabel: "Transkripsiyon API Key",
+    txApiKeyLabel: "Transkripsiyon API anahtarı",
     txApiKeyPlaceholder: "Transkripsiyon API anahtarı",
     toggleTxApiKeyAria: "Transkripsiyon API anahtarını göster/gizle",
-    txBaseUrlLabel: "Transkripsiyon Base URL",
-    txAzureVersionLabel: "Transkripsiyon Azure API version",
+    txBaseUrlLabel: "Transkripsiyon sunucu adresi",
+    txAzureVersionLabel: "Transkripsiyon Azure API sürümü",
     testTxConnection: "Transkripsiyon Bağlantısını Test Et",
     testTxConnectionAria: "Transkripsiyon bağlantısını test et",
     secStorageTitle: "Depolama & Obsidian",
@@ -546,7 +582,7 @@ const tr = {
       `Notlar "${name}" vault'una otomatik kopyalanacak.`,
     obsidianUnselectedHint:
       "Bir vault seçerseniz notlar otomatik olarak Obsidian'a kopyalanır.",
-    obsidianManualLabel: "Vault Yolu (opsiyonel)",
+    obsidianManualLabel: "Vault yolu (isteğe bağlı)",
     obsidianPickerTitle: "Obsidian Vault seç",
     obsidianManualHint:
       "Obsidian kurulu değil veya vault bulunamadı. Manuel yol girebilir veya seçebilirsiniz.",
@@ -570,13 +606,13 @@ const tr = {
     },
     shortcutsTitle: "Klavye Kısayolları",
     shortcutsAria: "Klavye kısayolları",
-    scopeGlobal: "Global",
+    scopeGlobal: "Genel",
     scopeInApp: "Uygulama içi",
     shortcutStartStop: "Kaydı Başlat / Durdur",
     shortcutPauseResume: "Kaydı Duraklat / Devam Et",
     shortcutMute: "Mikrofonu Sessize Al / Aç",
     shortcutBookmark: "Önemli An (Yer İmi) Ekle",
-    shortcutPalette: "Komut Paletini Aç",
+    shortcutPalette: "Komutları aç",
     saveCannot: (err: string) => `Kaydedilemedi: ${err}`,
     saveFailedGeneric: "Ayarlar kaydedilemedi. Lütfen tekrar deneyin.",
     saveFailedWithMsg: (msg: string) => `Ayarlar kaydedilemedi: ${msg}`,
@@ -611,7 +647,7 @@ const tr = {
     scanNotFound:
       "Açık yerel sunucu algılanamadı. Ollama veya LM Studio'yu başlatıp tekrar tarayabilir ya da manuel devam edebilirsiniz.",
     apiKeyPlaceholder: "API anahtarınızı yapıştırın",
-    baseUrlLabel: "Base URL",
+    baseUrlLabel: "Sunucu adresi",
     txModelLabel: "Transkripsiyon Modeli",
     modelLabel: "Model",
     loadingModels: "Kullanılabilir modeller yükleniyor…",
@@ -638,7 +674,7 @@ const tr = {
     finishBtn: "Stüdyoya Geç",
   },
   palette: {
-    dialogAria: "Komut paleti",
+    dialogAria: "Komutlar",
     searchPlaceholder: "Eylem veya not ara...",
     searchAria: "Komut veya not ara",
     resultsAria: "Sonuçlar",
@@ -688,7 +724,7 @@ const en: I18nDictionary = {
   },
   app: {
     commandsBtn: "Commands",
-    openCommandPaletteAria: "Open command palette",
+    openCommandPaletteAria: "Open commands",
     mainNavAria: "Main navigation",
     navRecording: "Capture",
     navProcessing: "Processing",
@@ -721,6 +757,11 @@ const en: I18nDictionary = {
     configSavedWithoutKey:
       "Settings saved (you can add an AI API key later)",
     configSaveFailed: (msg: string) => `Could not save settings: ${msg}`,
+    localModelNone:
+      "No local chat model was found. Open Settings and choose a model before generating notes.",
+    localModelChoose:
+      "Several local models are available. Open Settings and choose which one to use.",
+    localModelSelected: (name: string) => `Using ${name} for local notes.`,
     meetingNotificationBody: (name: string) =>
       `${name} looks open — start capturing with MeetBrief.`,
     notesReadyNotification: "Meeting notes are ready!",
@@ -756,6 +797,8 @@ const en: I18nDictionary = {
       'Could not read file path. Please use the "Import Audio File" button.',
     warnNoApiKey:
       "No API key configured yet — set up a provider in Settings to generate notes.",
+    warnNoLocalModel:
+      "No chat model is selected for the local provider. Open Settings and choose one before generating notes.",
     warnTxNotReady:
       "Transcription provider is not ready. Check your API key or Base URL in Settings.",
     warnNoTxSupport: (name: string) =>
@@ -814,10 +857,14 @@ const en: I18nDictionary = {
     shortcutBookmark: "Add quick bookmark",
     meetingTypes: {
       general: "General",
+      detailed: "Detailed Notes",
+      keypoints: "Key Points",
       standup: "Standup",
+      planning: "Planning",
       retrospective: "Retrospective",
       "one-on-one": "1:1",
-      planning: "Planning",
+      "client-call": "Client Call",
+      "tech-review": "Tech Review",
     },
   },
   bookmarks: {
@@ -1009,7 +1056,7 @@ const en: I18nDictionary = {
     templateAddedToast: (name: string) =>
       `"${name}" template added — click Save to keep changes`,
     templateRemovedToast: "Template removed — click Save to keep changes",
-    secAiTitle: "AI Configuration — Note Generation (Chat)",
+    secAiTitle: "AI — note generation",
     secAiDesc:
       "Cloud or local AI providers for structured notes and speech transcription.",
     localDiscoveryTitle: "Local Server Discovery",
@@ -1036,6 +1083,8 @@ const en: I18nDictionary = {
     toggleApiKeyAria: "Show/hide API key",
     apiBaseUrlLabel: "API Base URL",
     chatModelLabel: "Chat model",
+    chatModelPlaceholder: "Fetch models, then pick any available model",
+    txModelPlaceholder: "Fetch models, then pick any available model",
     txModelLabel: "Transcription model",
     currentModelSuffix: " (current)",
     customModelOption: "Enter custom model...",
@@ -1112,7 +1161,7 @@ const en: I18nDictionary = {
     shortcutPauseResume: "Pause / Resume Recording",
     shortcutMute: "Mute / Unmute Microphone",
     shortcutBookmark: "Add Highlight Bookmark",
-    shortcutPalette: "Open Command Palette",
+    shortcutPalette: "Open Commands",
     saveCannot: (err: string) => `Could not save: ${err}`,
     saveFailedGeneric: "Could not save settings. Please try again.",
     saveFailedWithMsg: (msg: string) => `Could not save settings: ${msg}`,
@@ -1172,7 +1221,7 @@ const en: I18nDictionary = {
     finishBtn: "Enter Studio",
   },
   palette: {
-    dialogAria: "Command palette",
+    dialogAria: "Commands",
     searchPlaceholder: "Search actions or notes...",
     searchAria: "Search commands or notes",
     resultsAria: "Results",

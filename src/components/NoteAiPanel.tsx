@@ -21,6 +21,8 @@ import {
   type NoteReformatKind,
 } from "../services/noteChat";
 import type { AppConfig } from "../types";
+import { MarkdownRenderer } from "./MarkdownRenderer";
+import { destinationTextToNoteMarkdown } from "../utils/transformMarkup";
 import "../styles/notes.css";
 
 interface Props {
@@ -44,12 +46,12 @@ function resolveUiLanguage(config: AppConfig): UiLang {
 
 const AI_COPY = {
   tr: {
-    panelAria: "AI Asistan",
+    panelAria: "Yapay zeka asistanı",
     missingProviderError:
-      "AI Asistan için önce Ayarlar'dan bir chat sağlayıcısı yapılandırın.",
+      "Yapay zeka asistanı için önce Ayarlar'dan bir sohbet sağlayıcısı seçin.",
     missingProviderBanner:
-      "AI Asistan için Ayarlar'dan bir chat sağlayıcısı (API anahtarı veya yerel Ollama/LM Studio) yapılandırın.",
-    transformsTitle: "Hızlı Dönüştür / Yeniden Özetle",
+      "Yapay zeka asistanı için Ayarlar'dan bir sohbet sağlayıcısı (API anahtarı veya yerel Ollama/LM Studio) seçin.",
+    transformsTitle: "Hızlı dönüşümler",
     stop: "Durdur",
     outputFallback: "Çıktı",
     generatingSuffix: " — üretiliyor...",
@@ -58,16 +60,18 @@ const AI_COPY = {
     copyFailed: "Panoya kopyalanamadı.",
     append: "Nota Ekle",
     appended: "Nota Eklendi",
-    aiOutputHeading: "AI Çıktısı",
-    chatTitle: "Toplantı Notu ile Sohbet",
+    aiOutputHeading: "Yapay zeka çıktısı",
+    chatTitle: "Toplantı notuyla sohbet",
     clearChat: "Temizle",
     emptyHint:
       'Örn: "Bütçeyle ilgili hangi kararlar alındı?" veya "Benim sorumluluğumdaki işler neler?"',
     suggestions: [
       "Hangi kararlar alındı?",
-      "Benim aksiyon maddelerim neler?",
+      "Benim görevlerim neler?",
       "Çözülmemiş engeller var mı?",
     ],
+    transformFailed: "Bu dönüşüm tamamlanamadı. Bağlantıyı kontrol edip yeniden deneyin.",
+    chatFailed: "Yanıt alınamadı. Bağlantıyı kontrol edip yeniden deneyin.",
     userLabel: "Sen",
     assistantLabel: "MeetBrief AI",
     inputPlaceholder: "Bu toplantı hakkında bir soru sor...",
@@ -104,6 +108,9 @@ const AI_COPY = {
     inputPlaceholder: "Ask a question about this meeting...",
     inputAria: "Ask a question about this meeting",
     askBtn: "Ask",
+    transformFailed:
+      "Could not finish that transform. Check the connection and try again.",
+    chatFailed: "Could not get an answer. Check the connection and try again.",
   },
 } as const;
 
@@ -136,6 +143,11 @@ export function NoteAiPanel({
   const t = AI_COPY[lang];
   const reformatOptions = getReformatOptions(lang);
   const effectiveOutputLang = config.outputLanguage ?? lang;
+  const activeTransform = reformatOptions.find((o) => o.id === reformatKind);
+  const showDestinationBadge = Boolean(
+    activeTransform?.badge && activeTransform.badge !== activeTransform.label
+  );
+  const hasResult = Boolean(reformatOutput || reformatLoading);
 
   useEffect(() => {
     setMessages([]);
@@ -156,11 +168,20 @@ export function NoteAiPanel({
     chatEndRef.current?.scrollIntoView?.({ behavior: "smooth" });
   }, [messages, chatLoading]);
 
+  function dropEmptyAssistant(prev: NoteChatMessage[]): NoteChatMessage[] {
+    const last = prev[prev.length - 1];
+    if (last?.role === "assistant" && !last.content.trim()) {
+      return prev.filter((message) => message.id !== last.id);
+    }
+    return prev;
+  }
+
   function stopStreaming() {
     abortRef.current?.abort();
     abortRef.current = null;
     setChatLoading(false);
     setReformatLoading(false);
+    setMessages((prev) => dropEmptyAssistant(prev));
   }
 
   async function handleReformat(kind: NoteReformatKind) {
@@ -195,7 +216,8 @@ export function NoteAiPanel({
       setReformatOutput(result);
     } catch (e) {
       if (controller.signal.aborted) return;
-      setError(e instanceof Error ? e.message : String(e));
+      console.error("[AI transform]", e);
+      setError(t.transformFailed);
     } finally {
       setReformatLoading(false);
       if (abortRef.current === controller) abortRef.current = null;
@@ -254,10 +276,19 @@ export function NoteAiPanel({
         prev.map((m) => (m.id === assistantId ? { ...m, content: answer } : m))
       );
     } catch (e) {
-      if (controller.signal.aborted) return;
-      const msg = e instanceof Error ? e.message : String(e);
-      setError(msg);
-      setMessages((prev) => prev.filter((m) => m.id !== assistantId));
+      if (controller.signal.aborted) {
+        setMessages((prev) => dropEmptyAssistant(prev));
+        return;
+      }
+      console.error("[AI chat]", e);
+      setError(t.chatFailed);
+      setMessages((prev) => {
+        const current = prev.find((message) => message.id === assistantId);
+        if (!current?.content.trim()) {
+          return prev.filter((message) => message.id !== assistantId);
+        }
+        return prev;
+      });
     } finally {
       setChatLoading(false);
       if (abortRef.current === controller) abortRef.current = null;
@@ -289,7 +320,11 @@ export function NoteAiPanel({
     const label =
       reformatOptions.find((o) => o.id === reformatKind)?.label ??
       t.aiOutputHeading;
-    await onAppendToNote(`\n\n---\n\n## ${label}\n\n${reformatOutput}\n`);
+    const noteMarkdown = destinationTextToNoteMarkdown(
+      reformatKind,
+      reformatOutput
+    );
+    await onAppendToNote(`\n\n---\n\n## ${label}\n\n${noteMarkdown}\n`);
     setAppended(true);
     if (appendedTimerRef.current) clearTimeout(appendedTimerRef.current);
     appendedTimerRef.current = setTimeout(() => {
@@ -299,7 +334,10 @@ export function NoteAiPanel({
   }
 
   return (
-    <div className="ai-panel" aria-label={t.panelAria}>
+    <div
+      className={`ai-panel${hasResult ? " ai-panel-has-result" : ""}`}
+      aria-label={t.panelAria}
+    >
       {!ready && (
         <div className="config-warning-banner" role="alert">
           <AlertCircle size={15} strokeWidth={1.75} aria-hidden="true" />
@@ -342,7 +380,7 @@ export function NoteAiPanel({
           ))}
         </div>
 
-        {(reformatOutput || reformatLoading) && (
+        {hasResult && (
           <div className="ai-output-card">
             <div className="ai-output-header">
               <span className="ai-output-title">
@@ -350,10 +388,17 @@ export function NoteAiPanel({
                   <span className="ai-streaming-dot" aria-hidden="true" />
                 )}
                 <span>
-                  {reformatOptions.find((o) => o.id === reformatKind)?.label ??
-                    t.outputFallback}
+                  {activeTransform?.label ?? t.outputFallback}
                   {reformatLoading ? t.generatingSuffix : ""}
                 </span>
+                {showDestinationBadge && (
+                  <span
+                    className="ai-output-badge"
+                    title={activeTransform?.description}
+                  >
+                    {activeTransform?.badge}
+                  </span>
+                )}
               </span>
               {reformatOutput && !reformatLoading && (
                 <div className="ai-output-actions">
@@ -388,7 +433,20 @@ export function NoteAiPanel({
                 </div>
               )}
             </div>
-            <pre className="ai-output-content">{reformatOutput || "..."}</pre>
+            {reformatOutput ? (
+              <div className="ai-output-content ai-output-rendered">
+                <MarkdownRenderer
+                  markdown={destinationTextToNoteMarkdown(
+                    reformatKind,
+                    reformatOutput
+                  )}
+                  interactive={false}
+                  uiLanguage={lang}
+                />
+              </div>
+            ) : (
+              <pre className="ai-output-content">...</pre>
+            )}
           </div>
         )}
       </section>

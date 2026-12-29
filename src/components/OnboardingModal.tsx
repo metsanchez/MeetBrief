@@ -241,7 +241,7 @@ export function OnboardingModal({ open, config, onSave, onClose }: Props) {
           useSeparateTranscriptionProvider: true,
           transcriptionProviderId: server.providerId,
           transcriptionApiBaseUrl: server.baseUrl,
-          transcriptionModel: firstModel || prev.transcriptionModel || "whisper-1",
+          transcriptionModel: firstModel || prev.transcriptionModel || "",
         };
       }
       const next = applyProviderSelection(prev, server.providerId);
@@ -689,11 +689,7 @@ export function OnboardingModal({ open, config, onSave, onClose }: Props) {
                         : { ...prev, chatModel: val || undefined }
                     );
                   }}
-                  placeholder={
-                    isLocalWhisperOnly
-                      ? activePreset?.defaultModels.transcription
-                      : activePreset?.defaultModels.chat
-                  }
+                  placeholder={t.settings.chatModelPlaceholder}
                 />
               )}
               {fetchingModels && (

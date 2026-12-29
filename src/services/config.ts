@@ -137,9 +137,74 @@ function withResolvedDirs(
       typeof parsed.apiBaseUrl === "string"
         ? parsed.apiBaseUrl
         : baseConfig.apiBaseUrl,
+    chatModel: resolveSavedChatModel(parsed, providerId, baseConfig),
+    transcriptionModel: resolveSavedTranscriptionModel(
+      parsed,
+      providerId,
+      transcriptionProviderId,
+      baseConfig
+    ),
     notesDir,
     recordingsDir,
   };
+}
+
+function resolveSavedChatModel(
+  parsed: Partial<AppConfig>,
+  providerId: string | undefined,
+  baseConfig: AppConfig
+): string | undefined {
+  if (typeof parsed.chatModel === "string") {
+    return parsed.chatModel;
+  }
+  const preset = getProviderPreset(normalizeProviderId(providerId));
+  if (preset?.isLocal && !preset.defaultModels.chat.trim()) {
+    return "";
+  }
+  return baseConfig.chatModel;
+}
+
+function resolveSavedTranscriptionModel(
+  parsed: Partial<AppConfig>,
+  providerId: string | undefined,
+  transcriptionProviderId: string | undefined,
+  baseConfig: AppConfig
+): string | undefined {
+  if (typeof parsed.transcriptionModel === "string") {
+    return parsed.transcriptionModel;
+  }
+  const txId = parsed.useSeparateTranscriptionProvider
+    ? transcriptionProviderId
+    : providerId;
+  const preset = getProviderPreset(normalizeProviderId(txId));
+  if (
+    preset?.isLocal &&
+    !(preset.defaultModels.transcription ?? "").trim()
+  ) {
+    return "";
+  }
+  return baseConfig.transcriptionModel;
+}
+
+export function localProviderNeedsChatModel(config: AppConfig): boolean {
+  const preset = getProviderPreset(normalizeProviderId(config.providerId));
+  if (!preset?.isLocal || !preset.capabilities.chat) return false;
+  if (preset.defaultModels.chat.trim()) return false;
+  return !config.chatModel?.trim();
+}
+
+export function pickSingleDiscoveredChatModel(
+  models: readonly string[]
+): string | null {
+  const unique: string[] = [];
+  const seen = new Set<string>();
+  for (const raw of models) {
+    const name = raw.trim();
+    if (!name || seen.has(name)) continue;
+    seen.add(name);
+    unique.push(name);
+  }
+  return unique.length === 1 ? unique[0] : null;
 }
 
 export async function loadConfigWithMigration(

@@ -65,7 +65,7 @@ describe("Settings API yüzeyi", () => {
       providerId: "openai",
     });
     expect(emptyKey.ok).toBe(false);
-    expect(emptyKey.errors.apiKey).toMatch(/API Key/i);
+    expect(emptyKey.errors.apiKey).toMatch(/API anahtarı/i);
 
     const customNoUrl = validateProviderSettings({
       apiKey: "sk",
@@ -73,7 +73,58 @@ describe("Settings API yüzeyi", () => {
       providerId: "custom-openai",
     });
     expect(customNoUrl.ok).toBe(false);
-    expect(customNoUrl.errors.apiBaseUrl).toMatch(/URL/i);
+    expect(customNoUrl.errors.apiBaseUrl).toMatch(/API adresi/i);
+  });
+
+  it("uses the same Turkish field names as the Settings screen", () => {
+    const emptyKey = validateProviderSettings({
+      apiKey: "  ",
+      apiBaseUrl: "https://api.openai.com/v1",
+      providerId: "openai",
+    });
+    expect(emptyKey.errors.apiKey).toBe("API anahtarı boş bırakılamaz");
+
+    const customNoUrl = validateProviderSettings({
+      apiKey: "sk",
+      apiBaseUrl: "",
+      providerId: "custom-openai",
+    });
+    expect(customNoUrl.errors.apiBaseUrl).toBe("API adresi boş bırakılamaz");
+
+    const emptyModel = validateProviderSettings({
+      apiKey: "",
+      apiBaseUrl: "http://127.0.0.1:11434/v1",
+      providerId: "ollama",
+      chatModel: "",
+    });
+    expect(emptyModel.errors.chatModel).toBe("Sohbet modeli gerekli");
+
+    const tx = validateTranscriptionSettings({
+      apiKey: "sk",
+      apiBaseUrl: "https://api.openai.com/v1",
+      providerId: "openai",
+      chatModel: "saved-chat-model",
+      transcriptionModel: "",
+      notesDir: "/notes",
+      recordingsDir: "/recordings",
+      useLoopback: true,
+      liveTranscription: true,
+      useSeparateTranscriptionProvider: true,
+      transcriptionProviderId: "openai",
+      transcriptionApiKey: "",
+      transcriptionApiBaseUrl: "https://api.openai.com/v1",
+    });
+    expect(tx.errors.transcriptionApiKey).toBe(
+      "Transkripsiyon API anahtarı boş bırakılamaz"
+    );
+    expect(
+      [
+        emptyKey.errors.apiKey,
+        customNoUrl.errors.apiBaseUrl,
+        emptyModel.errors.chatModel,
+        tx.errors.transcriptionApiKey,
+      ].join(" ")
+    ).not.toMatch(/[âÂîÎûÛ]/);
   });
 
   it("bağlantı testi auth hatasını Türkçe mesajla döner", async () => {
@@ -138,14 +189,23 @@ describe("Settings API yüzeyi", () => {
         apiKey: "",
         apiBaseUrl: "http://localhost:11434/v1",
         providerId: "ollama",
+        chatModel: "llama3.1:8b",
       }).ok
     ).toBe(true);
+    expect(
+      validateProviderSettings({
+        apiKey: "",
+        apiBaseUrl: "http://localhost:11434/v1",
+        providerId: "ollama",
+      }).ok
+    ).toBe(false);
 
     const cfg = applyTranscriptionProviderSelection(
       {
         apiKey: "",
         apiBaseUrl: "http://localhost:11434/v1",
         providerId: "ollama",
+        chatModel: "llama3.1:8b",
         notesDir: "",
         recordingsDir: "",
         useLoopback: true,
@@ -157,7 +217,14 @@ describe("Settings API yüzeyi", () => {
 
     expect(cfg.transcriptionProviderId).toBe("local-whisper");
     expect(cfg.transcriptionApiBaseUrl).toBe("http://localhost:8000/v1");
-    expect(validateTranscriptionSettings(cfg).ok).toBe(true);
+    expect(cfg.transcriptionModel).toBe("");
+    expect(validateTranscriptionSettings(cfg).ok).toBe(false);
+    expect(
+      validateTranscriptionSettings({
+        ...cfg,
+        transcriptionModel: "whisper-small",
+      }).ok
+    ).toBe(true);
     expect(isChatProviderReady(cfg)).toBe(true);
     expect(isTranscriptionProviderReady(cfg)).toBe(true);
 

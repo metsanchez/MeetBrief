@@ -6,7 +6,8 @@
 
 | Sürüm | Destek |
 | :--- | :--- |
-| 0.2.x | Aktif (açık beta) |
+| 0.3.x | Aktif (açık beta) |
+| 0.2.x | Önceki açık beta |
 | < 0.2.0 | Desteklenmiyor |
 
 ## Güvenlik Açığı Bildirimi

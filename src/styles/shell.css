@@ -527,6 +527,13 @@ textarea {
   background: var(--bg-canvas);
 }
 
+.app-main:has(.settings-screen) {
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  scroll-padding-bottom: 0;
+}
+
 /* Shared Screen Wrapper */
 .screen {
   width: 100%;
@@ -636,6 +643,49 @@ textarea {
 
 .btn-action-primary:hover:not(:disabled) {
   background: var(--accent-hover);
+}
+
+.btn-action-primary:active:not(:disabled),
+.btn-primary:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+.btn-action-primary:disabled,
+.btn-primary:disabled {
+  opacity: 1;
+  background: color-mix(in srgb, var(--accent) 22%, var(--bg-surface));
+  border-color: var(--border-default);
+  color: var(--text-secondary);
+}
+
+[data-theme="light"] .btn-action-primary:not(:disabled),
+[data-theme="light"] .btn-primary:not(:disabled) {
+  background: #B45309;
+  border-color: #B45309;
+  color: #FFFFFF;
+  opacity: 1;
+}
+
+[data-theme="light"] .btn-action-primary:hover:not(:disabled),
+[data-theme="light"] .btn-primary:hover:not(:disabled) {
+  background: #92400E;
+  border-color: #92400E;
+  color: #FFFFFF;
+}
+
+[data-theme="light"] .btn-action-primary:active:not(:disabled),
+[data-theme="light"] .btn-primary:active:not(:disabled) {
+  background: #7C2D12;
+  border-color: #7C2D12;
+  color: #FFFFFF;
+}
+
+[data-theme="light"] .btn-action-primary:disabled,
+[data-theme="light"] .btn-primary:disabled {
+  opacity: 1;
+  background: #F3E8DC;
+  border-color: #E4D3C4;
+  color: #6B5344;
 }
 
 .btn-action-danger {

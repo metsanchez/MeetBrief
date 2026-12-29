@@ -5,6 +5,25 @@ This project follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) an
 
 ## [Unreleased]
 
+## [0.3.0] — 2026-12-30
+
+### Added
+
+- Four new built-in analysis templates — `Detailed Notes`, `Key Points`, `Client Call`, and `Tech Review` — bringing the built-in set to **9** (`General`, `Detailed Notes`, `Key Points`, `Standup`, `Planning`, `Retrospective`, `1:1`, `Client Call`, `Tech Review`), alongside user-defined custom templates
+- Three new one-click transforms — `Key Takeaways`, `Detailed Breakdown`, and `Client Recap` — bringing the set to **9** (`Slack / Teams`, `Jira / Linear`, `Follow-up Email`, `Executive Brief`, `Key Takeaways`, `Detailed Breakdown`, `Client Recap`, `Translate to EN`, `Translate to TR`). Each transform is written in the format its destination expects and starts with the deliverable itself
+- Click-through replica of the desktop app, destination-style transform frames, and direct GitHub Release download links on the GitHub Pages site (`site/`)
+
+### Changed
+
+- Default window size is now `1180×760` (minimum `780×580`, centered), and the desktop layout was reworked to fit smaller windows
+- Desktop UI accent moved to the Signal Amber brand palette
+- Local provider presets no longer pre-fill a guessed model name; Settings discovers installed models and the user picks from the live list
+- README provider tables and `config.example.json` describe live model lists instead of named example models
+
+### Fixed
+
+- Transform output, including `Translate to EN` and `Translate to TR`, no longer opens with a chatty lead-in or closes with a model sign-off; the note Markdown itself is left unchanged. Slack updates use `*bold*` mrkdwn and `☐` / `☑` tasks
+
 ## [0.2.2] — 2026-12-29
 
 ### Added
@@ -67,7 +86,8 @@ This project follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) an
 - Local Markdown notes and optional Obsidian vault sync
 - Global shortcuts and system tray integration
 
-[Unreleased]: https://github.com/metsanchez/MeetBrief/compare/v0.2.2...HEAD
+[Unreleased]: https://github.com/metsanchez/MeetBrief/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/metsanchez/MeetBrief/compare/v0.2.2...v0.3.0
 [0.2.2]: https://github.com/metsanchez/MeetBrief/compare/v0.2.1...v0.2.2
 [0.2.1]: https://github.com/metsanchez/MeetBrief/compare/v0.2.0...v0.2.1
 [0.2.0]: https://github.com/metsanchez/MeetBrief/compare/v0.1.0...v0.2.0

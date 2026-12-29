@@ -3,20 +3,20 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <title>MeetBrief — Split-AI Meeting Notes &amp; Obsidian Markdown Studio</title>
+    <title>MeetBrief · Meeting notes on your computer</title>
     <meta
       name="description"
-      content="Open-source MIT desktop app built with Tauri 2 and Rust. No meeting bot, native Obsidian Vault auto-detection and 1-click sync, independent Split Chat/STT across 17 local and cloud providers, 6 AI transforms, 8 exports, and 0 B temporary audio retained."
+      content="Open-source MIT desktop app. Records the meeting on your computer with no bot joining the call, turns it into notes with the AI you choose, and deletes the audio afterwards."
     />
     <meta property="og:type" content="website" />
-    <meta property="og:title" content="MeetBrief — Split-AI Meeting Notes &amp; Obsidian Markdown Studio" />
+    <meta property="og:title" content="MeetBrief · Meeting notes on your computer" />
     <meta
       property="og:description"
-      content="No meeting bot. 100% MIT. Pair any local or cloud STT model with any LLM, turn one meeting into Slack/Jira/Email updates, save plain Markdown locally, and auto-wipe temporary audio."
+      content="No meeting bot. Record on your computer, write notes with the AI you choose, keep them in Obsidian, and delete the audio when the note saves."
     />
     <meta property="og:image" content="./og-banner.png" />
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content="MeetBrief — Split-AI Meeting Notes &amp; Obsidian Markdown Studio" />
+    <meta name="twitter:title" content="MeetBrief · Meeting notes on your computer" />
     <meta
       name="twitter:description"
       content="Pair any local or cloud STT engine with any LLM, save plain Obsidian-ready Markdown locally, and delete temporary audio as soon as the note saves."
@@ -69,7 +69,7 @@
         </div>
 
         <nav class="header-nav" aria-label="Primary navigation" data-i18n-aria="aria.primaryNav">
-          <a href="#screenshots" data-i18n="nav.app">App</a>
+          <a href="#app-showcase" data-i18n="nav.app">App</a>
           <a href="#transforms" data-i18n="nav.transforms">Transforms</a>
           <a href="#privacy" data-i18n="nav.privacy">Privacy</a>
           <a href="#providers" data-i18n="nav.providers">Providers</a>
@@ -124,7 +124,7 @@
 
       <nav class="mobile-nav-panel" id="mobile-nav-panel" aria-label="Mobile navigation" data-i18n-aria="aria.mobileNav" hidden>
         <div class="container mobile-nav-links">
-          <a href="#screenshots" data-i18n="nav.app">App</a>
+          <a href="#app-showcase" data-i18n="nav.app">App</a>
           <a href="#transforms" data-i18n="nav.transforms">Transforms</a>
           <a href="#privacy" data-i18n="nav.privacy">Privacy</a>
           <a href="#providers" data-i18n="nav.providers">Providers</a>
@@ -135,13 +135,13 @@
     </header>
 
     <main id="top">
-      <!-- Hero + Interactive Workflow Preview -->
+      <!-- Hero -->
       <section class="hero">
         <div class="container hero-grid">
           <div class="hero-copy">
-            <h1 data-i18n="hero.title">Split-AI meeting notes. Zero audio left on disk.</h1>
+            <h1 data-i18n="hero.title">Record the meeting on your computer. Zero audio left on disk.</h1>
             <p class="hero-lead" data-i18n="hero.lead">
-              No meeting bot and no paid Pro tier. Auto-detects your Obsidian vaults for 1-click Markdown sync, pairs any local or cloud speech engine with any LLM across 17 presets (zero CORS hacks for Ollama), and wipes temporary audio to 0 B as soon as the note saves.
+              No bot joins the call. Record on your computer, write notes with the AI you choose, and the audio is gone when the note saves.
             </p>
             <div class="hero-actions">
               <a
@@ -152,342 +152,510 @@
               >
                 Download v0.2.2
               </a>
-              <button
-                type="button"
+              <a
                 class="btn btn-secondary"
                 id="hero-try-demo-btn"
+                href="#app-showcase"
+                data-i18n="hero.ctaDemo"
               >
-                <svg class="hero-demo-icon-play" width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                  <path d="M8 5.14v14l11-7-11-7z"></path>
-                </svg>
-                <svg class="hero-demo-icon-stop" width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                  <rect x="6" y="6" width="12" height="12" rx="2"></rect>
-                </svg>
-                <span id="hero-demo-label" data-i18n="hero.ctaDemo">Try workflow preview</span>
-              </button>
+                See the app layout
+              </a>
             </div>
+          </div>
+
+          <figure class="hero-still" aria-hidden="true">
+            <div class="hero-still-chrome">
+              <span></span><span></span><span></span>
+              <strong>MeetBrief</strong>
+            </div>
+            <div class="hero-still-body">
+              <div class="hero-still-detect">
+                <span class="detected-badge">M</span>
+                <span data-i18n="showcase.captureDetected">Google Meet detected — would you like to start recording?</span>
+              </div>
+              <div class="hero-still-title" data-i18n="showcase.meetingTitleField">Meeting title (optional)</div>
+              <div class="hero-still-label" data-i18n="showcase.tplLabel">Template</div>
+              <div class="hero-still-grid">
+                <span class="is-on" data-i18n="tpl.general">General</span><span data-i18n="tpl.detailed">Detailed Notes</span><span data-i18n="tpl.keypoints">Key Points</span>
+                <span data-i18n="tpl.standup">Standup</span><span data-i18n="tpl.planning">Planning</span><span data-i18n="tpl.retro">Retrospective</span>
+                <span data-i18n="tpl.oneonone">1:1</span><span data-i18n="tpl.client">Client Call</span><span data-i18n="tpl.tech">Tech Review</span>
+              </div>
+              <span class="hero-still-orb" data-i18n="showcase.capStart">Start Recording</span>
+              <span class="hero-still-import" data-i18n="showcase.importAudio">Import Audio File</span>
+              <p class="hero-still-consent" data-i18n="showcase.consent">Inform participants before recording in compliance with GDPR, KVKK, and local consent laws.</p>
+              <div class="hero-still-recent">
+                <span data-i18n="preview.meetingTitle">Q4 Checkout &amp; Latency Review</span>
+                <span data-i18n="showcase.weeklySync">Weekly Infra Sync</span>
+                <span data-i18n="showcase.openTasksChip">3 open tasks</span>
+              </div>
+            </div>
+          </figure>
+
+          <div class="hero-foot">
             <dl class="hero-spec-strip" aria-label="Core specifications" data-i18n-aria="aria.specs">
               <div>
-                <dt data-i18n="hero.specRoutingLabel">Split routing</dt>
-                <dd data-i18n="hero.specRoutingVal">17 local &amp; cloud presets</dd>
+                <dt data-i18n="hero.specRoutingLabel">No bot</dt>
+                <dd data-i18n="hero.specRoutingVal">Records on your computer</dd>
               </div>
               <div>
-                <dt data-i18n="hero.specAudioLabel">Audio retention</dt>
-                <dd data-i18n="hero.specAudioVal">0 B after note saves</dd>
+                <dt data-i18n="hero.specAudioLabel">Your AI</dt>
+                <dd data-i18n="hero.specAudioVal">Notes from the model you pick</dd>
               </div>
               <div>
-                <dt data-i18n="hero.specCaptureLabel">System audio</dt>
-                <dd data-i18n="hero.specCaptureVal">Windows native · macOS/Linux loopback</dd>
+                <dt data-i18n="hero.specCaptureLabel">Afterwards</dt>
+                <dd data-i18n="hero.specCaptureVal">Temporary audio is deleted</dd>
               </div>
             </dl>
             <p class="hero-meta" data-i18n="hero.meta">
               Windows, macOS, and Linux. 100% MIT licensed. Full EN &amp; TR desktop UI built with Tauri 2 and Rust.
             </p>
           </div>
-
-          <div class="app-preview" aria-label="Interactive workflow preview" data-i18n-aria="aria.preview">
-            <div class="window-chrome">
-              <div class="window-id">
-                <span class="dot-live" id="sim-live-dot" aria-hidden="true"></span>
-                <span class="window-title mono" data-i18n="preview.chromeLabel">Workflow preview</span>
-              </div>
-              <div class="preview-tabs" role="tablist" aria-label="App screens" data-i18n-aria="aria.appScreens">
-                <button type="button" class="preview-tab active" role="tab" aria-selected="true" data-preview="capture" data-i18n="preview.tabCapture">
-                  Capture
-                </button>
-                <button type="button" class="preview-tab" role="tab" aria-selected="false" data-preview="notes" data-i18n="preview.tabNotes">
-                  Notes
-                </button>
-                <button type="button" class="preview-tab" role="tab" aria-selected="false" data-preview="split" data-i18n="preview.tabSplit">
-                  Split AI
-                </button>
-              </div>
-              <span class="window-spec mono" aria-hidden="true">48 kHz</span>
-            </div>
-
-            <div class="window-body">
-              <!-- Tab 1: Interactive Capture Simulator -->
-              <div class="preview-panel active" data-panel="capture" role="tabpanel">
-                <div class="detected-strip">
-                  <span class="detected-badge" aria-hidden="true">M</span>
-                  <span data-i18n="preview.detected">Google Meet detected in browser</span>
-                </div>
-
-                <div class="capture-timer-row">
-                  <div class="capture-heading-col">
-                    <div class="capture-title" data-i18n="preview.meetingTitle">Q4 Checkout &amp; Latency Review</div>
-                    <div class="capture-sub" id="sim-status-text" data-i18n="preview.captureReady">Idle · press Start to preview workflow</div>
-                  </div>
-                  <div class="capture-clock mono" id="sim-clock">00:00:00</div>
-                </div>
-
-                <div class="sim-waveform" id="sim-waveform" aria-hidden="true">
-                  <span></span><span></span><span></span><span></span>
-                  <span></span><span></span><span></span><span></span>
-                  <span></span><span></span><span></span><span></span>
-                  <span></span><span></span><span></span><span></span>
-                </div>
-
-                <div class="meter-group">
-                  <div class="meter-row">
-                    <span class="meter-label mono" data-i18n="preview.systemLabel">System</span>
-                    <div class="meter-track"><div class="meter-fill meter-sys" id="sim-meter-sys" style="width: 0%"></div></div>
-                  </div>
-                  <div class="meter-row">
-                    <span class="meter-label mono" data-i18n="preview.micLabel">Mic</span>
-                    <div class="meter-track"><div class="meter-fill meter-mic" id="sim-meter-mic" style="width: 0%"></div></div>
-                  </div>
-                </div>
-
-                <div class="sim-controls">
-                  <button type="button" class="sim-btn sim-btn-rec" id="sim-rec-btn">
-                    <svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                      <circle cx="12" cy="12" r="8"></circle>
-                    </svg>
-                    <span data-i18n="sim.start">Start recording</span>
-                  </button>
-                  <button type="button" class="sim-btn" id="sim-pause-btn" hidden>
-                    <svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                      <rect x="6" y="4" width="4" height="16" rx="1"></rect>
-                      <rect x="14" y="4" width="4" height="16" rx="1"></rect>
-                    </svg>
-                    <span id="sim-pause-label" data-i18n="sim.pause">Pause</span>
-                  </button>
-                  <button type="button" class="sim-btn" id="sim-mute-btn" hidden>
-                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                      <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"></path>
-                      <path d="M19 10v2a7 7 0 0 1-14 0v-2"></path>
-                      <line x1="12" y1="19" x2="12" y2="22"></line>
-                    </svg>
-                    <span id="sim-mute-label" data-i18n="sim.mute">Mute mic</span>
-                  </button>
-                  <button type="button" class="sim-btn sim-btn-stop" id="sim-stop-btn" hidden>
-                    <svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                      <rect x="5" y="5" width="14" height="14" rx="2"></rect>
-                    </svg>
-                    <span data-i18n="sim.stopProcess">Stop &amp; process</span>
-                  </button>
-                </div>
-
-                <div class="sim-bookmark-bar" aria-label="Live bookmarks" data-i18n-aria="aria.bookmarks">
-                  <span class="sim-bm-label" data-i18n="sim.bmPrompt">Drop bookmark:</span>
-                  <button type="button" class="bm-chip" data-bm-kind="highlight">
-                    <span class="bm-dot bm-dot-highlight" aria-hidden="true"></span>
-                    <span data-i18n="sim.bmHighlight">Highlight</span>
-                  </button>
-                  <button type="button" class="bm-chip" data-bm-kind="decision">
-                    <span class="bm-dot bm-dot-decision" aria-hidden="true"></span>
-                    <span data-i18n="sim.bmDecision">Decision</span>
-                  </button>
-                  <button type="button" class="bm-chip" data-bm-kind="action">
-                    <span class="bm-dot bm-dot-action" aria-hidden="true"></span>
-                    <span data-i18n="sim.bmAction">Action</span>
-                  </button>
-                  <button type="button" class="bm-chip" data-bm-kind="question">
-                    <span class="bm-dot bm-dot-question" aria-hidden="true"></span>
-                    <span data-i18n="sim.bmQuestion">Question</span>
-                  </button>
-                </div>
-
-                <div class="sim-pipeline" id="sim-pipeline" hidden aria-live="polite">
-                  <div class="pipe-step" data-pipe="1" data-i18n="sim.pipe1">Transcribing audio chunks…</div>
-                  <div class="pipe-step" data-pipe="2" data-i18n="sim.pipe2">Generating structured Markdown note…</div>
-                  <div class="pipe-step" data-pipe="3" data-i18n="sim.pipe3">Saving ~/.meetbrief/notes/q4-checkout.md…</div>
-                  <div class="pipe-step pipe-wipe" data-pipe="4" data-i18n="sim.pipe4">Temporary WAV chunks wiped: 0 B left on disk</div>
-                </div>
-
-                <ul class="sim-bookmark-list" id="sim-bookmark-list">
-                  <li class="bookmark-sample">
-                    <span class="mono bm-time">00:04:15</span>
-                    <span class="bm-tag" data-i18n="sim.bmDecision">Decision</span>
-                    <span class="bm-desc" data-i18n="preview.bmText">Ship p95 checkout index during Thursday maintenance</span>
-                  </li>
-                </ul>
-
-                <div class="privacy-footnote">
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                    <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
-                    <path d="m9 12 2 2 4-4"></path>
-                  </svg>
-                  <span data-i18n="preview.cleanupNotice">Temporary WAV chunks are deleted once the note saves.</span>
-                </div>
-              </div>
-
-              <!-- Tab 2: Interactive Notes, Checkboxes & AI Reformat -->
-              <div class="preview-panel" data-panel="notes" role="tabpanel" hidden>
-                <div class="notes-wiped-banner" id="notes-wiped-banner" hidden data-i18n="sim.wipedBanner">
-                  Session processed: temporary audio deleted, Markdown saved.
-                </div>
-                <div class="notes-bookmarks-block" id="notes-bookmarks-block" hidden>
-                  <div class="notes-bm-head" data-i18n="preview.capturedBookmarks">Captured bookmarks</div>
-                  <ul class="notes-bm-list" id="notes-bookmarks-list"></ul>
-                </div>
-                <div class="notes-preview-grid">
-                  <div class="notes-pane">
-                    <div class="pane-head">
-                      <span data-i18n="preview.noteHeading">Action items</span>
-                      <span class="mono task-counter" id="demo-task-count">1/3</span>
-                    </div>
-                    <div class="task-progress-track">
-                      <div class="task-progress-fill" id="demo-task-bar" style="width: 33%"></div>
-                    </div>
-                    <ul class="demo-tasks" id="demo-tasks-list">
-                      <li>
-                        <label>
-                          <input type="checkbox" checked />
-                          <span data-i18n="preview.task1">Roll out p95 checkout query index before Friday freeze</span>
-                        </label>
-                      </li>
-                      <li>
-                        <label>
-                          <input type="checkbox" />
-                          <span data-i18n="preview.task2">Fix mobile Safari address autocomplete clipping on iOS 18</span>
-                        </label>
-                      </li>
-                      <li>
-                        <label>
-                          <input type="checkbox" />
-                          <span data-i18n="preview.task3">Sign off staging load-test report with payments team</span>
-                        </label>
-                      </li>
-                    </ul>
-                  </div>
-
-                  <div class="transcript-pane">
-                    <div class="right-pane-tabs" role="tablist" aria-label="Right panel view" data-i18n-aria="aria.rightPane">
-                      <button type="button" class="rp-tab active" role="tab" aria-selected="true" data-rp="transcript" data-i18n="preview.txHeading">Transcript</button>
-                      <button type="button" class="rp-tab" role="tab" aria-selected="false" data-rp="ai" data-i18n="preview.aiHeading">AI Reformat</button>
-                    </div>
-
-                    <div class="rp-panel" data-rp-panel="transcript" role="tabpanel">
-                      <div class="bubble bubble-other">
-                        <span class="bubble-who" data-i18n="preview.speakerOther">Other</span>
-                        <p data-i18n="preview.lineOther">Checkout p95 climbed to 420 ms during peak traffic yesterday.</p>
-                      </div>
-                      <div class="bubble bubble-self">
-                        <span class="bubble-who" data-i18n="preview.speakerSelf">You</span>
-                        <p data-i18n="preview.lineSelf">The composite index cut it to 165 ms in staging. Ready for Thursday.</p>
-                      </div>
-                    </div>
-
-                    <div class="rp-panel" data-rp-panel="ai" role="tabpanel" hidden>
-                      <div class="reformat-pills">
-                        <button type="button" class="rf-btn active" data-rf="exec" data-i18n="preview.rfExec">Executive</button>
-                        <button type="button" class="rf-btn" data-rf="slack" data-i18n="preview.rfSlack">Slack</button>
-                        <button type="button" class="rf-btn" data-rf="email" data-i18n="preview.rfEmail">Email</button>
-                      </div>
-                      <pre class="rf-output" id="rf-output"></pre>
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              <!-- Tab 3: Split AI Routing -->
-              <div class="preview-panel" data-panel="split" role="tabpanel" hidden>
-                <div class="route-ledger">
-                  <div class="route-row">
-                    <div class="route-info">
-                      <div class="route-label" data-i18n="preview.chatRole">Note generation (Chat)</div>
-                      <div class="route-model mono" id="preview-chat-route">ollama · qwen3.5:9b</div>
-                    </div>
-                    <span class="route-pill" id="preview-chat-tag" data-i18n="preview.localTag">Local</span>
-                  </div>
-                  <div class="route-divider" aria-hidden="true"></div>
-                  <div class="route-row">
-                    <div class="route-info">
-                      <div class="route-label" data-i18n="preview.sttRole">Transcription (STT)</div>
-                      <div class="route-model mono" id="preview-stt-route">local-whisper · large-v3-turbo</div>
-                    </div>
-                    <span class="route-pill" id="preview-stt-tag" data-i18n="preview.localTag">Local</span>
-                  </div>
-                </div>
-                <div class="route-offline-bar">
-                  <div class="route-info">
-                    <div class="route-label" data-i18n="preview.offlineOption">Default: 100% offline on localhost</div>
-                    <div class="route-model mono">ollama (11434) + local-whisper (8000)</div>
-                  </div>
-                  <button type="button" class="route-switch-btn" id="preview-switch-offline" data-i18n="preview.tryOffline">
-                    Keep offline
-                  </button>
-                </div>
-              </div>
-            </div>
-          </div>
         </div>
       </section>
 
-      <!-- Real Desktop App Screenshots (Bilingual EN/TR) -->
-      <section class="section section-band" id="screenshots">
-        <div class="container">
-          <div class="gallery-header">
-            <div class="section-intro gallery-intro">
-              <h2 data-i18n="gallery.title">Inside the desktop app</h2>
-              <p data-i18n="gallery.lead">
-                Actual screenshots from the Tauri 2 + Rust desktop app in English and Turkish: local meeting detection, structured Markdown notes with callouts and tasks, and automatic localhost Ollama + Whisper discovery.
-              </p>
-            </div>
-            <div class="gallery-tabs" role="tablist" aria-label="Inside the desktop app" data-i18n-aria="aria.gallery">
-              <button type="button" class="gallery-tab active" role="tab" aria-selected="true" data-shot="capture" data-i18n="gallery.tabCapture">Capture Studio</button>
-              <button type="button" class="gallery-tab" role="tab" aria-selected="false" data-shot="notes" data-i18n="gallery.tabNotes">Markdown Notes</button>
-              <button type="button" class="gallery-tab" role="tab" aria-selected="false" data-shot="settings" data-i18n="gallery.tabSettings">Local AI Discovery</button>
-            </div>
-          </div>
-
-          <figure class="gallery-stage">
-            <div class="gallery-frame" data-shot-panel="capture" role="tabpanel">
-              <img
-                data-shot-img="capture"
-                src="./screenshots/en/capture.png"
-                width="1200"
-                height="760"
-                loading="lazy"
-                alt="MeetBrief desktop Capture Studio showing offline local mode ready, Google Meet detected banner, template selector, and recent notes."
-                data-i18n-alt="gallery.altCapture"
-              />
-              <figcaption data-i18n="gallery.capCapture">
-                Capture Studio detects active calls, lets you pick a meeting template, and runs in offline local mode with zero cloud setup.
-              </figcaption>
-            </div>
-            <div class="gallery-frame" data-shot-panel="notes" role="tabpanel" hidden>
-              <img
-                data-shot-img="notes"
-                src="./screenshots/en/notes.png"
-                width="1200"
-                height="760"
-                loading="lazy"
-                alt="MeetBrief desktop Note Detail view displaying structured Markdown callouts, task progress bar, pinning, split view, and export actions."
-                data-i18n-alt="gallery.altNotes"
-              />
-              <figcaption data-i18n="gallery.capNotes">
-                Structured Markdown notes render Obsidian callouts, interactive task checkboxes, split-view transcripts, 6 AI transforms, and 8 export formats.
-              </figcaption>
-            </div>
-            <div class="gallery-frame" data-shot-panel="settings" role="tabpanel" hidden>
-              <img
-                data-shot-img="settings"
-                src="./screenshots/en/settings.png"
-                width="1200"
-                height="760"
-                loading="lazy"
-                alt="MeetBrief desktop Settings screen showing automatic local server discovery for Ollama and Local Whisper with running models."
-                data-i18n-alt="gallery.altSettings"
-              />
-              <figcaption data-i18n="gallery.capSettings">
-                One-click local server discovery probes Ollama (no OLLAMA_ORIGINS=* hack), LM Studio, llama.cpp, Jan, and Local Whisper directly over localhost.
-              </figcaption>
-            </div>
-          </figure>
-        </div>
-      </section>
-
-      <!-- Interactive One-Click Template Transformer Showcase -->
-      <section class="section" id="transforms">
+      <!-- Interactive Living MeetBrief Desktop App Showcase -->
+      <section class="section section-band" id="app-showcase" data-reveal>
         <div class="container">
           <div class="section-intro">
-            <h2 data-i18n="transforms.title">One meeting, every update</h2>
-            <p data-i18n="transforms.lead">
-              Turn any saved meeting note into a ready-to-send Slack update, Jira or Linear ticket, follow-up email, executive brief, or Obsidian Markdown file in one click.
+            <h2 data-i18n="showcase.title">Click through a working replica of the desktop app</h2>
+            <p data-i18n="showcase.lead">
+              Try Capture, Notes, AI Assistant, Tasks, and Settings. This is a clickable HTML replica of the desktop layout. Install the app when you want the real recorder.
             </p>
+          </div>
+
+          <div class="live-app-frame" role="region" aria-label="Interactive MeetBrief desktop app" data-i18n-aria="aria.showcase">
+            <div class="live-app-chrome">
+              <div class="live-app-dots" aria-hidden="true">
+                <span></span><span></span><span></span>
+              </div>
+              <span class="live-app-title">MeetBrief</span>
+              <span class="live-app-status" data-i18n="showcase.offlineStatus">Local mode · 0 B audio retained</span>
+            </div>
+
+            <div class="live-app-shell">
+              <aside class="live-app-sidebar">
+                <div class="live-app-brand">
+                  <img src="./meetbrief-icon.svg" alt="" width="22" height="22" />
+                  <span>MeetBrief</span>
+                </div>
+                <div class="live-app-nav" role="tablist" aria-label="Desktop app views" data-i18n-aria="aria.showcaseNav">
+                  <button type="button" class="showcase-nav-btn" role="tab" id="sc-tab-capture" aria-selected="false" aria-controls="sc-panel-capture" tabindex="-1" data-sc-view="capture">
+                    <svg class="sc-nav-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3Z"></path><path d="M19 10v2a7 7 0 0 1-14 0v-2"></path><path d="M12 19v3"></path></svg>
+                    <span data-i18n="showcase.navCapture">Capture</span>
+                  </button>
+                  <button type="button" class="showcase-nav-btn active" role="tab" id="sc-tab-notes" aria-selected="true" aria-controls="sc-panel-notes" tabindex="0" data-sc-view="notes">
+                    <svg class="sc-nav-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 6h13"></path><path d="M8 12h13"></path><path d="M8 18h13"></path><path d="M3 6h.01"></path><path d="M3 12h.01"></path><path d="M3 18h.01"></path></svg>
+                    <span data-i18n="showcase.navNotes">Notes</span>
+                  </button>
+                  <button type="button" class="showcase-nav-btn" role="tab" id="sc-tab-ai" aria-selected="false" aria-controls="sc-panel-ai" tabindex="-1" data-sc-view="ai">
+                    <svg class="sc-nav-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v3"></path><path d="M12 18v3"></path><path d="M3 12h3"></path><path d="M18 12h3"></path><circle cx="12" cy="12" r="4"></circle></svg>
+                    <span data-i18n="showcase.navAi">AI Assistant</span>
+                  </button>
+                  <button type="button" class="showcase-nav-btn" role="tab" id="sc-tab-tasks" aria-selected="false" aria-controls="sc-panel-tasks" tabindex="-1" data-sc-view="tasks">
+                    <svg class="sc-nav-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 11l3 3L22 4"></path><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path></svg>
+                    <span data-i18n="showcase.navTasks">Tasks</span>
+                    <span class="sc-nav-count mono" id="sc-tasks-badge">3</span>
+                  </button>
+                  <button type="button" class="showcase-nav-btn" role="tab" id="sc-tab-settings" aria-selected="false" aria-controls="sc-panel-settings" tabindex="-1" data-sc-view="settings">
+                    <svg class="sc-nav-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9c.3.6.9 1 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z"></path></svg>
+                    <span data-i18n="showcase.navSettings">Settings</span>
+                  </button>
+                </div>
+                <div class="live-app-rail-foot">
+                  <span class="live-app-local" data-i18n="showcase.railLocal">Local</span>
+                </div>
+              </aside>
+
+              <div class="live-app-stage">
+                <div class="showcase-panel" id="sc-panel-capture" data-sc-panel="capture" role="tabpanel" aria-labelledby="sc-tab-capture" hidden>
+                  <div class="sc-detect-bar" id="sc-detect-bar">
+                    <span class="detected-badge" aria-hidden="true">M</span>
+                    <span data-i18n="showcase.captureDetected">Google Meet detected — would you like to start recording?</span>
+                    <button type="button" class="sc-detect-start" id="sc-detect-start" data-i18n="showcase.detectStart">Start Recording</button>
+                  </div>
+
+                  <div class="sc-capture-idle" id="sc-capture-idle">
+                    <label class="sc-title-field">
+                      <span class="sr-only" data-i18n="showcase.meetingTitleField">Meeting title (optional)</span>
+                      <input type="text" id="sc-meeting-title" data-i18n-placeholder="showcase.meetingTitleField" placeholder="Meeting title (optional)" />
+                    </label>
+                    <div class="sc-tpl-block">
+                      <div class="sc-label" data-i18n="showcase.tplLabel">Template</div>
+                      <div class="sc-tpl-pills sc-tpl-grid" id="sc-tpl-pills" role="group" aria-label="Analysis templates">
+                        <button type="button" class="sc-tpl-pill active" data-sc-tpl="general" data-i18n="tpl.general">General</button>
+                        <button type="button" class="sc-tpl-pill" data-sc-tpl="detailed" data-i18n="tpl.detailed">Detailed Notes</button>
+                        <button type="button" class="sc-tpl-pill" data-sc-tpl="keypoints" data-i18n="tpl.keypoints">Key Points</button>
+                        <button type="button" class="sc-tpl-pill" data-sc-tpl="standup" data-i18n="tpl.standup">Standup</button>
+                        <button type="button" class="sc-tpl-pill" data-sc-tpl="planning" data-i18n="tpl.planning">Planning</button>
+                        <button type="button" class="sc-tpl-pill" data-sc-tpl="retro" data-i18n="tpl.retro">Retrospective</button>
+                        <button type="button" class="sc-tpl-pill" data-sc-tpl="oneonone" data-i18n="tpl.oneonone">1:1</button>
+                        <button type="button" class="sc-tpl-pill" data-sc-tpl="client" data-i18n="tpl.client">Client Call</button>
+                        <button type="button" class="sc-tpl-pill" data-sc-tpl="tech" data-i18n="tpl.tech">Tech Review</button>
+                      </div>
+                    </div>
+                    <button type="button" class="sc-record-orb" id="sc-rec-toggle">
+                      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3Z"></path><path d="M19 10v2a7 7 0 0 1-14 0v-2"></path><path d="M12 19v3"></path></svg>
+                      <span data-i18n="showcase.capStart">Start Recording</span>
+                    </button>
+                    <button type="button" class="sc-import-btn" data-i18n="showcase.importAudio">Import Audio File</button>
+                    <p class="sc-consent" data-i18n="showcase.consent">Inform participants before recording in compliance with GDPR, KVKK, and local consent laws.</p>
+                    <div class="sc-recent-row">
+                      <span class="sc-recent-chip" data-i18n="preview.meetingTitle">Q4 Checkout &amp; Latency Review</span>
+                      <span class="sc-recent-chip" data-i18n="showcase.weeklySync">Weekly Infra Sync</span>
+                      <span class="sc-recent-chip sc-recent-tasks" data-i18n="showcase.openTasksChip">3 open tasks</span>
+                    </div>
+                    <p class="sc-meeting-sub" id="sc-cap-status" data-i18n="showcase.capIdle">Template: General · system audio + mic ready</p>
+                  </div>
+
+                  <div class="sc-capture-live" id="sc-capture-live" hidden>
+                    <div class="sc-rec-pill" data-i18n="showcase.recordingPill">Recording</div>
+                    <div class="sc-clock sc-clock-xl mono" id="sc-cap-clock">00:00:00</div>
+                    <div class="sim-waveform sc-waveform" id="sc-waveform" aria-hidden="true">
+                      <span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span>
+                      <span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span>
+                      <span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span>
+                      <span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span>
+                      <span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span>
+                      <span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span>
+                    </div>
+                    <div class="meter-group sc-meters">
+                      <div class="meter-row">
+                        <span class="meter-label mono" data-i18n="showcase.systemAudio">System Audio</span>
+                        <div class="meter-track"><div class="meter-fill meter-sys" id="sc-meter-sys" style="width: 100%; transform: scaleX(0)"></div></div>
+                        <span class="mono sc-meter-pct" id="sc-meter-sys-pct">0%</span>
+                      </div>
+                      <div class="meter-row">
+                        <span class="meter-label mono" data-i18n="showcase.microphone">Microphone</span>
+                        <div class="meter-track"><div class="meter-fill meter-mic" id="sc-meter-mic" style="width: 100%; transform: scaleX(0)"></div></div>
+                        <span class="mono sc-meter-pct" id="sc-meter-mic-pct">0%</span>
+                      </div>
+                    </div>
+                    <div class="sc-cap-actions">
+                      <button type="button" class="sim-btn" id="sc-pause-btn" hidden data-i18n="sim.pause">Pause</button>
+                      <button type="button" class="sim-btn" id="sc-mute-btn" hidden data-i18n="showcase.micOn">Mic On</button>
+                      <button type="button" class="sim-btn sim-btn-stop" id="sc-stop-btn" hidden data-i18n="showcase.stopRecording">Stop Recording</button>
+                    </div>
+                    <div class="sc-bookmark-card">
+                      <div class="sc-bookmark-head">
+                        <span data-i18n="showcase.liveBookmarks">Live Bookmarks</span>
+                        <span class="mono" id="sc-bm-clock">00:00:00</span>
+                      </div>
+                      <div class="sc-bookmark-kinds">
+                        <button type="button" class="bm-chip" data-bm-kind="highlight" data-i18n="sim.bmHighlight">Highlight</button>
+                        <button type="button" class="bm-chip" data-bm-kind="decision" data-i18n="sim.bmDecision">Decision</button>
+                        <button type="button" class="bm-chip" data-bm-kind="action" data-i18n="sim.bmAction">Action</button>
+                        <button type="button" class="bm-chip" data-bm-kind="question" data-i18n="sim.bmQuestion">Question</button>
+                      </div>
+                      <div class="sc-bookmark-add">
+                        <input type="text" id="sc-bm-note" data-i18n-placeholder="showcase.bmPlaceholder" placeholder="Type a quick note and press Enter…" />
+                        <button type="button" class="sim-btn" id="sc-bm-btn" data-i18n="showcase.bmAdd">Add</button>
+                      </div>
+                      <ul class="sc-bookmark-list" id="sc-bookmark-list"></ul>
+                      <span class="mono sc-bm-feedback" id="sc-bm-feedback"></span>
+                    </div>
+                    <button type="button" class="sc-cancel-btn" id="sc-cancel-btn" hidden data-i18n="showcase.cancelRecording">Cancel Recording</button>
+                  </div>
+                </div>
+
+                <div class="showcase-panel active" id="sc-panel-notes" data-sc-panel="notes" role="tabpanel" aria-labelledby="sc-tab-notes">
+                  <div class="sc-note-toolbar">
+                    <button type="button" class="sc-ghost-btn" data-sc-view-jump="capture" data-i18n="showcase.back">Back</button>
+                    <div class="sc-note-tools">
+                      <span class="sc-tool-chip is-on" data-i18n="showcase.pinned">Pinned</span>
+                      <button type="button" class="sc-tool-chip is-on" id="sc-split-toggle" data-i18n="showcase.splitView">Split View</button>
+                      <span class="sc-tool-chip" data-i18n="showcase.copy">Copy</span>
+                      <span class="sc-tool-chip" data-i18n="showcase.export">Export</span>
+                    </div>
+                  </div>
+                  <div class="sc-notes-head">
+                    <div class="sc-notes-toggle" role="tablist" aria-label="Note view">
+                      <button type="button" class="sc-sub-tab active" role="tab" aria-selected="true" data-sc-note-tab="doc" data-i18n="showcase.tabDoc">Notes</button>
+                      <button type="button" class="sc-sub-tab" role="tab" aria-selected="false" data-sc-note-tab="tx" data-i18n="showcase.tabTx">Transcript</button>
+                      <button type="button" class="sc-sub-tab" role="tab" aria-selected="false" data-sc-note-tab="ai" data-i18n="showcase.navAi">AI Assistant</button>
+                    </div>
+                    <div class="sc-task-progress-mini">
+                      <span class="mono" id="sc-note-task-count">1/3</span>
+                      <span data-i18n="showcase.tasksCompleted">tasks completed</span>
+                    </div>
+                  </div>
+                  <div class="sc-note-chips">
+                    <span>2026-12-28</span><span data-i18n="showcase.durationChip">38 min</span><span data-i18n="tpl.planning">Planning</span><span>checkout</span><span>performance</span>
+                  </div>
+
+                  <div class="sc-note-split" id="sc-note-split">
+                  <div class="sc-note-doc" id="sc-note-doc">
+                    <h3 class="sc-note-title" data-i18n="preview.meetingTitle">Q4 Checkout &amp; Latency Review</h3>
+                    <p class="sc-meeting-sub" data-i18n="showcase.notesMeta">Participants: Elif, Mert, Selin · Duration: 38 min · Date: 2026-12-28 · Type: Planning</p>
+                    <div class="sc-callout sc-callout-summary">
+                      <strong data-i18n="showcase.calloutSummary">Executive Summary</strong>
+                      <p data-i18n="showcase.calloutSummaryBody">Checkout p95 latency will drop from 420 ms to 165 ms with the new composite index scheduled for Thursday 07:00 maintenance. Mobile Safari iOS 18 address clipping will land before Friday code freeze.</p>
+                    </div>
+                    <h4 class="sc-topics-head" data-i18n="showcase.topics">Topics</h4>
+                    <p class="sc-topic-title" data-i18n="showcase.topic1">1. Composite checkout index &amp; p95 latency</p>
+                    <p class="mono sc-topic-time">00:04:15</p>
+                    <p data-i18n="showcase.topic1Body">Missing composite indexing caused lock contention during peak traffic. Staging benchmarks confirmed 165 ms p95 under 2x load.</p>
+                    <div class="sc-callout sc-callout-decision">
+                      <strong data-i18n="showcase.calloutDecisions">Decisions</strong>
+                      <ul>
+                        <li data-i18n="showcase.calloutDecisionsBody">Roll out zero-downtime composite index during Thursday 07:00 maintenance.</li>
+                        <li data-i18n="showcase.decisionClip">Keep the iOS 18 Safari address field fully visible at 375 px before Friday freeze.</li>
+                      </ul>
+                    </div>
+                    <div class="sc-note-tasks">
+                      <div class="pane-head">
+                        <span data-i18n="preview.noteHeading">Action Items</span>
+                      </div>
+                      <div class="task-progress-track">
+                        <div class="task-progress-fill" id="sc-note-task-bar" style="width: 100%; transform: scaleX(0.33)"></div>
+                      </div>
+                      <ul class="demo-tasks" id="sc-note-tasks-list">
+                        <li><label><input type="checkbox" checked /> <span data-i18n="preview.task1">Roll out p95 checkout query index before Friday freeze</span></label></li>
+                        <li><label><input type="checkbox" /> <span data-i18n="preview.task2">Fix mobile Safari address autocomplete clipping on iOS 18</span></label></li>
+                        <li><label><input type="checkbox" /> <span data-i18n="preview.task3">Sign off staging load-test report with payments team</span></label></li>
+                      </ul>
+                    </div>
+                  </div>
+
+                  <div class="sc-note-tx" id="sc-note-tx">
+                    <div class="bubble bubble-other">
+                      <span class="bubble-who mono">00:00:14 · <span data-i18n="preview.speakerOther">Other</span></span>
+                      <p data-i18n="preview.lineOther">Checkout p95 climbed to 420 ms during peak traffic yesterday.</p>
+                    </div>
+                    <div class="bubble bubble-self">
+                      <span class="bubble-who mono">00:00:28 · <span data-i18n="preview.speakerSelf">You</span></span>
+                      <p data-i18n="preview.lineSelf">The composite index cut it to 165 ms in staging. Ready for Thursday.</p>
+                    </div>
+                    <div class="bubble bubble-other">
+                      <span class="bubble-who mono">00:01:05 · <span data-i18n="preview.speakerOther">Other</span></span>
+                      <p data-i18n="preview.lineClip">Can we also land the mobile Safari address dropdown fix before Friday freeze?</p>
+                    </div>
+                    <div class="bubble bubble-self">
+                      <span class="bubble-who mono">00:01:19 · <span data-i18n="preview.speakerSelf">You</span></span>
+                      <p data-i18n="preview.lineOwners">Yes. Selin is patching it Tuesday and Elif will sign off staging load tests Wednesday.</p>
+                    </div>
+                  </div>
+                  </div>
+                </div>
+
+                <div class="showcase-panel" id="sc-panel-ai" data-sc-panel="ai" role="tabpanel" aria-labelledby="sc-tab-ai" hidden>
+                  <div class="sc-note-chips">
+                    <span>2026-12-28</span><span data-i18n="showcase.durationChip">38 min</span><span data-i18n="tpl.planning">Planning</span><span>checkout</span><span>performance</span>
+                  </div>
+                  <div class="sc-ai-section">
+                    <div class="sc-label" data-i18n="showcase.aiTransforms">One-Click Transforms</div>
+                    <div class="sc-ai-grid">
+                      <button type="button" class="sc-ai-card" data-sc-jump="slack"><span data-i18n="transforms.tabSlack">Slack / Teams</span></button>
+                      <button type="button" class="sc-ai-card" data-sc-jump="jira"><span data-i18n="transforms.tabJira">Jira / Linear</span></button>
+                      <button type="button" class="sc-ai-card" data-sc-jump="email"><span data-i18n="transforms.tabEmail">Follow-up Email</span></button>
+                      <button type="button" class="sc-ai-card" data-sc-jump="exec"><span data-i18n="transforms.tabExec">Executive Brief</span></button>
+                      <button type="button" class="sc-ai-card" data-sc-jump="keys"><span data-i18n="transforms.tabKeys">Key Takeaways</span></button>
+                      <button type="button" class="sc-ai-card" data-sc-jump="detail"><span data-i18n="transforms.tabDetail">Detailed Breakdown</span></button>
+                      <button type="button" class="sc-ai-card" data-sc-jump="client"><span data-i18n="transforms.tabClient">Client Recap</span></button>
+                      <button type="button" class="sc-ai-card" data-sc-jump="en"><span data-i18n="transforms.tabEn">Translate to EN</span></button>
+                      <button type="button" class="sc-ai-card" data-sc-jump="tr"><span data-i18n="transforms.tabTr">Translate to TR</span></button>
+                    </div>
+                  </div>
+                  <div class="sc-ai-section sc-chat-card">
+                    <div class="sc-label" data-i18n="showcase.chatHeading">Chat with Meeting Note</div>
+                    <p class="sc-chat-hint" data-i18n="showcase.chatHint">Ask anything grounded in this note or transcript—e.g. "What budget decisions were made?"</p>
+                    <div class="sc-ai-prompts">
+                      <button type="button" class="sc-prompt-btn active" data-sc-q="p95" data-i18n="showcase.q1">What were the key decisions?</button>
+                      <button type="button" class="sc-prompt-btn" data-sc-q="ios" data-i18n="showcase.q2">List my action items</button>
+                      <button type="button" class="sc-prompt-btn" data-sc-q="risks" data-i18n="showcase.q3">Any unresolved blockers?</button>
+                    </div>
+                    <div class="sc-ai-answer" id="sc-ai-answer" aria-live="polite"></div>
+                    <div class="sc-ask-row">
+                      <input type="text" id="sc-ask-input" data-i18n-placeholder="showcase.askPlaceholder" placeholder="Ask a question about this meeting…" />
+                      <button type="button" class="btn btn-primary" id="sc-ask-btn" data-i18n="showcase.askBtn">Ask</button>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="showcase-panel" id="sc-panel-tasks" data-sc-panel="tasks" role="tabpanel" aria-labelledby="sc-tab-tasks" hidden>
+                  <div class="sc-tasks-hero">
+                    <div>
+                      <h3 class="sc-meeting-name" data-i18n="showcase.navTasks">Tasks</h3>
+                      <p class="sc-meeting-sub" data-i18n="showcase.tasksHeading">Action items aggregated across all meeting notes</p>
+                    </div>
+                    <button type="button" class="sc-ghost-btn" data-i18n="showcase.copyOpen">Copy Open Tasks</button>
+                  </div>
+                  <div class="sc-task-stats">
+                    <div><strong class="sc-stat-open" id="sc-stat-open">3</strong><span data-i18n="showcase.filterOpen">Open</span></div>
+                    <div><strong class="sc-stat-done" id="sc-stat-done">1</strong><span data-i18n="showcase.filterDone">Completed</span></div>
+                    <div><strong id="sc-stat-total">4</strong><span data-i18n="showcase.statTotal">Total</span></div>
+                  </div>
+                  <div class="sc-task-progress-row">
+                    <span data-i18n="showcase.progress">Progress</span>
+                    <div class="task-progress-track"><div class="task-progress-fill" id="sc-task-progress" style="width: 100%; transform: scaleX(0.25)"></div></div>
+                    <span class="mono" id="sc-task-progress-pct">25%</span>
+                  </div>
+                  <div class="sc-tasks-top">
+                    <div class="sc-filter-group" role="group" aria-label="Task filter">
+                      <button type="button" class="sc-filter-btn active" data-sc-filter="open" data-i18n="showcase.filterOpen">Open</button>
+                      <button type="button" class="sc-filter-btn" data-sc-filter="done" data-i18n="showcase.filterDone">Completed</button>
+                      <button type="button" class="sc-filter-btn" data-sc-filter="all" data-i18n="showcase.filterAll">All</button>
+                    </div>
+                    <input class="sc-task-search" id="sc-task-search" type="search" data-i18n-placeholder="showcase.taskSearch" placeholder="Search task, assignee, or meeting…" />
+                  </div>
+                  <ul class="sc-global-tasks" id="sc-global-tasks">
+                    <li data-done="true" hidden><label><input type="checkbox" checked /> <span data-i18n="showcase.gt1">Benchmark composite checkout index on staging</span></label><span class="sc-task-chips"><span>@Mert</span><span data-i18n="showcase.taskChip">Q4 Checkout</span></span></li>
+                    <li data-done="false"><label><input type="checkbox" /> <span data-i18n="showcase.gt2">Fix iOS 18 mobile Safari address autocomplete clipping</span></label><span class="sc-task-chips"><span>@Selin</span><span>2026-12-30</span><span data-i18n="showcase.taskChip">Q4 Checkout</span></span></li>
+                    <li data-done="false"><label><input type="checkbox" /> <span data-i18n="showcase.gt3">Sign off staging load-test report with payments team</span></label><span class="sc-task-chips"><span>@Elif</span><span>2026-12-31</span><span data-i18n="showcase.taskChip">Q4 Checkout</span></span></li>
+                    <li data-done="false"><label><input type="checkbox" /> <span data-i18n="showcase.gt4">Confirm the Thursday 07:00 maintenance window with payments</span></label><span class="sc-task-chips"><span>@Mert</span><span>2026-12-29</span><span data-i18n="showcase.weeklySync">Weekly Infra Sync</span></span></li>
+                  </ul>
+                </div>
+
+                <div class="showcase-panel" id="sc-panel-settings" data-sc-panel="settings" role="tabpanel" aria-labelledby="sc-tab-settings" hidden>
+                  <div class="sc-settings-hero">
+                    <div>
+                      <h3 class="sc-meeting-name" data-i18n="showcase.navSettings">Settings</h3>
+                      <p class="sc-meeting-sub" data-i18n="showcase.setLead">Recording sources, AI providers, storage paths, and interface preferences.</p>
+                    </div>
+                    <button type="button" class="sc-ghost-btn" id="sc-setup-wizard" data-i18n="showcase.setupWizard">Setup Wizard</button>
+                  </div>
+                  <div class="sc-settings-layout">
+                    <nav class="sc-settings-cats" aria-label="Settings categories">
+                      <div class="sc-label" data-i18n="showcase.categories">Categories</div>
+                      <button type="button" class="sc-cat-btn active" data-sc-cat="capture">
+                        <svg class="sc-nav-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3Z"></path><path d="M19 10v2a7 7 0 0 1-14 0v-2"></path><path d="M12 19v3"></path></svg>
+                        <span data-i18n="showcase.catCapture">Capture &amp; Detection</span>
+                      </button>
+                      <button type="button" class="sc-cat-btn" data-sc-cat="lang">
+                        <svg class="sc-nav-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 5h7"></path><path d="M9 3v2c0 4-2 7-5 8"></path><path d="M5 9c1.5 2 3.5 3.5 6 4"></path><path d="M13 19l4-9 4 9"></path><path d="M14.5 16h5"></path></svg>
+                        <span data-i18n="showcase.catLang">Language &amp; Templates</span>
+                      </button>
+                      <button type="button" class="sc-cat-btn" data-sc-cat="ai">
+                        <svg class="sc-nav-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2"></rect><path d="M9 9h6v6H9z"></path></svg>
+                        <span data-i18n="showcase.catAi">AI &amp; Providers (API)</span>
+                      </button>
+                      <button type="button" class="sc-cat-btn" data-sc-cat="storage">
+                        <svg class="sc-nav-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 7h6l2 2h10v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7Z"></path></svg>
+                        <span data-i18n="showcase.catStorage">Storage &amp; Obsidian</span>
+                      </button>
+                      <button type="button" class="sc-cat-btn" data-sc-cat="look">
+                        <svg class="sc-nav-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="3"></circle><path d="M12 3v2M12 19v2M4.2 6.2l1.4 1.4M18.4 16.4l1.4 1.4M3 12h2M19 12h2M4.2 17.8l1.4-1.4M18.4 7.6l1.4-1.4"></path></svg>
+                        <span data-i18n="showcase.catLook">Appearance &amp; Shortcuts</span>
+                      </button>
+                    </nav>
+                    <div class="sc-settings-pane" id="sc-settings-pane">
+                      <div class="sc-set-block" data-sc-cat-panel="capture">
+                        <div class="sc-meeting-name" data-i18n="showcase.catCaptureTitle">Capture &amp; Detection Settings</div>
+                        <p class="sc-meeting-sub" data-i18n="showcase.catCaptureSub">Audio sources, transcription pipeline mode, and meeting detection preferences.</p>
+                        <div class="sc-set-field">
+                          <div class="sc-label" data-i18n="showcase.recMode">Recording Mode</div>
+                          <span class="sc-mode-pills"><span class="is-on" data-i18n="showcase.recordModeMeeting">Meeting Mode</span><span data-i18n="showcase.recordModeMicOnly">Microphone Only</span></span>
+                          <p class="sc-meeting-sub" data-i18n="showcase.recModeHint">Captures both system audio (remote participants) and your microphone simultaneously.</p>
+                        </div>
+                        <div class="sc-set-field">
+                          <div class="sc-label" data-i18n="showcase.micDevice">Microphone</div>
+                          <div class="sc-select-fake" data-i18n="showcase.defaultMic">Default Microphone</div>
+                        </div>
+                        <div class="sc-set-field">
+                          <div class="sc-label" data-i18n="showcase.txMode">Transcription Mode</div>
+                          <span class="sc-mode-pills"><span class="is-on" data-i18n="showcase.txModeBackground">Background (Fast)</span><span data-i18n="showcase.txModeClassic">Classic</span></span>
+                        </div>
+                        <div class="sc-label" data-i18n="showcase.defaultTpl">Default Meeting Template</div>
+                        <div class="sc-set-tpl-grid" aria-hidden="true">
+                          <span class="is-on" data-i18n="tpl.general">General</span><span data-i18n="tpl.detailed">Detailed Notes</span><span data-i18n="tpl.keypoints">Key Points</span>
+                          <span data-i18n="tpl.standup">Standup</span><span data-i18n="tpl.planning">Planning</span><span data-i18n="tpl.retro">Retrospective</span>
+                          <span data-i18n="tpl.oneonone">1:1</span><span data-i18n="tpl.client">Client Call</span><span data-i18n="tpl.tech">Tech Review</span>
+                        </div>
+                      </div>
+                      <div class="sc-set-block" data-sc-cat-panel="ai" hidden>
+                        <div class="sc-meeting-name" data-i18n="showcase.aiConfigTitle">AI — note generation</div>
+                        <p class="sc-meeting-sub" data-i18n="showcase.aiConfigSub">Cloud or local AI providers for structured notes and speech transcription.</p>
+                        <div class="sc-discovery">
+                          <div class="sc-meeting-name" data-i18n="showcase.setTitle">Local Server Discovery</div>
+                          <p class="sc-meeting-sub" data-i18n="showcase.setSub">Automatically find Ollama, LM Studio, llama.cpp, Jan, or Local Whisper / Speaches servers and connect in one click.</p>
+                          <button type="button" class="sc-ghost-btn sc-scan-btn" id="sc-scan-btn" data-i18n="showcase.scanBtn">Scan Local Servers</button>
+                        </div>
+                        <div class="sc-set-field">
+                          <label class="sc-label" for="sc-provider" data-i18n="showcase.providerLabel">Provider</label>
+                          <select id="sc-provider">
+                            <option data-i18n="showcase.providerOllama">Ollama (Local / Offline)</option>
+                          </select>
+                          <p class="sc-meeting-sub" data-i18n="showcase.providerHint">100% local LLM — any installed Ollama model is auto-detected. No API key required; choose Local Whisper or a cloud provider for transcription.</p>
+                        </div>
+                        <div class="sc-set-field">
+                          <label class="sc-label" for="sc-api-key" data-i18n="showcase.apiKeyLabel">API Key</label>
+                          <input id="sc-api-key" type="text" readonly data-i18n-placeholder="showcase.apiKeyPlaceholder" placeholder="Not required for local servers" />
+                        </div>
+                        <div class="sc-set-field">
+                          <label class="sc-label" for="sc-api-url" data-i18n="showcase.apiUrlLabel">API Base URL</label>
+                          <input id="sc-api-url" class="mono" type="text" readonly value="http://127.0.0.1:11434/v1" />
+                        </div>
+                        <div class="sc-servers-grid" id="sc-servers-grid" aria-live="polite" hidden>
+                          <div class="sc-server-card">
+                            <div class="sc-server-head">
+                              <strong>Ollama</strong>
+                              <span class="sc-server-badge" data-i18n="showcase.badgeChat">Chat · auto-detected</span>
+                            </div>
+                            <div class="mono sc-server-url">http://127.0.0.1:11434/v1</div>
+                            <label class="sc-model-label" for="sc-ollama-model" data-i18n="showcase.modelLabel">Chat model</label>
+                            <select id="sc-ollama-model">
+                              <option data-i18n="showcase.ollamaModels">Any installed local model · fetched live</option>
+                            </select>
+                          </div>
+                          <div class="sc-server-card">
+                            <div class="sc-server-head">
+                              <strong>Local Whisper / Speaches</strong>
+                              <span class="sc-server-badge" data-i18n="showcase.badgeStt">STT · auto-detected</span>
+                            </div>
+                            <div class="mono sc-server-url">http://127.0.0.1:8000/v1</div>
+                            <label class="sc-model-label" for="sc-whisper-model" data-i18n="showcase.sttModelLabel">Transcription model</label>
+                            <select id="sc-whisper-model">
+                              <option data-i18n="showcase.whisperModels">Any Whisper model · fetched live</option>
+                            </select>
+                          </div>
+                        </div>
+                      </div>
+                      <div class="sc-set-block" data-sc-cat-panel="lang" hidden>
+                        <div class="sc-meeting-name" data-i18n="showcase.catLang">Language &amp; Templates</div>
+                        <p class="sc-meeting-sub" data-i18n="showcase.catLangSub">Desktop UI language and the default analysis template for new notes.</p>
+                      </div>
+                      <div class="sc-set-block" data-sc-cat-panel="storage" hidden>
+                        <div class="sc-meeting-name" data-i18n="showcase.catStorage">Storage &amp; Obsidian</div>
+                        <p class="sc-meeting-sub" data-i18n="showcase.catStorageSub">Notes stay in ~/.meetbrief/notes/. Vault sync writes plain Markdown into the detected Obsidian folder.</p>
+                      </div>
+                      <div class="sc-set-block" data-sc-cat-panel="look" hidden>
+                        <div class="sc-meeting-name" data-i18n="showcase.catLook">Appearance &amp; Shortcuts</div>
+                        <p class="sc-meeting-sub" data-i18n="showcase.catLookSub">Dark and light themes, plus the shortcuts used while a meeting is recording.</p>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="sc-settings-foot">
+                    <span data-i18n="showcase.settingsSaved">All settings up to date.</span>
+                    <button type="button" class="btn btn-primary" id="sc-settings-save" data-i18n="showcase.save">Save</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Authentic Native-App One-Click Template Transformer Showcase -->
+      <section class="section" id="transforms" data-reveal>
+        <div class="container">
+          <div class="section-intro">
+            <h2 data-i18n="transforms.title">One meeting, ready to paste everywhere</h2>
+            <p data-i18n="transforms.lead">
+              Each transform starts with the deliverable itself. Slack gets channel mrkdwn, Jira gets one Markdown card per action, email gets a plain-text subject and dashed lines. The same note can also become a brief, a recap, a translation, or the Obsidian Markdown file you keep.
+            </p>
+          </div>
+
+          <div class="templates-strip" aria-label="9 built-in note analysis templates">
+            <span class="templates-strip-label" data-i18n="transforms.tplStripLabel">9 built-in templates:</span>
+            <span class="tpl-chip" data-i18n="tpl.detailed">Detailed Notes</span>
+            <span class="tpl-chip" data-i18n="tpl.keypoints">Key Points</span>
+            <span class="tpl-chip" data-i18n="tpl.client">Client Call</span>
+            <span class="tpl-chip" data-i18n="tpl.tech">Tech Review</span>
+            <span class="tpl-chip" data-i18n="tpl.standup">Standup</span>
+            <span class="tpl-chip" data-i18n="tpl.planning">Planning</span>
+            <span class="tpl-chip" data-i18n="tpl.retro">Retrospective</span>
+            <span class="tpl-chip" data-i18n="tpl.oneonone">1:1</span>
+            <span class="tpl-chip" data-i18n="tpl.general">General</span>
+            <span class="tpl-chip tpl-chip-custom" data-i18n="tpl.custom">+ Custom</span>
           </div>
 
           <div class="transform-workbench">
@@ -496,34 +664,40 @@
                 <div class="transform-source-title" data-i18n="transforms.sourceTitle">Q4 Checkout &amp; Latency Review</div>
                 <div class="transform-source-meta mono" data-i18n="transforms.sourceMeta">38 min · 3 decisions · 3 action items</div>
                 <p class="transform-source-desc" data-i18n="transforms.sourceDesc">
-                  Pick a target format below to see how MeetBrief reshapes the same local note without re-recording or copying raw transcripts.
+                  Pick a target below. The frame shows the paste-ready deliverable, starting with the first line that target expects.
                 </p>
               </div>
 
               <div class="transform-tabs" role="tablist" aria-label="Output format" data-i18n-aria="aria.transformTabs">
                 <button type="button" class="transform-tab active" role="tab" aria-selected="true" data-tf="slack" data-i18n="transforms.tabSlack">Slack / Teams</button>
-                <button type="button" class="transform-tab" role="tab" aria-selected="false" data-tf="jira" data-i18n="transforms.tabJira">Jira / Linear Ticket</button>
+                <button type="button" class="transform-tab" role="tab" aria-selected="false" data-tf="jira" data-i18n="transforms.tabJira">Jira / Linear</button>
                 <button type="button" class="transform-tab" role="tab" aria-selected="false" data-tf="email" data-i18n="transforms.tabEmail">Follow-up Email</button>
                 <button type="button" class="transform-tab" role="tab" aria-selected="false" data-tf="exec" data-i18n="transforms.tabExec">Executive Brief</button>
+                <button type="button" class="transform-tab" role="tab" aria-selected="false" data-tf="keys" data-i18n="transforms.tabKeys">Key Takeaways</button>
+                <button type="button" class="transform-tab" role="tab" aria-selected="false" data-tf="detail" data-i18n="transforms.tabDetail">Detailed Breakdown</button>
+                <button type="button" class="transform-tab" role="tab" aria-selected="false" data-tf="client" data-i18n="transforms.tabClient">Client Recap</button>
+                <button type="button" class="transform-tab" role="tab" aria-selected="false" data-tf="en" data-i18n="transforms.tabEn">Translate to EN</button>
+                <button type="button" class="transform-tab" role="tab" aria-selected="false" data-tf="tr" data-i18n="transforms.tabTr">Translate to TR</button>
                 <button type="button" class="transform-tab" role="tab" aria-selected="false" data-tf="markdown" data-i18n="transforms.tabMarkdown">Obsidian Markdown</button>
               </div>
             </div>
 
-            <div class="terminal-box transform-output-box">
+            <div class="native-transform-box">
               <div class="terminal-head">
-                <span class="mono terminal-title" id="transform-file-label">slack-update.txt</span>
+                <span class="mono terminal-title" id="transform-file-label">#product-eng · Slack</span>
                 <button type="button" class="copy-btn" id="copy-transform-btn" data-i18n="transforms.copy">
                   Copy output
                 </button>
               </div>
-              <pre class="mono transform-pre"><code id="transform-output-code"></code></pre>
+              <div class="native-frame-stage" id="transform-native-frame" aria-live="polite"></div>
+              <pre class="sr-only" aria-hidden="true"><code id="transform-output-code"></code></pre>
             </div>
           </div>
         </div>
       </section>
 
       <!-- Interactive Privacy & Filesystem Lifecycle -->
-      <section class="section section-band" id="privacy">
+      <section class="section section-band" id="privacy" data-reveal>
         <div class="container">
           <div class="section-intro">
             <h2 data-i18n="privacy.title">Temporary audio disappears when processing ends</h2>
@@ -592,7 +766,7 @@
       </section>
 
       <!-- Interactive Split AI Provider Switchboard + Live config.json -->
-      <section class="section" id="providers">
+      <section class="section" id="providers" data-reveal>
         <div class="container">
           <div class="section-intro">
             <h2 data-i18n="providers.title">Use separate models for notes and transcription</h2>
@@ -618,34 +792,34 @@
               <div class="field">
                 <label for="chat-provider-select" data-i18n="providers.chatLabel">Note generation (Chat)</label>
                 <select id="chat-provider-select">
-                  <option value="ollama" selected data-opt-key="chat.ollama">Ollama (Local · qwen3.5:9b)</option>
-                  <option value="lm-studio" data-opt-key="chat.lm-studio">LM Studio (Local)</option>
-                  <option value="llama-cpp" data-opt-key="chat.llama-cpp">llama.cpp Server (Local)</option>
-                  <option value="jan" data-opt-key="chat.jan">Jan Local AI (Local · qwen3.5:9b)</option>
-                  <option value="openrouter" data-opt-key="chat.openrouter">OpenRouter (claude-sonnet-5-6)</option>
-                  <option value="openai" data-opt-key="chat.openai">OpenAI (gpt-6.2-sol)</option>
-                  <option value="anthropic" data-opt-key="chat.anthropic">Anthropic (claude-sonnet-5-6)</option>
-                  <option value="gemini" data-opt-key="chat.gemini">Google Gemini (gemini-3.8-flash)</option>
-                  <option value="groq" data-opt-key="chat.groq">Groq (openai/gpt-oss-120b)</option>
-                  <option value="deepseek" data-opt-key="chat.deepseek">DeepSeek (deepseek-flash)</option>
-                  <option value="mistral" data-opt-key="chat.mistral">Mistral AI (mistral-large-latest)</option>
-                  <option value="together" data-opt-key="chat.together">Together AI (Llama 3.3)</option>
-                  <option value="xai" data-opt-key="chat.xai">xAI (grok-4.7)</option>
-                  <option value="azure-openai" data-opt-key="chat.azure-openai">Azure OpenAI (gpt-6.2-sol)</option>
-                  <option value="custom-openai" data-opt-key="chat.custom-openai">Custom (OpenAI-compatible)</option>
+                  <option value="ollama" selected data-opt-key="chat.ollama">Ollama (Local · any installed model)</option>
+                  <option value="lm-studio" data-opt-key="chat.lm-studio">LM Studio (Local · any loaded model)</option>
+                  <option value="llama-cpp" data-opt-key="chat.llama-cpp">llama.cpp Server (Local · any GGUF model)</option>
+                  <option value="jan" data-opt-key="chat.jan">Jan Local AI (Local · any local model)</option>
+                  <option value="openrouter" data-opt-key="chat.openrouter">OpenRouter (200+ models · auto-fetched)</option>
+                  <option value="openai" data-opt-key="chat.openai">OpenAI (any model · auto-fetched)</option>
+                  <option value="anthropic" data-opt-key="chat.anthropic">Anthropic (any Claude model · auto-fetched)</option>
+                  <option value="gemini" data-opt-key="chat.gemini">Google Gemini (any Gemini model · auto-fetched)</option>
+                  <option value="groq" data-opt-key="chat.groq">Groq (any model · auto-fetched)</option>
+                  <option value="deepseek" data-opt-key="chat.deepseek">DeepSeek (any model · auto-fetched)</option>
+                  <option value="mistral" data-opt-key="chat.mistral">Mistral AI (any model · auto-fetched)</option>
+                  <option value="together" data-opt-key="chat.together">Together AI (any model · auto-fetched)</option>
+                  <option value="xai" data-opt-key="chat.xai">xAI (any Grok model · auto-fetched)</option>
+                  <option value="azure-openai" data-opt-key="chat.azure-openai">Azure OpenAI (any deployment)</option>
+                  <option value="custom-openai" data-opt-key="chat.custom-openai">Custom (OpenAI-compatible · any model)</option>
                 </select>
               </div>
 
               <div class="field">
                 <label for="stt-provider-select" data-i18n="providers.sttLabel">Transcription (STT)</label>
                 <select id="stt-provider-select">
-                  <option value="local-whisper" selected data-opt-key="stt.local-whisper">Local Whisper / Speaches (large-v3-turbo)</option>
-                  <option value="groq" data-opt-key="stt.groq">Groq (whisper-large-v3-turbo)</option>
-                  <option value="openai" data-opt-key="stt.openai">OpenAI (gpt-4o-transcribe)</option>
-                  <option value="gemini" data-opt-key="stt.gemini">Google Gemini (gemini-3.8-flash)</option>
-                  <option value="together" data-opt-key="stt.together">Together AI (whisper-large-v3)</option>
-                  <option value="azure-openai" data-opt-key="stt.azure-openai">Azure OpenAI (whisper)</option>
-                  <option value="custom-openai" data-opt-key="stt.custom-openai">Custom STT Endpoint</option>
+                  <option value="local-whisper" selected data-opt-key="stt.local-whisper">Local Whisper / Speaches (any Whisper model)</option>
+                  <option value="groq" data-opt-key="stt.groq">Groq (Whisper · auto-fetched)</option>
+                  <option value="openai" data-opt-key="stt.openai">OpenAI (STT · auto-fetched)</option>
+                  <option value="gemini" data-opt-key="stt.gemini">Google Gemini (Audio · auto-fetched)</option>
+                  <option value="together" data-opt-key="stt.together">Together AI (Whisper · auto-fetched)</option>
+                  <option value="azure-openai" data-opt-key="stt.azure-openai">Azure OpenAI (any STT deployment)</option>
+                  <option value="custom-openai" data-opt-key="stt.custom-openai">Custom STT Endpoint (any model)</option>
                 </select>
               </div>
 
@@ -674,7 +848,7 @@
       </section>
 
       <!-- Honest Competitor Comparison -->
-      <section class="section section-band" id="compare">
+      <section class="section section-band" id="compare" data-reveal>
         <div class="container">
           <div class="section-intro">
             <h2 data-i18n="compare.title">How MeetBrief compares</h2>
@@ -739,7 +913,7 @@
                 </tr>
                 <tr>
                   <th scope="row" data-i18n="compare.r6Label">Transforms, tasks &amp; exports</th>
-                  <td class="col-meetbrief" data-i18n="compare.r6Mb">6 AI transforms · Global Tasks · 8 exports</td>
+                  <td class="col-meetbrief" data-i18n="compare.r6Mb">9 AI transforms · Global Tasks · 8 exports</td>
                   <td data-i18n="compare.r6Granola">Templates + share links</td>
                   <td data-i18n="compare.r6Meetily">Summary + basic export</td>
                   <td data-i18n="compare.r6Hypr">Templates + export</td>
@@ -758,7 +932,7 @@
       </section>
 
       <!-- Live Releases & Downloads -->
-      <section class="section" id="downloads">
+      <section class="section" id="downloads" data-reveal>
         <div class="container">
           <div class="section-intro">
             <h2 data-i18n="downloads.title">Download MeetBrief</h2>
@@ -787,14 +961,14 @@
               </div>
               <p data-i18n="downloads.winDesc">Windows 10/11 (x64) · .exe / .msi · native WASAPI loopback</p>
               <div class="dl-btn-pair">
-                <a class="btn btn-secondary dl-link" id="dl-win" data-repo-link="releases" href="https://github.com/metsanchez/MeetBrief/releases" target="_blank" rel="noreferrer">
+                <a class="btn btn-secondary dl-link" id="dl-win" href="https://github.com/metsanchez/MeetBrief/releases/download/v0.2.2/MeetBrief_0.2.2_x64-setup.exe" target="_blank" rel="noreferrer">
                   <span data-i18n="downloads.getWinExe">Setup .exe</span>
                 </a>
-                <a class="btn btn-secondary dl-link" id="dl-win-msi" data-repo-link="releases" href="https://github.com/metsanchez/MeetBrief/releases" target="_blank" rel="noreferrer">
+                <a class="btn btn-secondary dl-link" id="dl-win-msi" href="https://github.com/metsanchez/MeetBrief/releases/download/v0.2.2/MeetBrief_0.2.2_x64_en-US.msi" target="_blank" rel="noreferrer">
                   <span data-i18n="downloads.getWinMsi">Installer .msi</span>
                 </a>
               </div>
-              <span class="dl-meta mono" id="dl-win-meta">v0.2.1 beta</span>
+              <span class="dl-meta mono" id="dl-win-meta">Buttons download this release</span>
             </article>
 
             <article class="dl-card" data-os="macos">
@@ -809,14 +983,14 @@
               </div>
               <p data-i18n="downloads.macDesc">macOS 12+ · .dmg · mic or BlackHole loopback</p>
               <div class="dl-btn-pair">
-                <a class="btn btn-secondary dl-link is-disabled" id="dl-mac-arm" aria-disabled="true" tabindex="-1">
-                  <span data-i18n="downloads.macArmSoon">Apple Silicon (coming soon)</span>
+                <a class="btn btn-secondary dl-link" id="dl-mac-arm" href="https://github.com/metsanchez/MeetBrief/releases/download/v0.2.2/MeetBrief_0.2.2_aarch64.dmg" target="_blank" rel="noreferrer">
+                  <span data-i18n="downloads.macArmReady">Apple Silicon .dmg</span>
                 </a>
-                <a class="btn btn-secondary dl-link" id="dl-mac-x64" data-repo-link="releases" href="https://github.com/metsanchez/MeetBrief/releases" target="_blank" rel="noreferrer">
+                <a class="btn btn-secondary dl-link" id="dl-mac-x64" href="https://github.com/metsanchez/MeetBrief/releases/download/v0.2.2/MeetBrief_0.2.2_x64.dmg" target="_blank" rel="noreferrer">
                   <span data-i18n="downloads.macIntel">Intel .dmg</span>
                 </a>
               </div>
-              <span class="dl-meta mono" id="dl-mac-meta">v0.2.1 beta</span>
+              <span class="dl-meta mono" id="dl-mac-meta">Buttons download this release</span>
             </article>
 
             <article class="dl-card" data-os="linux">
@@ -832,17 +1006,17 @@
               </div>
               <p data-i18n="downloads.linuxDesc">Ubuntu / Debian / Fedora · .AppImage / .deb / .rpm · mic or PipeWire monitor</p>
               <div class="dl-btn-triple">
-                <a class="btn btn-secondary dl-link" id="dl-linux" data-repo-link="releases" href="https://github.com/metsanchez/MeetBrief/releases" target="_blank" rel="noreferrer">
+                <a class="btn btn-secondary dl-link" id="dl-linux" href="https://github.com/metsanchez/MeetBrief/releases/download/v0.2.2/MeetBrief_0.2.2_amd64.AppImage" target="_blank" rel="noreferrer">
                   <span>.AppImage</span>
                 </a>
-                <a class="btn btn-secondary dl-link" id="dl-linux-deb" data-repo-link="releases" href="https://github.com/metsanchez/MeetBrief/releases" target="_blank" rel="noreferrer">
+                <a class="btn btn-secondary dl-link" id="dl-linux-deb" href="https://github.com/metsanchez/MeetBrief/releases/download/v0.2.2/MeetBrief_0.2.2_amd64.deb" target="_blank" rel="noreferrer">
                   <span>.deb</span>
                 </a>
-                <a class="btn btn-secondary dl-link" id="dl-linux-rpm" data-repo-link="releases" href="https://github.com/metsanchez/MeetBrief/releases" target="_blank" rel="noreferrer">
+                <a class="btn btn-secondary dl-link" id="dl-linux-rpm" href="https://github.com/metsanchez/MeetBrief/releases/download/v0.2.2/MeetBrief-0.2.2-1.x86_64.rpm" target="_blank" rel="noreferrer">
                   <span>.rpm</span>
                 </a>
               </div>
-              <span class="dl-meta mono" id="dl-linux-meta">v0.2.1 beta</span>
+              <span class="dl-meta mono" id="dl-linux-meta">Buttons download this release</span>
             </article>
           </div>
 
@@ -904,15 +1078,15 @@
             <dl class="feature-list">
               <div>
                 <dt data-i18n="features.f1Title">Zero-CORS local discovery &amp; auto-fetch models</dt>
-                <dd data-i18n="features.f1Desc">Rust probes local Ollama (no OLLAMA_ORIGINS=* needed on Windows), LM Studio, llama.cpp, Jan, and Whisper directly over loopback, fetches live model lists, and strips reasoning &lt;think&gt; tags on DeepSeek and Qwen3.5.</dd>
+                <dd data-i18n="features.f1Desc">Rust probes local Ollama (no OLLAMA_ORIGINS=* needed on Windows), LM Studio, llama.cpp, Jan, and Whisper directly over loopback, fetches live model lists, and strips reasoning &lt;think&gt; tags from reasoning models.</dd>
               </div>
               <div>
                 <dt data-i18n="features.f2Title">Native Obsidian Vault auto-detection &amp; 8 exports</dt>
                 <dd data-i18n="features.f2Desc">Auto-detects local Obsidian vaults via obsidian.json across Windows, macOS, and Linux for 1-click sync with YAML frontmatter and callouts, plus Markdown, HTML, PDF, Plain Text, Slack/Teams, Jira/Linear, and SRT exports.</dd>
               </div>
               <div>
-                <dt data-i18n="features.f3Title">Note AI chat &amp; 6 one-click transforms</dt>
-                <dd data-i18n="features.f3Desc">Ask follow-up questions about any meeting or convert notes into Slack/Teams updates, Jira/Linear tickets, follow-up emails, executive briefs, or EN/TR translations.</dd>
+                <dt data-i18n="features.f3Title">Note AI chat &amp; 9 one-click transforms</dt>
+                <dd data-i18n="features.f3Desc">Ask follow-up questions about any meeting or convert notes into Slack/Teams updates, Jira/Linear tickets, follow-up emails, executive briefs, key takeaways, detailed breakdowns, client recaps, or EN/TR translations.</dd>
               </div>
               <div>
                 <dt data-i18n="features.f4Title">Global Action Items Hub &amp; interactive Markdown</dt>

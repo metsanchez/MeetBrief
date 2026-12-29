@@ -7,30 +7,39 @@ import type {
   RecordingBookmark,
   SavedNote,
 } from "../types";
+import { detectMeetingLanguage } from "../utils/markdown";
 import { getBasename, joinPath } from "../utils/path";
 
 type EffectiveLanguage = "en" | "tr";
 
 const MEETING_TYPE_LABELS_TR: Record<string, string> = {
   general: "Genel",
+  detailed: "Detaylı Not",
+  keypoints: "Ana noktalar",
   standup: "Standup",
   retrospective: "Retrospektif",
   "one-on-one": "1:1",
   planning: "Planlama",
+  "client-call": "Müşteri",
+  "tech-review": "Teknik İnceleme",
 };
 
 const MEETING_TYPE_LABELS_EN: Record<string, string> = {
   general: "General",
+  detailed: "Detailed Notes",
+  keypoints: "Key Points",
   standup: "Standup",
   retrospective: "Retrospective",
   "one-on-one": "1:1",
   planning: "Planning",
+  "client-call": "Client Call",
+  "tech-review": "Tech Review",
 };
 
 const BOOKMARK_KIND_LABELS_TR: Record<string, string> = {
   highlight: "Önemli",
   decision: "Karar",
-  action: "Aksiyon",
+  action: "Görev",
   question: "Soru",
   note: "Not",
 };
@@ -60,6 +69,22 @@ export interface NoteSaveOptions {
   outputLanguage?: OutputLanguage;
 }
 
+function topicsHeading(meetingType: string, isEn: boolean): string {
+  const headings: Record<string, { en: string; tr: string }> = {
+    standup: { en: "## Updates", tr: "## Güncellemeler" },
+    retrospective: { en: "## Retrospective", tr: "## Retrospektif" },
+    "client-call": { en: "## Client discussion", tr: "## Müşteri görüşmesi" },
+    "tech-review": { en: "## Technical review", tr: "## Teknik inceleme" },
+    keypoints: { en: "## Key points", tr: "## Ana noktalar" },
+    detailed: { en: "## Discussion", tr: "## Tartışma" },
+    planning: { en: "## Plan", tr: "## Plan" },
+    "one-on-one": { en: "## Conversation", tr: "## Görüşme" },
+  };
+  const match = headings[meetingType];
+  if (match) return isEn ? match.en : match.tr;
+  return isEn ? "## Topics" : "## Konular";
+}
+
 function isSpecified(value?: string): boolean {
   if (!value) return false;
   return !UNSPECIFIED_VALUES.has(value.trim().toLowerCase());
@@ -82,16 +107,7 @@ function detectEffectiveLanguage(
       ...note.key_decisions,
       ...note.topics.map((t) => `${t.title} ${t.discussion}`),
     ].join(" ");
-    if (/[ğüşıöçĞÜŞİÖÇ]/.test(sample)) return "tr";
-    const enHits =
-      sample.match(
-        /\b(the|and|with|for|will|from|sprint|meeting|launch|review|action|team|plan)\b/gi
-      )?.length ?? 0;
-    const trHits =
-      sample.match(
-        /\b(ve|ile|bir|icin|olarak|karar|toplanti|gorev|ekip|haftalik)\b/gi
-      )?.length ?? 0;
-    return enHits > trHits ? "en" : "tr";
+    return detectMeetingLanguage(sample);
   }
   return "tr";
 }
@@ -132,6 +148,17 @@ export function sanitizeVaultFilename(rawName: string): string {
 
   if (!base) return "meetbrief-note.md";
   return base.toLowerCase().endsWith(".md") ? base : `${base}.md`;
+}
+
+function formatDiscussion(discussion: string): string {
+  const trimmed = discussion.trim();
+  const parts = trimmed.split(/\r?\n/);
+  if (parts.length <= 1) return trimmed;
+  return parts
+    .map((line, index) =>
+      index < parts.length - 1 ? `${line.trimEnd()}  ` : line.trimEnd()
+    )
+    .join("\n");
 }
 
 export function formatNoteAsMarkdown(
@@ -240,7 +267,7 @@ export function formatNoteAsMarkdown(
 
   // --- Topics ---
   if (note.topics.length > 0) {
-    lines.push(isEn ? "## Topics" : "## Konular");
+    lines.push(topicsHeading(type, isEn));
     lines.push("");
     note.topics.forEach((topic, i) => {
       lines.push(`### ${i + 1}. ${topic.title}`);
@@ -249,7 +276,7 @@ export function formatNoteAsMarkdown(
       }
       lines.push("");
       if (topic.discussion.trim()) {
-        lines.push(topic.discussion.trim());
+        lines.push(formatDiscussion(topic.discussion));
         lines.push("");
       }
 
@@ -263,7 +290,7 @@ export function formatNoteAsMarkdown(
 
       if (topic.action_items.length > 0) {
         lines.push(
-          isEn ? "> [!todo] Action Items" : "> [!todo] Aksiyon Maddeleri"
+          isEn ? "> [!todo] Action Items" : "> [!todo] Görevler"
         );
         topic.action_items.forEach((a) => {
           lines.push(formatActionItemLine(a, lang));

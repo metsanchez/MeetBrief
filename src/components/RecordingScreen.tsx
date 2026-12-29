@@ -29,6 +29,7 @@ import {
   isChatProviderReady,
   isTranscriptionProviderReady,
 } from "../services/settingsApi";
+import { localProviderNeedsChatModel } from "../services/config";
 import { pickAudioFile } from "../services/dialog";
 import {
   findOrphanedRecordings,
@@ -48,8 +49,26 @@ import type {
 const AUDIO_FILE_EXT_RE = /\.(wav|mp3|m4a|ogg|webm|flac|aac|mp4|opus)$/i;
 
 const BUILTIN_MEETING_TYPE_KEYS: Array<
-  "general" | "standup" | "retrospective" | "one-on-one" | "planning"
-> = ["general", "standup", "retrospective", "one-on-one", "planning"];
+  | "general"
+  | "detailed"
+  | "keypoints"
+  | "standup"
+  | "planning"
+  | "retrospective"
+  | "one-on-one"
+  | "client-call"
+  | "tech-review"
+> = [
+  "general",
+  "detailed",
+  "keypoints",
+  "standup",
+  "planning",
+  "retrospective",
+  "one-on-one",
+  "client-call",
+  "tech-review",
+];
 
 const WAVEFORM_BAR_COUNT = 24;
 
@@ -142,7 +161,8 @@ export function RecordingScreen({
     ? getProviderPreset(config.transcriptionProviderId ?? "local-whisper")
     : chatPreset;
 
-  const chatReady = isChatProviderReady(config);
+  const missingLocalChatModel = localProviderNeedsChatModel(config);
+  const chatReady = isChatProviderReady(config) && !missingLocalChatModel;
   const txReady = isTranscriptionProviderReady(config);
   const isOfflineMode = Boolean(
     chatPreset?.isLocal && (!txPreset || txPreset.isLocal) && chatReady && txReady
@@ -453,7 +473,9 @@ export function RecordingScreen({
     ? getLocalizedProviderDisplayName(chatPreset.id, chatPreset.displayName, lang)
     : t.recording.selectedProviderFallback;
 
-  const warningMessage = !chatReady
+  const warningMessage = missingLocalChatModel
+    ? t.recording.warnNoLocalModel
+    : !chatReady
     ? t.recording.warnNoApiKey
     : !txReady
       ? config.useSeparateTranscriptionProvider

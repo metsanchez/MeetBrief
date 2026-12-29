@@ -81,7 +81,7 @@ describe("markdown utilities", () => {
     const blocksTr = parseMarkdownBlocks(md, "tr");
     const calloutTr = blocksTr.find((b) => b.type === "callout")!;
     if (calloutTr.type === "callout") {
-      expect(calloutTr.title).toBe("Aksiyon Maddeleri");
+      expect(calloutTr.title).toBe("Görevler");
       expect(calloutTr.className).toBe("callout-todo");
     }
 

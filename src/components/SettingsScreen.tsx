@@ -100,8 +100,26 @@ const NAV_SECTION_META: {
 ];
 
 const BUILTIN_MEETING_TYPE_KEYS: Array<
-  "general" | "standup" | "retrospective" | "one-on-one" | "planning"
-> = ["general", "standup", "retrospective", "one-on-one", "planning"];
+  | "general"
+  | "detailed"
+  | "keypoints"
+  | "standup"
+  | "planning"
+  | "retrospective"
+  | "one-on-one"
+  | "client-call"
+  | "tech-review"
+> = [
+  "general",
+  "detailed",
+  "keypoints",
+  "standup",
+  "planning",
+  "retrospective",
+  "one-on-one",
+  "client-call",
+  "tech-review",
+];
 
 async function detectObsidianVaults(): Promise<ObsidianVault[]> {
   try {
@@ -182,6 +200,7 @@ export function SettingsScreen({
   const [customTxModelMode, setCustomTxModelMode] = useState(false);
   const chatModelsReqRef = useRef(0);
   const txModelsReqRef = useRef(0);
+  const layoutRef = useRef<HTMLDivElement | null>(null);
   const draftRef = useRef(draft);
   const savedTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const latestConfigThemeRef = useRef<ThemeMode>(
@@ -344,6 +363,24 @@ export function SettingsScreen({
     return () => observer.disconnect();
   }, []);
 
+  useEffect(() => {
+    const layout = layoutRef.current;
+    if (!layout) return;
+
+    const onFocusIn = (event: FocusEvent) => {
+      const target = event.target;
+      if (!(target instanceof HTMLElement)) return;
+      if (!layout.contains(target)) return;
+      if (!target.matches("input, select, textarea")) return;
+      if (typeof target.scrollIntoView === "function") {
+        target.scrollIntoView({ block: "nearest", inline: "nearest" });
+      }
+    };
+
+    layout.addEventListener("focusin", onFocusIn);
+    return () => layout.removeEventListener("focusin", onFocusIn);
+  }, []);
+
   function scrollToSection(id: SectionId) {
     setActiveSection(id);
     const el = document.getElementById(id);
@@ -437,8 +474,7 @@ export function SettingsScreen({
         useSeparateTranscriptionProvider: true,
         transcriptionProviderId: server.providerId,
         transcriptionApiBaseUrl: server.baseUrl,
-        transcriptionModel:
-          preferredModel || prev.transcriptionModel || "whisper-1",
+        transcriptionModel: preferredModel || prev.transcriptionModel || "",
       }));
       if (server.models.length > 0) setTxModels(server.models);
       setErrors((p) => {
@@ -918,7 +954,7 @@ export function SettingsScreen({
         )}
       </header>
 
-      <div className="settings-layout">
+      <div className="settings-layout" ref={layoutRef}>
         <nav className="settings-rail" aria-label={t.settings.categoriesAria}>
           <div className="settings-rail-label">{t.settings.categoriesLabel}</div>
           {navSections.map((section) => {
@@ -1516,7 +1552,7 @@ export function SettingsScreen({
                           setErrors((p) => ({ ...p, chatModel: "" }));
                         }
                       }}
-                      placeholder={activePreset?.defaultModels.chat}
+                      placeholder={t.settings.chatModelPlaceholder}
                       className={`settings-input mono ${errors.chatModel ? "input-error" : ""}`}
                     />
                   )}
@@ -1614,7 +1650,7 @@ export function SettingsScreen({
                             transcriptionModel: e.target.value || undefined,
                           })
                         }
-                        placeholder={activePreset?.defaultModels.transcription}
+                        placeholder={t.settings.txModelPlaceholder}
                       />
                     )}
                   </div>
@@ -1871,7 +1907,7 @@ export function SettingsScreen({
                               }));
                             }
                           }}
-                          placeholder={activeTxPreset?.defaultModels.transcription}
+                          placeholder={t.settings.txModelPlaceholder}
                           className={`settings-input mono ${
                             errors.transcriptionModel ? "input-error" : ""
                           }`}

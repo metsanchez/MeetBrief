@@ -35,6 +35,41 @@ describe("UI components", () => {
   });
 
   describe("NoteDetailScreen", () => {
+    it("renders the full meeting-type label and current template names", async () => {
+      const note: SavedNote = {
+        filename: "2026-04-12_review.md",
+        title: "Review",
+        date: "2026-04-12",
+        path: "/notes/2026-04-12_review.md",
+      };
+      vi.mocked(readTextFile).mockResolvedValue(
+        [
+          '---',
+          'tags: ["Teknik İnceleme"]',
+          "---",
+          "",
+          "# Review",
+          "",
+          "**Katılımcılar:** Elif  ·  **Süre:** 20 dk  ·  **Tarih:** 2026-04-12  ·  **Tür:** Teknik İnceleme",
+        ].join("\n")
+      );
+      vi.mocked(exists).mockResolvedValue(false);
+
+      render(
+        <NoteDetailScreen
+          note={note}
+          config={baseConfig}
+          onBack={vi.fn()}
+          onDelete={vi.fn()}
+        />
+      );
+
+      await waitFor(() => {
+        expect(screen.getByText("Tür:")).toBeInTheDocument();
+        expect(screen.getAllByText("Teknik İnceleme").length).toBeGreaterThan(0);
+      });
+    });
+
     it("clears transcript and resets tab when switching to a note without transcript", async () => {
       const noteWithTranscript: SavedNote = {
         filename: "2026-04-10_one.md",
@@ -182,7 +217,7 @@ describe("UI components", () => {
       );
 
       fireEvent.click(screen.getByRole("button", { name: "Yan yana görünümü değiştir" }));
-      expect(screen.getByLabelText("AI Asistan")).toBeInTheDocument();
+      expect(screen.getByLabelText("Yapay zeka asistanı")).toBeInTheDocument();
     });
   });
 
@@ -191,7 +226,7 @@ describe("UI components", () => {
       const onSave = vi.fn();
       render(<SettingsScreen config={{ ...baseConfig, chatModel: "" }} onSave={onSave} />);
       // OpenAI has a default chat model, so it passes; test toggle + save behavior below
-      expect(screen.getByLabelText("Chat modeli")).toBeInTheDocument();
+      expect(screen.getByLabelText("Sohbet modeli")).toBeInTheDocument();
     });
 
     it("does not show saved state when onSave resolves false, shows saved when true", async () => {
@@ -219,7 +254,7 @@ describe("UI components", () => {
     it("toggles API key visibility and syncs draft when config prop updates", () => {
       const { rerender } = render(<SettingsScreen config={baseConfig} onSave={vi.fn()} />);
 
-      const apiInput = screen.getByLabelText("API Key") as HTMLInputElement;
+      const apiInput = screen.getByLabelText("API anahtarı") as HTMLInputElement;
       expect(apiInput.type).toBe("password");
 
       fireEvent.click(screen.getByRole("button", { name: "API anahtarını göster/gizle" }));
@@ -253,6 +288,9 @@ describe("UI components", () => {
         screen.getByLabelText(/Transkripsiyon için ayrı sağlayıcı kullan/i)
       );
       expect(screen.getByLabelText("Transkripsiyon Sağlayıcısı")).toBeInTheDocument();
+      fireEvent.change(screen.getByLabelText("Transkripsiyon modeli"), {
+        target: { value: "whisper-small" },
+      });
 
       // Add custom template
       fireEvent.change(screen.getByLabelText("Yeni şablon adı"), {
@@ -354,7 +392,7 @@ describe("UI components", () => {
 
       fireEvent.click(screen.getByRole("button", { name: "Bağlantıyı test et" }));
       expect(screen.getByRole("status")).toHaveTextContent(
-        "API Key boş bırakılamaz"
+        "API anahtarı boş bırakılamaz"
       );
     });
 
@@ -408,10 +446,10 @@ describe("UI components", () => {
         const connectButtons = screen.getAllByRole("button", { name: "Bağlan" });
         fireEvent.click(connectButtons[0]);
 
-        expect(screen.getByLabelText("API Base URL")).toHaveValue(
+        expect(screen.getByLabelText("API adresi")).toHaveValue(
           "http://127.0.0.1:11434/v1"
         );
-        expect(screen.getByLabelText("Chat modeli")).toHaveValue("qwen3.5:9b");
+        expect(screen.getByLabelText("Sohbet modeli")).toHaveValue("qwen3.5:9b");
         expect(onNotify).toHaveBeenCalledWith(
           expect.stringContaining("Ollama (qwen3.5:9b)"),
           "info"
@@ -450,6 +488,29 @@ describe("UI components", () => {
       fireEvent.click(screen.getByRole("button", { name: "Standup" }));
       expect(screen.getByText("standup")).toBeInTheDocument();
       expect(screen.queryByText("planning")).not.toBeInTheDocument();
+    });
+
+    it("shows the current template names on note cards", async () => {
+      vi.mocked(readDir).mockResolvedValueOnce([
+        {
+          name: "2026-04-12_review.md",
+          isFile: true,
+          isDirectory: false,
+          isSymlink: false,
+        },
+      ]);
+      vi.mocked(readTextFile).mockResolvedValueOnce(
+        '---\ntags: ["Detaylı Not", "Ana noktalar", "Müşteri", "Teknik İnceleme"]\n---\n\n# Review'
+      );
+
+      render(<NotesListScreen notesDir="/notes" onSelectNote={vi.fn()} />);
+
+      await waitFor(() => {
+        expect(screen.getByText("Detaylı Not")).toBeInTheDocument();
+        expect(screen.getByText("Ana noktalar")).toBeInTheDocument();
+        expect(screen.getByText("Müşteri")).toBeInTheDocument();
+        expect(screen.getByText("Teknik İnceleme")).toBeInTheDocument();
+      });
     });
   });
 

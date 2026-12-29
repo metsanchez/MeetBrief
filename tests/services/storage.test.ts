@@ -109,7 +109,7 @@ describe("StorageService", () => {
     expect(md).toContain("**Duration:** 25 min  ·  **Date:** 2026-04-15  ·  **Type:** Planning");
     expect(md).toContain("> [!abstract] Executive Summary");
     expect(md).toContain("> [!success] Key Decisions");
-    expect(md).toContain("## Topics");
+    expect(md).toContain("## Plan");
     expect(md).toContain("> [!check] Decisions");
     expect(md).toContain("> [!todo] Action Items");
     expect(md).toContain("> - [ ] **Verify DMG checksum** — @Maya *(Due: Tuesday)*");
@@ -141,6 +141,36 @@ describe("StorageService", () => {
     });
     expect(trAuto).toContain("> [!abstract] Özet");
     expect(trAuto).toContain("> [!success] Önemli Kararlar");
+
+    const shortEn = formatNoteAsMarkdown(
+      {
+        ...sampleNote,
+        meeting_title: "Ship Friday",
+        summary: "Ship Friday.",
+        key_decisions: ["Ship Friday"],
+        topics: [],
+        participants: ["Ali"],
+      },
+      "general",
+      undefined,
+      { outputLanguage: "auto" }
+    );
+    expect(shortEn).toContain("> [!abstract] Executive Summary");
+
+    const namedEn = formatNoteAsMarkdown(
+      {
+        ...sampleNote,
+        meeting_title: "Launch plan",
+        summary: "Ayşe said the team should ship Friday and keep the plan.",
+        key_decisions: ["Ship Friday"],
+        topics: [],
+        participants: ["Ayşe"],
+      },
+      "general",
+      undefined,
+      { outputLanguage: "auto" }
+    );
+    expect(namedEn).toContain("> [!abstract] Executive Summary");
   });
 
   it("generates correct filename from note and sanitizes vault filenames", () => {
@@ -280,6 +310,130 @@ describe("StorageService", () => {
     expect(md).toContain("**Tür:** Müşteri Görüşmesi");
     expect(md).toContain("Müşteri Görüşmesi");
     expect(md).toContain("> [!note] Canlı Yer İmleri");
-    expect(md).toContain("**00:01:15** (Aksiyon): Teklif gönder");
+    expect(md).toContain("**00:01:15** (Görev): Teklif gönder");
+  });
+
+  it("keeps standup and retrospective discussion lines on separate Markdown lines", () => {
+    const standupNote: MeetingNote = {
+      ...sampleNote,
+      topics: [
+        {
+          title: "Ali",
+          timestamp: "",
+          discussion: "Dün: Önbellek denemesi\nBugün: Uyarı eşiği\nEngel: Yok",
+          decisions: [],
+          action_items: [],
+        },
+      ],
+    };
+    const standup = formatNoteAsMarkdown(standupNote, "standup", undefined, {
+      outputLanguage: "tr",
+    });
+    expect(standup).toContain("Dün: Önbellek denemesi");
+    expect(standup).toContain("Bugün: Uyarı eşiği");
+    expect(standup).toContain("Engel: Yok");
+    expect(standup).toMatch(/Dün: Önbellek denemesi(?:  |\n\n|\n- )/m);
+    expect(standup.includes("Dün: Önbellek denemesi\nBugün:") || standup.includes("Dün: Önbellek denemesi  \nBugün:")).toBe(true);
+
+    const retroNote: MeetingNote = {
+      ...sampleNote,
+      topics: [
+        {
+          title: "İyi gidenler",
+          timestamp: "",
+          discussion: "Kurulum sadeleşti\nTestler yeşil kaldı",
+          decisions: [],
+          action_items: [],
+        },
+      ],
+    };
+    const retro = formatNoteAsMarkdown(retroNote, "retrospective", undefined, {
+      outputLanguage: "tr",
+    });
+    expect(
+      retro.includes("Kurulum sadeleşti\nTestler yeşil kaldı") ||
+        retro.includes("Kurulum sadeleşti  \nTestler yeşil kaldı")
+    ).toBe(true);
+  });
+
+  it("leaves a single-line discussion unchanged so older notes keep the same shape", () => {
+    const md = formatNoteAsMarkdown(sampleNote, "general");
+    expect(md).toContain("REST vs GraphQL tartışıldı.");
+    expect(md).not.toContain("REST vs GraphQL tartışıldı.  ");
+  });
+
+  it("uses template-specific Markdown headings for standup, retrospective, client-call, and tech-review", () => {
+    const standup = formatNoteAsMarkdown(sampleNote, "standup", undefined, {
+      outputLanguage: "en",
+    });
+    expect(standup).toContain("## Updates");
+    expect(standup).not.toContain("## Topics");
+
+    const retro = formatNoteAsMarkdown(sampleNote, "retrospective", undefined, {
+      outputLanguage: "tr",
+    });
+    expect(retro).toContain("## Retrospektif");
+
+    const client = formatNoteAsMarkdown(sampleNote, "client-call", undefined, {
+      outputLanguage: "en",
+    });
+    expect(client).toContain("## Client discussion");
+
+    const tech = formatNoteAsMarkdown(sampleNote, "tech-review", undefined, {
+      outputLanguage: "tr",
+    });
+    expect(tech).toContain("## Teknik inceleme");
+  });
+
+  it("writes interface meeting-type names into newly saved notes", () => {
+    expect(
+      formatNoteAsMarkdown(sampleNote, "detailed", undefined, { outputLanguage: "tr" })
+    ).toContain("**Tür:** Detaylı Not");
+    expect(
+      formatNoteAsMarkdown(sampleNote, "keypoints", undefined, { outputLanguage: "tr" })
+    ).toContain("**Tür:** Ana noktalar");
+    expect(
+      formatNoteAsMarkdown(sampleNote, "client-call", undefined, { outputLanguage: "tr" })
+    ).toContain("**Tür:** Müşteri");
+    expect(
+      formatNoteAsMarkdown(sampleNote, "detailed", undefined, { outputLanguage: "en" })
+    ).toContain("**Type:** Detailed Notes");
+  });
+
+  it("renders localized labels for all 4 new v0.3.0 meeting types in EN and TR", () => {
+    expect(
+      formatNoteAsMarkdown(sampleNote, "detailed", undefined, { outputLanguage: "en" })
+    ).toContain("**Type:** Detailed Notes");
+    expect(
+      formatNoteAsMarkdown(sampleNote, "keypoints", undefined, { outputLanguage: "en" })
+    ).toContain("**Type:** Key Points");
+    expect(
+      formatNoteAsMarkdown(sampleNote, "client-call", undefined, { outputLanguage: "en" })
+    ).toContain("**Type:** Client Call");
+    expect(
+      formatNoteAsMarkdown(sampleNote, "tech-review", undefined, { outputLanguage: "tr" })
+    ).toContain("**Tür:** Teknik İnceleme");
+  });
+
+  it("writes the current Turkish interface labels into newly saved notes", () => {
+    const md = formatNoteAsMarkdown(sampleNote, "keypoints", undefined, {
+      outputLanguage: "tr",
+      bookmarks: [
+        {
+          id: "bm-1",
+          timestampSeconds: 75,
+          formattedTime: "00:01:15",
+          kind: "action",
+          text: "Teklif gönder",
+        },
+      ],
+    });
+
+    expect(md).toContain("**Tür:** Ana noktalar");
+    expect(md).toContain("> [!todo] Görevler");
+    expect(md).toContain("**00:01:15** (Görev): Teklif gönder");
+    expect(md).not.toContain("Ana Başlıklar");
+    expect(md).not.toContain("Aksiyon Maddeleri");
+    expect(md).not.toMatch(/[âÂîÎûÛ]/);
   });
 });

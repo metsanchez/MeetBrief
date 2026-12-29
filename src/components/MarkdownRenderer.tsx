@@ -38,6 +38,33 @@ interface Props {
 }
 
 const CHECKBOX_PREFIX_RE = /^\[([ xX])\]\s+/;
+const META_LABEL_RE =
+  /(?:\*\*)?(?:Participants|Duration|Date|Type|Katılımcılar|Süre|Tarih|Tür)(?:\*\*)?:/;
+const NBSP = "\u00a0";
+const NBHYPHEN = "\u2011";
+
+function keepMetadataItemTogether(item: string): string {
+  return item
+    .replace(/:(\*\*)?\s+/g, (_match, stars: string | undefined) =>
+      `:${stars ?? ""}${NBSP}`
+    )
+    .replace(
+      /(\d)\s+(min|mins|minute|minutes|dk|dakika)\b/gi,
+      `$1${NBSP}$2`
+    )
+    .replace(/\b(\d{4})-(\d{2})-(\d{2})\b/g, `$1${NBHYPHEN}$2${NBHYPHEN}$3`);
+}
+
+/** Keep each saved-note metadata item from breaking across lines. */
+export function keepNoteMetadataTogether(markdown: string): string {
+  return markdown.replace(/^[^\n]+$/gm, (line) => {
+    if (!META_LABEL_RE.test(line)) return line;
+    return line
+      .split(/(\s+·\s+)/)
+      .map((part) => (/^\s+·\s+$/.test(part) ? part : keepMetadataItemTogether(part)))
+      .join("");
+  });
+}
 
 const CALLOUT_ICONS: Record<string, ComponentType<LucideProps>> = {
   abstract: FileText,
@@ -373,7 +400,7 @@ export function MarkdownRenderer({
 
         return (
           <ReactMarkdown key={i} components={components}>
-            {block.content}
+            {keepNoteMetadataTogether(block.content)}
           </ReactMarkdown>
         );
       })}

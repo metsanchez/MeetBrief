@@ -85,7 +85,7 @@ export const PROVIDER_PRESETS: readonly ProviderPreset[] = [
     auth: { style: "none" },
     baseUrl: "http://localhost:11434/v1",
     defaultModels: {
-      chat: "qwen3.5:9b",
+      chat: "",
     },
     adapter: "openai-compatible",
     urlMode: "root",
@@ -100,7 +100,7 @@ export const PROVIDER_PRESETS: readonly ProviderPreset[] = [
     auth: { style: "none" },
     baseUrl: "http://localhost:1234/v1",
     defaultModels: {
-      chat: "local-model",
+      chat: "",
     },
     adapter: "openai-compatible",
     urlMode: "root",
@@ -116,7 +116,7 @@ export const PROVIDER_PRESETS: readonly ProviderPreset[] = [
     baseUrl: "http://localhost:8000/v1",
     defaultModels: {
       chat: "",
-      transcription: "large-v3-turbo",
+      transcription: "",
     },
     adapter: "openai-compatible",
     urlMode: "root",
@@ -216,7 +216,7 @@ export const PROVIDER_PRESETS: readonly ProviderPreset[] = [
     auth: { style: "none" },
     baseUrl: "http://localhost:9931/v1",
     defaultModels: {
-      chat: "local-model",
+      chat: "",
     },
     adapter: "openai-compatible",
     urlMode: "root",
@@ -231,7 +231,7 @@ export const PROVIDER_PRESETS: readonly ProviderPreset[] = [
     auth: { style: "none" },
     baseUrl: "http://localhost:1337/v1",
     defaultModels: {
-      chat: "qwen3.5:9b",
+      chat: "",
     },
     adapter: "openai-compatible",
     urlMode: "root",

@@ -6,7 +6,8 @@
 
 | Version | Support |
 | :--- | :--- |
-| 0.2.x | Active (public beta) |
+| 0.3.x | Active (public beta) |
+| 0.2.x | Previous public beta |
 | < 0.2.0 | Not supported |
 
 ## Reporting a Vulnerability

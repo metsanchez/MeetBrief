@@ -79,9 +79,14 @@ describe("Desktop app responsive CSS contracts", () => {
     expect(css).toMatch(/\.timer\s*\{[^}]*clamp\(/);
   });
 
-  it("notes.css collapses split-view at <=1040px, wraps detail toolbar cleanly, and prevents AI grid overflow", () => {
+  it("notes.css keeps split-view usable at the owner width, wraps detail toolbar cleanly, and prevents AI grid overflow", () => {
     const css = readStyle("notes.css");
-    expect(css).toMatch(/@media\s*\(max-width:\s*1040px\)[\s\S]*?\.detail-split-grid\s*\{[^}]*grid-template-columns:\s*1fr/);
+    expect(css).toMatch(
+      /\.note-detail-screen\s+\.detail-split-grid\s*\{[^}]*grid-template-columns:\s*minmax\(0,\s*1fr\)\s+minmax\(0,\s*1fr\)/
+    );
+    expect(css).not.toMatch(
+      /@media\s*\(max-width:\s*1040px\)[\s\S]*?\.detail-split-grid\s*\{[^}]*grid-template-columns:\s*1fr/
+    );
     expect(css).toMatch(/\.note-detail-screen\s+\.detail-header\s*\{[^}]*flex-wrap:\s*wrap/);
     expect(css).toMatch(/@media\s*\(max-width:\s*960px\)[\s\S]*?\.detail-action-divider\s*\{[^}]*display:\s*none/);
     expect(css).toMatch(/\.ai-panel\s+\.reformat-grid\s*\{[^}]*minmax\(min\(/);

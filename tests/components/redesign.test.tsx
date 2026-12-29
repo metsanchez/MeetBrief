@@ -59,6 +59,7 @@ describe("MeetBrief redesign integration", () => {
   afterEach(() => {
     document.documentElement.lang = "";
     window.history.replaceState({}, "", "/");
+    vi.unstubAllGlobals();
   });
 
   it("renders left sidebar rail, toggles dark/light theme, and opens/closes CommandPalette with Ctrl+K / Escape", async () => {
@@ -79,19 +80,19 @@ describe("MeetBrief redesign integration", () => {
 
     // Open CommandPalette via Ctrl+K
     fireEvent.keyDown(window, { key: "k", ctrlKey: true });
-    expect(screen.getByRole("dialog", { name: "Komut paleti" })).toBeInTheDocument();
+    expect(screen.getByRole("dialog", { name: "Komutlar" })).toBeInTheDocument();
 
     // Close via Escape
-    fireEvent.keyDown(screen.getByRole("dialog", { name: "Komut paleti" }), {
+    fireEvent.keyDown(screen.getByRole("dialog", { name: "Komutlar" }), {
       key: "Escape",
     });
     await waitFor(() => {
-      expect(screen.queryByRole("dialog", { name: "Komut paleti" })).not.toBeInTheDocument();
+      expect(screen.queryByRole("dialog", { name: "Komutlar" })).not.toBeInTheDocument();
     });
 
     // Re-open and navigate to Notes via CommandPalette action
     fireEvent.keyDown(window, { key: "k", ctrlKey: true });
-    const paletteInput = screen.getByRole("dialog", { name: "Komut paleti" }).querySelector("input")!;
+    const paletteInput = screen.getByRole("dialog", { name: "Komutlar" }).querySelector("input")!;
     fireEvent.change(paletteInput, { target: { value: "Notlar" } });
     fireEvent.keyDown(paletteInput, { key: "Enter" });
 
@@ -260,8 +261,8 @@ describe("MeetBrief redesign integration", () => {
 
     // Open CommandPalette in EN mode
     fireEvent.keyDown(window, { key: "k", ctrlKey: true });
-    expect(screen.getByRole("dialog", { name: "Command palette" })).toBeInTheDocument();
-    fireEvent.keyDown(screen.getByRole("dialog", { name: "Command palette" }), {
+    expect(screen.getByRole("dialog", { name: "Commands" })).toBeInTheDocument();
+    fireEvent.keyDown(screen.getByRole("dialog", { name: "Commands" }), {
       key: "Escape",
     });
 
@@ -293,6 +294,95 @@ describe("MeetBrief redesign integration", () => {
     ).toBeInTheDocument();
     expect(screen.getByText("Quick Setup Wizard")).toBeInTheDocument();
     expect(screen.getByText(/100% Local & Offline/i)).toBeInTheDocument();
+  });
+
+  it("selects the only discovered local model when saved config has a local provider and no model", async () => {
+    window.history.replaceState({}, "", "/?lang=en");
+    vi.mocked(exists).mockImplementation(async (p) =>
+      String(p).replace(/\\/g, "/").endsWith("/.meetbrief/config.json")
+    );
+    vi.mocked(readTextFile).mockImplementation(async (p) => {
+      if (String(p).replace(/\\/g, "/").endsWith("/.meetbrief/config.json")) {
+        return JSON.stringify({
+          providerId: "ollama",
+          apiBaseUrl: "http://localhost:11434/v1",
+          apiKey: "",
+          notesDir: "/Users/alice/.meetbrief/notes",
+          recordingsDir: "/Users/alice/.meetbrief/recordings",
+          uiLanguage: "en",
+          theme: "light",
+        });
+      }
+      return "";
+    });
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: RequestInfo | URL) => {
+        const url = String(input);
+        if (url.includes("/api/tags")) {
+          return {
+            ok: true,
+            status: 200,
+            json: async () => ({ models: [{ name: "llama3.1:8b" }] }),
+          };
+        }
+        if (url.includes("/api/ps")) {
+          return {
+            ok: true,
+            status: 200,
+            json: async () => ({ models: [{ name: "llama3.1:8b" }] }),
+          };
+        }
+        return { ok: false, status: 404, json: async () => ({}) };
+      })
+    );
+
+    render(<App />);
+
+    await waitFor(() => {
+      const saved = vi.mocked(writeTextFile).mock.calls.find((call) =>
+        String(call[0]).replace(/\\/g, "/").endsWith("/.meetbrief/config.json")
+      );
+      expect(saved?.[1]).toContain("llama3.1:8b");
+    });
+  });
+
+  it("tells the user to open Settings when a local provider has no saved model and discovery finds none", async () => {
+    window.history.replaceState({}, "", "/?lang=en");
+    vi.mocked(exists).mockImplementation(async (p) =>
+      String(p).replace(/\\/g, "/").endsWith("/.meetbrief/config.json")
+    );
+    vi.mocked(readTextFile).mockImplementation(async (p) => {
+      if (String(p).replace(/\\/g, "/").endsWith("/.meetbrief/config.json")) {
+        return JSON.stringify({
+          providerId: "ollama",
+          apiBaseUrl: "http://localhost:11434/v1",
+          apiKey: "",
+          notesDir: "/Users/alice/.meetbrief/notes",
+          recordingsDir: "/Users/alice/.meetbrief/recordings",
+          uiLanguage: "en",
+          theme: "light",
+        });
+      }
+      return "";
+    });
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => ({
+        ok: false,
+        status: 503,
+        json: async () => ({}),
+      }))
+    );
+
+    render(<App />);
+
+    await waitFor(() => {
+      expect(
+        screen.getByText(/No local chat model was found/i)
+      ).toBeInTheDocument();
+    });
+    expect(screen.getAllByText(/Open Settings/i).length).toBeGreaterThan(0);
   });
 
   it("honors ?lang=en query parameter override on initial load", async () => {

@@ -114,9 +114,9 @@ const DETAIL_COPY = {
     deleteAria: "Notu sil",
     tabNotes: "Notlar",
     tabTranscript: "Transkript",
-    tabAi: "AI Asistan",
+    tabAi: "Yapay zeka",
     rightTranscript: "Sağ: Transkript",
-    rightAi: "Sağ: AI Asistan",
+    rightAi: "Sağ: Yapay zeka",
     editorLabel: "Düzenleyici",
     livePreviewLabel: "Canlı Önizleme",
     loading: "Yükleniyor...",
@@ -710,7 +710,7 @@ export function NoteDetailScreen({
   const aiPanelNode = (
     <NoteAiPanel
       noteTitle={note.title}
-      noteMarkdown={content}
+      noteMarkdown={stripFrontmatter(content).body}
       transcript={transcript || undefined}
       config={config}
       onAppendToNote={handleAppendToNote}
@@ -750,7 +750,15 @@ export function NoteDetailScreen({
 
           <button
             type="button"
-            onClick={() => setSplitView((v) => !v)}
+            onClick={() =>
+              setSplitView((open) => {
+                const next = !open;
+                if (next) {
+                  setRightPane(activeTab === "transcript" ? "transcript" : "ai");
+                }
+                return next;
+              })
+            }
             className={`btn-action ${splitView ? "btn-action-active" : ""}`}
             aria-label={t.splitAria}
             aria-pressed={splitView}

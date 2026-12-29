@@ -53,8 +53,8 @@
   width: 100%;
   max-width: 720px;
   margin: 0 auto;
-  padding: var(--space-8) var(--space-6) var(--space-10);
-  gap: var(--space-5);
+  padding: var(--space-5) var(--space-6) var(--space-6);
+  gap: var(--space-4);
   animation: capture-fade-up var(--dur-slow) var(--ease-out);
   font-family: var(--font-sans);
   color: var(--text-primary);
@@ -113,7 +113,7 @@
   align-items: center;
   gap: var(--space-3);
   width: 100%;
-  max-width: 560px;
+  max-width: 640px;
 }
 
 .offline-mode-pill {
@@ -267,6 +267,43 @@
   border-color: var(--accent-hover);
 }
 
+.capture-btn-action-primary:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+.capture-btn-action-primary:disabled {
+  opacity: 1;
+  background: color-mix(in srgb, var(--accent) 22%, var(--bg-surface));
+  border-color: var(--border-default);
+  color: var(--text-secondary);
+}
+
+[data-theme="light"] .capture-btn-action-primary:not(:disabled) {
+  background: #B45309;
+  border-color: #B45309;
+  color: #FFFFFF;
+  opacity: 1;
+}
+
+[data-theme="light"] .capture-btn-action-primary:hover:not(:disabled) {
+  background: #92400E;
+  border-color: #92400E;
+  color: #FFFFFF;
+}
+
+[data-theme="light"] .capture-btn-action-primary:active:not(:disabled) {
+  background: #7C2D12;
+  border-color: #7C2D12;
+  color: #FFFFFF;
+}
+
+[data-theme="light"] .capture-btn-action-primary:disabled {
+  opacity: 1;
+  background: #F3E8DC;
+  border-color: #E4D3C4;
+  color: #6B5344;
+}
+
 .capture-btn-icon-dismiss {
   display: inline-flex;
   align-items: center;
@@ -324,9 +361,9 @@
   flex-direction: column;
   align-items: center;
   width: 100%;
-  max-width: 520px;
-  padding: var(--space-8) var(--space-6) var(--space-6);
-  gap: var(--space-6);
+  max-width: 640px;
+  padding: var(--space-5) var(--space-5) var(--space-4);
+  gap: var(--space-4);
   background: var(--bg-surface);
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-lg);
@@ -389,22 +426,22 @@
 }
 
 .meeting-type-selector {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: var(--space-2);
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
   width: 100%;
 }
 
 .meeting-type-btn {
-  padding: 6px 14px;
-  border-radius: var(--radius-full);
+  padding: 6px 8px;
+  border-radius: var(--radius-sm);
   border: 1px solid var(--border-default);
   background: transparent;
   color: var(--text-secondary);
   font-family: var(--font-sans);
-  font-size: 12.5px;
+  font-size: 12px;
   font-weight: 500;
+  text-align: center;
   cursor: pointer;
   transition: background var(--dur-fast) var(--ease-out),
     border-color var(--dur-fast) var(--ease-out),
@@ -436,7 +473,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: var(--space-4) 0 var(--space-2);
+  padding: var(--space-2) 0 var(--space-1);
 }
 
 .record-ring-halo {
@@ -444,8 +481,8 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 176px;
-  height: 176px;
+  width: 146px;
+  height: 146px;
   border-radius: var(--radius-full);
   border: 1px solid var(--record-border);
   background: var(--record-soft);
@@ -454,7 +491,7 @@
 .record-ring-halo::before {
   content: "";
   position: absolute;
-  inset: -12px;
+  inset: -10px;
   border-radius: var(--radius-full);
   border: 1px solid var(--border-subtle);
   pointer-events: none;
@@ -464,7 +501,7 @@
 .record-ring-halo::after {
   content: "";
   position: absolute;
-  inset: 10px;
+  inset: 8px;
   border-radius: var(--radius-full);
   border: 1px solid var(--record-border);
   opacity: 0.6;
@@ -478,15 +515,15 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 8px;
-  width: 132px;
-  height: 132px;
+  gap: 6px;
+  width: 112px;
+  height: 112px;
   border-radius: var(--radius-full);
   border: 1px solid var(--record);
   background: var(--record);
-  color: var(--bg-canvas);
+  color: #ffffff;
   font-family: var(--font-sans);
-  font-size: 13px;
+  font-size: 12.5px;
   font-weight: 700;
   letter-spacing: 0.01em;
   cursor: pointer;
@@ -516,9 +553,13 @@
 }
 
 .btn-record-label {
-  font-size: 12.5px;
+  font-size: 10.5px;
   font-weight: 700;
-  line-height: 1.1;
+  line-height: 1.15;
+  text-align: center;
+  padding: 0 10px;
+  white-space: normal;
+  max-width: 100%;
 }
 
 /* --- Active Recording Stage --- */
@@ -1696,5 +1737,141 @@
 
   .recovery-card-actions {
     align-self: flex-end;
+  }
+}
+
+@media (max-height: 800px) {
+  .recording-screen,
+  .processing-screen {
+    padding: 8px 16px 8px;
+    gap: 8px;
+  }
+
+  .recording-screen h1,
+  .processing-screen h1 {
+    font-size: 22px;
+  }
+
+  .capture-subtitle {
+    display: none;
+  }
+
+  .capture-banners {
+    gap: 8px;
+  }
+
+  .recording-idle {
+    padding: 10px 12px 8px;
+    gap: 8px;
+  }
+
+  .meeting-title-input {
+    padding: 9px var(--space-4);
+  }
+
+  .record-ring-stage {
+    padding: 0;
+  }
+
+  .record-ring-halo {
+    width: 112px;
+    height: 112px;
+  }
+
+  .btn-record {
+    width: 86px;
+    height: 86px;
+  }
+
+  .shortcuts-panel {
+    display: none;
+  }
+}
+
+@media (max-height: 620px) {
+  .recording-screen,
+  .processing-screen {
+    padding: 8px 16px 10px;
+    gap: 8px;
+  }
+
+  .capture-header {
+    gap: 4px;
+  }
+
+  .capture-subtitle {
+    display: none;
+  }
+
+  .recording-idle {
+    padding: 10px 12px 8px;
+    gap: 8px;
+  }
+
+  .record-ring-halo {
+    width: 108px;
+    height: 108px;
+  }
+
+  .btn-record {
+    width: 84px;
+    height: 84px;
+    gap: 4px;
+    font-size: 11.5px;
+  }
+
+  .btn-record svg {
+    width: 22px;
+    height: 22px;
+  }
+
+  .recording-consent-note {
+    font-size: 11px !important;
+  }
+
+  .studio-quick-strip {
+    gap: 6px;
+  }
+
+  @media (max-height: 580px) {
+    .studio-quick-strip,
+    .shortcuts-panel {
+      display: none;
+    }
+  }
+
+  @media (max-height: 560px) {
+    .recording-idle {
+      padding: 8px 10px 6px;
+      gap: 6px;
+    }
+
+    .record-ring-halo {
+      width: 96px;
+      height: 96px;
+    }
+
+    .btn-record {
+      width: 76px;
+      height: 76px;
+    }
+
+    .capture-banners {
+      gap: 6px;
+    }
+
+    .meeting-type-btn {
+      padding: 4px 6px;
+    }
+  }
+
+  .recording-active {
+    padding: 12px 14px;
+    gap: 8px;
+  }
+
+  .bookmark-bar {
+    padding: 8px 10px;
+    gap: 8px;
   }
 }
