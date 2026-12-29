@@ -1,6 +1,6 @@
 <div align="center">
   <a href="https://github.com/metsanchez/MeetBrief">
-    <img src="./assets/github-banner.png" alt="MeetBrief — Local-First AI Meeting Recorder & Note Studio" width="100%" />
+    <img src="./assets/github-banner.png" alt="MeetBrief — Split-AI Meeting Notes Studio" width="100%" />
   </a>
 
   <br />
@@ -42,6 +42,27 @@
     <a href="#shortcuts"><strong>Shortcuts</strong></a>
   </p>
 </div>
+
+---
+
+## Inside MeetBrief
+
+<table>
+  <tr>
+    <td align="center" width="33%">
+      <img src="./site/screenshots/en/capture.png" alt="MeetBrief Capture Studio" width="100%" /><br />
+      <sub><strong>Capture Studio</strong> — Live meters, templates &amp; zero leftover audio</sub>
+    </td>
+    <td align="center" width="33%">
+      <img src="./site/screenshots/en/notes.png" alt="MeetBrief Notes & AI Transforms" width="100%" /><br />
+      <sub><strong>Notes &amp; Transforms</strong> — Obsidian Markdown, checkboxes &amp; 8 exports</sub>
+    </td>
+    <td align="center" width="33%">
+      <img src="./site/screenshots/en/settings.png" alt="MeetBrief Split-AI Settings" width="100%" /><br />
+      <sub><strong>Split-AI Settings</strong> — Zero-CORS Ollama/Whisper discovery &amp; live models</sub>
+    </td>
+  </tr>
+</table>
 
 ---
 
@@ -112,7 +133,7 @@ MeetBrief is built so you do not have to trust a third-party meeting cloud or ke
 
 ## Installation
 
-Download prebuilt **v0.2.1 beta** installers from [GitHub Releases](https://github.com/metsanchez/MeetBrief/releases) (Windows `.exe` / `.msi`, macOS Apple Silicon `aarch64.dmg` & Intel `x64.dmg`, Linux `.AppImage` / `.deb` / `.rpm`), or build from source:
+Download prebuilt **v0.2.2 beta** installers from [GitHub Releases](https://github.com/metsanchez/MeetBrief/releases) (Windows `.exe` / `.msi`, macOS Apple Silicon `aarch64.dmg` & Intel `x64.dmg`, Linux `.AppImage` / `.deb` / `.rpm`), or build from source:
 
 ```bash
 git clone https://github.com/metsanchez/MeetBrief.git
@@ -126,7 +147,7 @@ Run in development mode:
 npm run tauri dev
 ```
 
-Build the desktop installer (unsigned v0.2.1 beta):
+Build the desktop installer (unsigned v0.2.2 beta):
 
 ```bash
 npm run tauri build
@@ -134,9 +155,9 @@ npm run tauri build
 
 Installers are generated under `src-tauri/target/release/bundle/`.
 
-### First-Launch Note (Unsigned v0.2.1 Beta)
+### First-Launch Note (Unsigned v0.2.2 Beta)
 
-Because v0.2.1 beta builds are unsigned, your OS may show a security prompt on first launch:
+Because v0.2.2 beta builds are unsigned, your OS may show a security prompt on first launch:
 
 - **Windows (SmartScreen):** Click **More info** -> **Run anyway**.
 - **macOS (Gatekeeper — Apple Silicon & Intel):** After moving MeetBrief to `/Applications`, clear the quarantine attribute in Terminal:

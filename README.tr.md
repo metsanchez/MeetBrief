@@ -1,6 +1,6 @@
 <div align="center">
   <a href="https://github.com/metsanchez/MeetBrief">
-    <img src="./assets/github-banner.png" alt="MeetBrief — Toplantı Ses Kaydı ve AI Not Uygulaması" width="100%" />
+    <img src="./assets/github-banner-tr.png" alt="MeetBrief — Ayrık AI Toplantı Not Stüdyosu" width="100%" />
   </a>
 
   <br />
@@ -42,6 +42,27 @@
     <a href="#kısayollar"><strong>Kısayollar</strong></a>
   </p>
 </div>
+
+---
+
+## Uygulamadan Görüntüler
+
+<table>
+  <tr>
+    <td align="center" width="33%">
+      <img src="./site/screenshots/tr/capture.png" alt="MeetBrief Kayıt Stüdyosu" width="100%" /><br />
+      <sub><strong>Kayıt Stüdyosu</strong> — Canlı seviye ölçer, şablonlar ve 0 B geçici ses</sub>
+    </td>
+    <td align="center" width="33%">
+      <img src="./site/screenshots/tr/notes.png" alt="MeetBrief Notlar ve AI Dönüştürme" width="100%" /><br />
+      <sub><strong>Notlar ve Dönüştürme</strong> — Obsidian Markdown, görevler ve 8 dışa aktarma</sub>
+    </td>
+    <td align="center" width="33%">
+      <img src="./site/screenshots/tr/settings.png" alt="MeetBrief Ayrık AI Ayarları" width="100%" /><br />
+      <sub><strong>Ayrık AI Ayarları</strong> — CORS'suz Ollama/Whisper keşfi ve canlı modeller</sub>
+    </td>
+  </tr>
+</table>
 
 ---
 
@@ -112,7 +133,7 @@ MeetBrief, toplantı kayıtlarını başka bir buluta yüklemeden veya diskte b�
 
 ## Kurulum
 
-Hazır **v0.2.1 beta** kurulum paketlerini [GitHub Releases](https://github.com/metsanchez/MeetBrief/releases) sayfasından indirebilir (Windows `.exe` / `.msi`, macOS Apple Silicon `aarch64.dmg` ve Intel `x64.dmg`, Linux `.AppImage` / `.deb` / `.rpm`) veya kaynaktan derleyebilirsiniz:
+Hazır **v0.2.2 beta** kurulum paketlerini [GitHub Releases](https://github.com/metsanchez/MeetBrief/releases) sayfasından indirebilir (Windows `.exe` / `.msi`, macOS Apple Silicon `aarch64.dmg` ve Intel `x64.dmg`, Linux `.AppImage` / `.deb` / `.rpm`) veya kaynaktan derleyebilirsiniz:
 
 ```bash
 git clone https://github.com/metsanchez/MeetBrief.git
@@ -126,7 +147,7 @@ Geliştirme modunda başlatın:
 npm run tauri dev
 ```
 
-Kurulum paketi oluşturun (imzasız v0.2.1 beta):
+Kurulum paketi oluşturun (imzasız v0.2.2 beta):
 
 ```bash
 npm run tauri build
@@ -134,9 +155,9 @@ npm run tauri build
 
 Paketler `src-tauri/target/release/bundle/` altında oluşur.
 
-### İlk Açılış Notu (İmzasız v0.2.1 Beta)
+### İlk Açılış Notu (İmzasız v0.2.2 Beta)
 
-v0.2.1 beta paketleri imzasız olduğu için ilk açılışta işletim sistemi güvenlik uyarısı gösterebilir:
+v0.2.2 beta paketleri imzasız olduğu için ilk açılışta işletim sistemi güvenlik uyarısı gösterebilir:
 
 - **Windows (SmartScreen):** **Ek bilgi** -> **Yine de çalıştır** seçeneğine tıklayın.
 - **macOS (Gatekeeper — Apple Silicon ve Intel):** Uygulamayı `/Applications` klasörüne taşıdıktan sonra Terminal'de karantina işaretini kaldırın:

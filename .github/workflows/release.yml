@@ -13,7 +13,7 @@ permissions:
 jobs:
   publish-tauri:
     name: ${{ matrix.name }}
-    timeout-minutes: 45
+    timeout-minutes: 60
     strategy:
       fail-fast: false
       matrix:
@@ -22,14 +22,10 @@ jobs:
             platform: windows-latest
             rust_target: ""
             args: ""
-          - name: macos-arm64
-            platform: macos-14
-            rust_target: "aarch64-apple-darwin"
-            args: "--target aarch64-apple-darwin"
-          - name: macos-x64
-            platform: macos-15
-            rust_target: "x86_64-apple-darwin"
-            args: "--target x86_64-apple-darwin"
+          - name: macos
+            platform: macos-latest
+            rust_target: "aarch64-apple-darwin,x86_64-apple-darwin"
+            args: ""
           - name: linux-x64
             platform: ubuntu-22.04
             rust_target: ""
@@ -74,7 +70,8 @@ jobs:
       - name: Install frontend dependencies
         run: npm ci
 
-      - name: Build and upload release (tauri-action)
+      - name: Build and upload release (Windows / Linux)
+        if: matrix.name != 'macos'
         uses: tauri-apps/tauri-action@v1
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -99,3 +96,57 @@ jobs:
           releaseDraft: false
           prerelease: false
           args: ${{ matrix.args }}
+
+      - name: Build and upload release (macOS Apple Silicon — aarch64)
+        if: matrix.name == 'macos'
+        uses: tauri-apps/tauri-action@v1
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          CI: true
+        with:
+          tagName: v__VERSION__
+          releaseName: "MeetBrief v__VERSION__"
+          releaseBody: |
+            ## MeetBrief v__VERSION__ (Unsigned Beta)
+
+            - **Privacy & Zero Leftover Audio:** Temporary WAV chunks are deleted automatically after saving the Markdown note (`0 B` left on disk). Externally imported files stay untouched.
+            - **Native Obsidian Vault Auto-Detection & 8 Exports:** Auto-detects local Obsidian vaults (`obsidian.json`) and writes YAML frontmatter + Obsidian callouts + clickable tasks straight to `.md`, plus Markdown, standalone HTML, PDF, plain text, Slack/Teams, Jira/Linear 1-click copy, and SRT subtitles.
+            - **17 AI Providers, Zero-CORS Local Discovery & Live Model Picker:** OpenAI, Anthropic, Google Gemini, OpenRouter, Groq, DeepSeek, Mistral, Together AI, xAI, Azure OpenAI, Custom, Ollama (no `OLLAMA_ORIGINS=*` needed on Windows), LM Studio, llama.cpp, Jan, and Local Whisper — with independent Split Chat/STT routing, live model auto-fetch, and `<think>` stripping for reasoning models.
+            - **One-Click Transforms & Full EN/TR UI:** Transform notes into Slack/Teams updates, Jira/Linear tickets, follow-up emails, executive briefs, or EN/TR translations; live English & Turkish desktop UI switcher.
+            - **System Audio Support:** Native WASAPI loopback works out of the box on Windows; macOS and Linux support microphone capture or a virtual loopback device (BlackHole / PipeWire monitor).
+            - **15 Meeting Detectors:** 6 desktop apps and 9 browser meeting platforms (non-blocking Win32 APIs on Windows).
+
+            ### Unsigned Beta First-Launch Tips
+            - **Windows (SmartScreen):** Click **More info** -> **Run anyway**.
+            - **macOS (Gatekeeper — Apple Silicon & Intel):** Run `xattr -cr /Applications/MeetBrief.app` in Terminal, or open **System Settings -> Privacy & Security -> Open Anyway**.
+            - Full checklist: [`docs/install-first-run.md`](docs/install-first-run.md) · [Türkçe](docs/install-first-run.tr.md)
+          releaseDraft: false
+          prerelease: false
+          args: "--target aarch64-apple-darwin"
+
+      - name: Build and upload release (macOS Intel — x86_64)
+        if: matrix.name == 'macos'
+        uses: tauri-apps/tauri-action@v1
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          CI: true
+        with:
+          tagName: v__VERSION__
+          releaseName: "MeetBrief v__VERSION__"
+          releaseBody: |
+            ## MeetBrief v__VERSION__ (Unsigned Beta)
+
+            - **Privacy & Zero Leftover Audio:** Temporary WAV chunks are deleted automatically after saving the Markdown note (`0 B` left on disk). Externally imported files stay untouched.
+            - **Native Obsidian Vault Auto-Detection & 8 Exports:** Auto-detects local Obsidian vaults (`obsidian.json`) and writes YAML frontmatter + Obsidian callouts + clickable tasks straight to `.md`, plus Markdown, standalone HTML, PDF, plain text, Slack/Teams, Jira/Linear 1-click copy, and SRT subtitles.
+            - **17 AI Providers, Zero-CORS Local Discovery & Live Model Picker:** OpenAI, Anthropic, Google Gemini, OpenRouter, Groq, DeepSeek, Mistral, Together AI, xAI, Azure OpenAI, Custom, Ollama (no `OLLAMA_ORIGINS=*` needed on Windows), LM Studio, llama.cpp, Jan, and Local Whisper — with independent Split Chat/STT routing, live model auto-fetch, and `<think>` stripping for reasoning models.
+            - **One-Click Transforms & Full EN/TR UI:** Transform notes into Slack/Teams updates, Jira/Linear tickets, follow-up emails, executive briefs, or EN/TR translations; live English & Turkish desktop UI switcher.
+            - **System Audio Support:** Native WASAPI loopback works out of the box on Windows; macOS and Linux support microphone capture or a virtual loopback device (BlackHole / PipeWire monitor).
+            - **15 Meeting Detectors:** 6 desktop apps and 9 browser meeting platforms (non-blocking Win32 APIs on Windows).
+
+            ### Unsigned Beta First-Launch Tips
+            - **Windows (SmartScreen):** Click **More info** -> **Run anyway**.
+            - **macOS (Gatekeeper — Apple Silicon & Intel):** Run `xattr -cr /Applications/MeetBrief.app` in Terminal, or open **System Settings -> Privacy & Security -> Open Anyway**.
+            - Full checklist: [`docs/install-first-run.md`](docs/install-first-run.md) · [Türkçe](docs/install-first-run.tr.md)
+          releaseDraft: false
+          prerelease: false
+          args: "--target x86_64-apple-darwin"

@@ -1,51 +1,73 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
   <defs>
-    <radialGradient id="mb-bg" cx="50%" cy="42%" r="65%">
-      <stop offset="0%" stop-color="#1E2736" />
-      <stop offset="65%" stop-color="#11151C" />
-      <stop offset="100%" stop-color="#0A0C10" />
+    <!-- Anodized slate tile surface -->
+    <radialGradient id="mb-tile-bg" cx="32%" cy="18%" r="82%">
+      <stop offset="0%" stop-color="#232830" />
+      <stop offset="52%" stop-color="#15181E" />
+      <stop offset="100%" stop-color="#0D0F13" />
     </radialGradient>
-    <linearGradient id="mb-rim" x1="0%" y1="0%" x2="0%" y2="100%">
-      <stop offset="0%" stop-color="#BAE0FA" stop-opacity="0.55" />
-      <stop offset="100%" stop-color="#64748B" stop-opacity="0.18" />
+    <!-- Brushed metallic hairline rim -->
+    <linearGradient id="mb-tile-rim" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#4A5260" stop-opacity="0.72" />
+      <stop offset="48%" stop-color="#2B313C" stop-opacity="0.45" />
+      <stop offset="100%" stop-color="#1A1E26" stop-opacity="0.75" />
     </linearGradient>
-    <linearGradient id="mb-page" x1="18%" y1="10%" x2="82%" y2="95%">
-      <stop offset="0%" stop-color="#283242" stop-opacity="0.92" />
-      <stop offset="100%" stop-color="#161C25" stop-opacity="0.96" />
+    <!-- Subtle warm ambient studio reflection -->
+    <radialGradient id="mb-amber-glow" cx="50%" cy="44%" r="36%">
+      <stop offset="0%" stop-color="#E89B3C" stop-opacity="0.16" />
+      <stop offset="100%" stop-color="#E89B3C" stop-opacity="0" />
+    </radialGradient>
+    <!-- Archival folded document surface -->
+    <linearGradient id="mb-doc-fill" x1="16%" y1="10%" x2="84%" y2="92%">
+      <stop offset="0%" stop-color="#262B35" />
+      <stop offset="100%" stop-color="#171A21" />
     </linearGradient>
-    <linearGradient id="mb-wave" x1="0%" y1="0%" x2="0%" y2="100%">
-      <stop offset="0%" stop-color="#7DD3FC" />
-      <stop offset="100%" stop-color="#0EA5E9" />
+    <linearGradient id="mb-doc-stroke" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#566070" stop-opacity="0.58" />
+      <stop offset="100%" stop-color="#282E39" stop-opacity="0.5" />
+    </linearGradient>
+    <!-- Folded corner highlight -->
+    <linearGradient id="mb-fold-fill" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#3B4250" />
+      <stop offset="100%" stop-color="#252A34" />
+    </linearGradient>
+    <!-- Signal Amber precision pulse gradient -->
+    <linearGradient id="mb-signal-amber" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#F6B966" />
+      <stop offset="55%" stop-color="#E89B3C" />
+      <stop offset="100%" stop-color="#C8781F" />
     </linearGradient>
   </defs>
 
-  <!-- Studio obsidian squircle tile -->
-  <rect x="2" y="2" width="60" height="60" rx="14.5" fill="url(#mb-bg)" stroke="url(#mb-rim)" stroke-width="1.25" />
+  <!-- Anodized slate rounded-square tile -->
+  <rect x="2" y="2" width="60" height="60" rx="14.5" fill="url(#mb-tile-bg)" stroke="url(#mb-tile-rim)" stroke-width="1.25" />
+  <rect x="3.25" y="3.25" width="57.5" height="57.5" rx="13.25" fill="url(#mb-amber-glow)" />
 
-  <!-- Frosted folded-corner brief silhouette -->
+  <!-- Geometric folded archival document -->
   <path
-    d="M17.5 14.5C17.5 12.2909 19.2909 10.5 21.5 10.5H36.8C37.8609 10.5 38.8783 10.9214 39.6284 11.6716L45.3284 17.3716C46.0786 18.1217 46.5 19.1391 46.5 20.2V49.5C46.5 51.7091 44.7091 53.5 42.5 53.5H21.5C19.2909 53.5 17.5 51.7091 17.5 49.5V14.5Z"
-    fill="url(#mb-page)"
-    stroke="#94A3B8"
-    stroke-opacity="0.32"
-    stroke-width="1"
+    d="M17.5 14.5C17.5 12.2909 19.2909 10.5 21.5 10.5H36.6C37.6609 10.5 38.6783 10.9214 39.4284 11.6716L45.3284 17.5716C46.0786 18.3217 46.5 19.3391 46.5 20.4V49.5C46.5 51.7091 44.7091 53.5 42.5 53.5H21.5C19.2909 53.5 17.5 51.7091 17.5 49.5V14.5Z"
+    fill="url(#mb-doc-fill)"
+    stroke="url(#mb-doc-stroke)"
+    stroke-width="1.05"
   />
   <!-- Top-right corner fold -->
   <path
-    d="M37 10.75V16.5C37 18.1569 38.3431 19.5 40 19.5H46.25"
-    fill="#334155"
-    fill-opacity="0.55"
-    stroke="#CBD5E1"
-    stroke-opacity="0.28"
+    d="M36.8 10.8V16.6C36.8 18.2569 38.1431 19.6 39.8 19.6H46.2"
+    fill="url(#mb-fold-fill)"
+    stroke="#647082"
+    stroke-opacity="0.4"
     stroke-width="0.9"
     stroke-linejoin="round"
   />
 
-  <!-- Live capture coral-rose indicator dot -->
-  <circle cx="22.8" cy="16.2" r="2.6" fill="#F43F5E" />
+  <!-- Signal Amber precision acoustic pulse bars -->
+  <rect x="23" y="25.5" width="3.2" height="9" rx="1.6" fill="url(#mb-signal-amber)" />
+  <rect x="28.1" y="20.5" width="3.2" height="16.5" rx="1.6" fill="url(#mb-signal-amber)" />
+  <rect x="33.2" y="23.5" width="3.2" height="11.5" rx="1.6" fill="url(#mb-signal-amber)" />
+  <rect x="38.3" y="27" width="3.2" height="6.5" rx="1.6" fill="url(#mb-signal-amber)" />
 
-  <!-- Luminous sky-cyan acoustic waveform bars -->
-  <rect x="24.2" y="28.2" width="3.8" height="11.6" rx="1.9" fill="url(#mb-wave)" />
-  <rect x="30.1" y="22.8" width="3.8" height="22.4" rx="1.9" fill="url(#mb-wave)" />
-  <rect x="36.0" y="29.4" width="3.8" height="9.2" rx="1.9" fill="url(#mb-wave)" />
+  <!-- Crisp ivory Markdown note lines -->
+  <circle cx="24.4" cy="41.8" r="1.45" fill="#E89B3C" />
+  <rect x="28.1" y="40.55" width="13.4" height="2.5" rx="1.25" fill="#F2F4F7" />
+  <rect x="23" y="46.2" width="14.2" height="2.3" rx="1.15" fill="#9AA4B4" fill-opacity="0.72" />
 </svg>

@@ -349,7 +349,7 @@
 
   var I18N = {
     en: {
-      pageTitle: "MeetBrief — Local-First Split-AI Meeting Recorder & Markdown Notes",
+      pageTitle: "MeetBrief — Split-AI Meeting Notes & Obsidian Markdown Studio",
       metaDescription: "Open-source MIT desktop app built with Tauri 2 and Rust. No meeting bot, native Obsidian Vault auto-detection and 1-click sync, independent Split Chat/STT across 17 local and cloud providers, 6 AI transforms, 8 exports, and 0 B temporary audio retained.",
       "aria.primaryNav": "Primary navigation",
       "aria.mobileNav": "Mobile navigation",
@@ -375,7 +375,7 @@
       "nav.compare": "Compare",
       "hero.title": "Split-AI meeting notes. Zero audio left on disk.",
       "hero.lead": "No meeting bot and no paid Pro tier. Auto-detects your Obsidian vaults for 1-click Markdown sync, pairs any local or cloud speech engine with any LLM across 17 presets (zero CORS hacks for Ollama), and wipes temporary audio to 0 B as soon as the note saves.",
-      "hero.ctaPrimary": "Download v0.2.1",
+      "hero.ctaPrimary": "Download v0.2.2",
       "hero.ctaDemo": "Try workflow preview",
       "hero.ctaDemoStop": "Stop & process preview",
       "hero.specRoutingLabel": "Split routing",
@@ -596,7 +596,7 @@
       "footer.changelog": "Changelog"
     },
     tr: {
-      pageTitle: "MeetBrief — Ayrık AI Destekli Toplantı Kaydı ve Markdown Notları",
+      pageTitle: "MeetBrief — Ayrık AI Toplantı Notları ve Obsidian Markdown Stüdyosu",
       metaDescription: "Tauri 2 ve Rust ile yazılmış %100 MIT açık kaynak masaüstü uygulaması. Toplantı botu yok; yerleşik Obsidian Vault otomatik algılama ve tek tıkla eşitleme, 17 sağlayıcıda ayrık Chat/STT, 6 AI dönüştürme, 8 dışa aktarma ve 0 B ses kalıntısı.",
       "aria.primaryNav": "Ana gezinme",
       "aria.mobileNav": "Mobil gezinme",
@@ -622,7 +622,7 @@
       "nav.compare": "Karşılaştır",
       "hero.title": "Ayrık AI destekli toplantı notları. Diskte 0 B ses.",
       "hero.lead": "Toplantı botu ve ücretli Pro katmanı yok. Yerel Obsidian vault'larınızı otomatik algılayıp tek tıkla eşitler, 17 sağlayıcıda istediğiniz STT motorunu dilediğiniz LLM ile eşleştirir (Ollama için CORS ayarı gerekmez) ve geçici sesi 0 B'a siler.",
-      "hero.ctaPrimary": "v0.2.1 indir",
+      "hero.ctaPrimary": "v0.2.2 indir",
       "hero.ctaDemo": "Akış önizlemesini dene",
       "hero.ctaDemoStop": "Durdur ve işle",
       "hero.specRoutingLabel": "Ayrık yönlendirme",
@@ -850,7 +850,7 @@
   var currentTransform = "slack";
   var currentBuildOs = "windows";
   var activeRepo = detectedRepo;
-  var latestReleaseTag = "v0.2.1";
+  var latestReleaseTag = "v0.2.2";
   var hasMacArmAsset = false;
   var toastTimer = null;
 
@@ -1001,7 +1001,7 @@
   }
 
   function formatBetaTag(tag) {
-    var clean = String(tag || "v0.2.1").trim();
+    var clean = String(tag || "v0.2.2").trim();
     return /beta/i.test(clean) ? clean : clean + " beta";
   }
 
@@ -1023,7 +1023,7 @@
         }
         var release = valid[0];
         applyRepoLinks(repoSlug);
-        var tag = release.tag_name || "v0.2.1";
+        var tag = release.tag_name || "v0.2.2";
         latestReleaseTag = tag;
         var releaseUrl = release.html_url || ("https://github.com/" + repoSlug + "/releases/tag/" + tag);
         var pill = document.getElementById("release-pill-text");

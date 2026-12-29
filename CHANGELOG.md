@@ -5,6 +5,22 @@ This project follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) an
 
 ## [Unreleased]
 
+## [0.2.2] — 2026-12-29
+
+### Added
+
+- New **Anodized Slate × Signal Amber** brand identity, app icons (`.ico`, `.icns`, PNG, SVG), and bilingual EN/TR GitHub hero banners (`assets/github-banner.png`, `assets/github-banner-tr.png`)
+- Embedded desktop app screenshot strips in `README.md` and `README.tr.md`
+- Standard GitHub issue templates (`.github/ISSUE_TEMPLATE/bug_report.md`, `feature_request.md`) and pull request template (`.github/PULL_REQUEST_TEMPLATE.md`)
+
+### Fixed
+
+- Consolidated macOS release builds into a single `macos-latest` job running sequential `aarch64-apple-darwin` (Apple Silicon) and `x86_64-apple-darwin` (Intel) `tauri-action` steps, eliminating retired `macos-14` failures and duplicate-runner queue cancellations
+
+### Changed
+
+- Refined product positioning across READMEs, package metadata, and banners to **Split-AI Meeting Notes Studio**
+
 ## [0.2.1] — 2026-12-29
 
 ### Added
@@ -51,7 +67,8 @@ This project follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) an
 - Local Markdown notes and optional Obsidian vault sync
 - Global shortcuts and system tray integration
 
-[Unreleased]: https://github.com/metsanchez/MeetBrief/compare/v0.2.1...HEAD
+[Unreleased]: https://github.com/metsanchez/MeetBrief/compare/v0.2.2...HEAD
+[0.2.2]: https://github.com/metsanchez/MeetBrief/compare/v0.2.1...v0.2.2
 [0.2.1]: https://github.com/metsanchez/MeetBrief/compare/v0.2.0...v0.2.1
 [0.2.0]: https://github.com/metsanchez/MeetBrief/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/metsanchez/MeetBrief/releases/tag/v0.1.0

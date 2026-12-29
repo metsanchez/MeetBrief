@@ -347,19 +347,22 @@ describe("MeetBrief GitHub Pages site", () => {
     expect(document.body.textContent).not.toContain("Skype");
     expect(document.body.textContent).toContain("15 meeting apps");
 
-    // Verify dynamic sync even when a newer tag (v0.2.2) ships ahead of static HTML fallback
+    // Verify dynamic sync even when a newer tag (v0.2.3) ships ahead of static HTML fallback
     const newerFetch = vi.fn().mockResolvedValue({
       ok: true,
-      json: async () => [{ tag_name: "v0.2.2", name: "MeetBrief v0.2.2", draft: false, assets: [] }],
+      json: async () => [{ tag_name: "v0.2.3", name: "MeetBrief v0.2.3", draft: false, assets: [] }],
     });
     mountSite(newerFetch as unknown as typeof fetch);
     for (let i = 0; i < 10; i++) {
       await Promise.resolve();
     }
-    expect(document.getElementById("release-pill-text")?.textContent).toBe("v0.2.2 beta");
-    expect(document.getElementById("hero-download-btn")?.textContent?.trim()).toBe("Download v0.2.2");
+    expect(document.getElementById("release-pill-text")?.textContent).toBe("v0.2.3 beta");
+    expect(document.getElementById("hero-download-btn")?.textContent?.trim()).toBe("Download v0.2.3");
     (document.querySelector('[data-lang="tr"]') as HTMLButtonElement).click();
-    expect(document.getElementById("hero-download-btn")?.textContent?.trim()).toBe("v0.2.2 indir");
+    expect(document.getElementById("hero-download-btn")?.textContent?.trim()).toBe("v0.2.3 indir");
+    expect(document.title).toBe("MeetBrief — Ayrık AI Toplantı Notları ve Obsidian Markdown Stüdyosu");
+    (document.querySelector('[data-lang="en"]') as HTMLButtonElement).click();
+    expect(document.title).toBe("MeetBrief — Split-AI Meeting Notes & Obsidian Markdown Studio");
   });
 
   it("switches EN <-> TR screenshots, localized GitHub doc links, options, and transforms with zero circumflexes", () => {

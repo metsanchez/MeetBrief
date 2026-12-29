@@ -1,7 +1,7 @@
 [package]
 name = "meetbrief"
-version = "0.2.1"
-description = "MeetBrief — Toplantı sesi yakalama ve yapılandırılmış AI not asistanı"
+version = "0.2.2"
+description = "MeetBrief — Split-AI meeting notes studio with Obsidian Markdown and automatic temporary audio cleanup"
 authors = ["Metehan Yanık"]
 license = "MIT"
 repository = "https://github.com/metsanchez/MeetBrief"
