@@ -6,20 +6,20 @@
     <title>MeetBrief — Local-First Split-AI Meeting Recorder &amp; Markdown Notes</title>
     <meta
       name="description"
-      content="Open-source desktop app built with Tauri 2 and Rust. Pair any local or cloud STT engine with any LLM, write plain Obsidian-ready Markdown notes, and automatically delete temporary audio after saving."
+      content="Open-source MIT desktop app built with Tauri 2 and Rust. No meeting bot, native Obsidian Vault auto-detection and 1-click sync, independent Split Chat/STT across 17 local and cloud providers, 6 AI transforms, 8 exports, and 0 B temporary audio retained."
     />
     <meta property="og:type" content="website" />
     <meta property="og:title" content="MeetBrief — Local-First Split-AI Meeting Recorder &amp; Markdown Notes" />
     <meta
       property="og:description"
-      content="Independent Split Chat/STT routing across 17 local and cloud providers, automatic local model discovery, plain Obsidian-ready Markdown, and 0 B temporary audio retained."
+      content="No meeting bot. 100% MIT. Pair any local or cloud STT model with any LLM, turn one meeting into Slack/Jira/Email updates, save plain Markdown locally, and auto-wipe temporary audio."
     />
     <meta property="og:image" content="./og-banner.png" />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content="MeetBrief — Local-First Split-AI Meeting Recorder &amp; Markdown Notes" />
     <meta
       name="twitter:description"
-      content="Pair any local or cloud STT model with any LLM, save plain Markdown notes locally, and automatically delete temporary audio chunks."
+      content="Pair any local or cloud STT engine with any LLM, save plain Obsidian-ready Markdown locally, and delete temporary audio as soon as the note saves."
     />
     <meta name="twitter:image" content="./og-banner.png" />
     <link rel="icon" type="image/svg+xml" href="./meetbrief-icon.svg" />
@@ -64,12 +64,13 @@
             target="_blank"
             rel="noreferrer"
           >
-            <span id="release-pill-text">v0.2.0 beta</span>
+            <span id="release-pill-text">v0.2.1 beta</span>
           </a>
         </div>
 
         <nav class="header-nav" aria-label="Primary navigation" data-i18n-aria="aria.primaryNav">
           <a href="#screenshots" data-i18n="nav.app">App</a>
+          <a href="#transforms" data-i18n="nav.transforms">Transforms</a>
           <a href="#privacy" data-i18n="nav.privacy">Privacy</a>
           <a href="#providers" data-i18n="nav.providers">Providers</a>
           <a href="#downloads" data-i18n="nav.downloads">Downloads</a>
@@ -77,21 +78,6 @@
         </nav>
 
         <div class="header-controls">
-          <button
-            type="button"
-            class="cmd-trigger"
-            id="cmd-open-btn"
-            aria-label="Open command palette"
-            data-i18n-aria="aria.openCmd"
-          >
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <circle cx="11" cy="11" r="8"></circle>
-              <path d="m21 21-4.3-4.3"></path>
-            </svg>
-            <span class="cmd-trigger-label" data-i18n="nav.search">Commands</span>
-            <kbd id="cmd-kbd-hint">Ctrl K</kbd>
-          </button>
-
           <div class="lang-switch" role="group" aria-label="Language" data-i18n-aria="aria.language">
             <button type="button" class="lang-btn" data-lang="en" aria-pressed="true">EN</button>
             <button type="button" class="lang-btn" data-lang="tr" aria-pressed="false">TR</button>
@@ -139,11 +125,11 @@
       <nav class="mobile-nav-panel" id="mobile-nav-panel" aria-label="Mobile navigation" data-i18n-aria="aria.mobileNav" hidden>
         <div class="container mobile-nav-links">
           <a href="#screenshots" data-i18n="nav.app">App</a>
+          <a href="#transforms" data-i18n="nav.transforms">Transforms</a>
           <a href="#privacy" data-i18n="nav.privacy">Privacy</a>
           <a href="#providers" data-i18n="nav.providers">Providers</a>
           <a href="#downloads" data-i18n="nav.downloads">Downloads</a>
-          <a href="#features" data-i18n="nav.features">Features</a>
-          <a data-repo-link="repo" href="https://github.com/metsanchez/MeetBrief" target="_blank" rel="noreferrer">GitHub</a>
+          <a href="#compare" data-i18n="nav.compare">Compare</a>
         </div>
       </nav>
     </header>
@@ -155,7 +141,7 @@
           <div class="hero-copy">
             <h1 data-i18n="hero.title">Split-AI meeting notes. Zero audio left on disk.</h1>
             <p class="hero-lead" data-i18n="hero.lead">
-              Pair any local or cloud speech engine with any LLM, discover local Ollama and Whisper servers automatically, write plain Obsidian-ready Markdown, and wipe temporary audio as soon as the note saves. Runs 100% offline or with your own API key.
+              No meeting bot and no paid Pro tier. Auto-detects your Obsidian vaults for 1-click Markdown sync, pairs any local or cloud speech engine with any LLM across 17 presets (zero CORS hacks for Ollama), and wipes temporary audio to 0 B as soon as the note saves.
             </p>
             <div class="hero-actions">
               <a
@@ -164,7 +150,7 @@
                 href="#downloads"
                 data-i18n="hero.ctaPrimary"
               >
-                Download v0.2.0
+                Download v0.2.1
               </a>
               <button
                 type="button"
@@ -195,7 +181,7 @@
               </div>
             </dl>
             <p class="hero-meta" data-i18n="hero.meta">
-              Windows, macOS, and Linux. MIT licensed. Built with Tauri 2 and Rust.
+              Windows, macOS, and Linux. 100% MIT licensed. Full EN &amp; TR desktop UI built with Tauri 2 and Rust.
             </p>
           </div>
 
@@ -402,7 +388,7 @@
                   <div class="route-row">
                     <div class="route-info">
                       <div class="route-label" data-i18n="preview.chatRole">Note generation (Chat)</div>
-                      <div class="route-model mono" id="preview-chat-route">ollama · llama3.1</div>
+                      <div class="route-model mono" id="preview-chat-route">ollama · qwen3.5:9b</div>
                     </div>
                     <span class="route-pill" id="preview-chat-tag" data-i18n="preview.localTag">Local</span>
                   </div>
@@ -410,7 +396,7 @@
                   <div class="route-row">
                     <div class="route-info">
                       <div class="route-label" data-i18n="preview.sttRole">Transcription (STT)</div>
-                      <div class="route-model mono" id="preview-stt-route">local-whisper · whisper-1</div>
+                      <div class="route-model mono" id="preview-stt-route">local-whisper · large-v3-turbo</div>
                     </div>
                     <span class="route-pill" id="preview-stt-tag" data-i18n="preview.localTag">Local</span>
                   </div>
@@ -430,14 +416,14 @@
         </div>
       </section>
 
-      <!-- Real Desktop App Screenshots -->
+      <!-- Real Desktop App Screenshots (Bilingual EN/TR) -->
       <section class="section section-band" id="screenshots">
         <div class="container">
           <div class="gallery-header">
             <div class="section-intro gallery-intro">
               <h2 data-i18n="gallery.title">Inside the desktop app</h2>
               <p data-i18n="gallery.lead">
-                Actual screenshots from the Tauri 2 + Rust desktop build: local meeting detection, plain Markdown notes with callouts and tasks, and automatic localhost Ollama + Whisper discovery.
+                Actual screenshots from the Tauri 2 + Rust desktop app in English and Turkish: local meeting detection, structured Markdown notes with callouts and tasks, and automatic localhost Ollama + Whisper discovery.
               </p>
             </div>
             <div class="gallery-tabs" role="tablist" aria-label="Inside the desktop app" data-i18n-aria="aria.gallery">
@@ -450,7 +436,8 @@
           <figure class="gallery-stage">
             <div class="gallery-frame" data-shot-panel="capture" role="tabpanel">
               <img
-                src="./screenshots/capture.png"
+                data-shot-img="capture"
+                src="./screenshots/en/capture.png"
                 width="1200"
                 height="760"
                 loading="lazy"
@@ -463,7 +450,8 @@
             </div>
             <div class="gallery-frame" data-shot-panel="notes" role="tabpanel" hidden>
               <img
-                src="./screenshots/notes.png"
+                data-shot-img="notes"
+                src="./screenshots/en/notes.png"
                 width="1200"
                 height="760"
                 loading="lazy"
@@ -471,12 +459,13 @@
                 data-i18n-alt="gallery.altNotes"
               />
               <figcaption data-i18n="gallery.capNotes">
-                Structured Markdown notes render GFM callouts, interactive task checkboxes, split-view transcripts, and 7 export formats.
+                Structured Markdown notes render Obsidian callouts, interactive task checkboxes, split-view transcripts, 6 AI transforms, and 8 export formats.
               </figcaption>
             </div>
             <div class="gallery-frame" data-shot-panel="settings" role="tabpanel" hidden>
               <img
-                src="./screenshots/settings.png"
+                data-shot-img="settings"
+                src="./screenshots/en/settings.png"
                 width="1200"
                 height="760"
                 loading="lazy"
@@ -484,15 +473,57 @@
                 data-i18n-alt="gallery.altSettings"
               />
               <figcaption data-i18n="gallery.capSettings">
-                One-click local server discovery probes Ollama, LM Studio, llama.cpp, Jan, and Local Whisper directly over localhost.
+                One-click local server discovery probes Ollama (no OLLAMA_ORIGINS=* hack), LM Studio, llama.cpp, Jan, and Local Whisper directly over localhost.
               </figcaption>
             </div>
           </figure>
         </div>
       </section>
 
+      <!-- Interactive One-Click Template Transformer Showcase -->
+      <section class="section" id="transforms">
+        <div class="container">
+          <div class="section-intro">
+            <h2 data-i18n="transforms.title">One meeting, every update</h2>
+            <p data-i18n="transforms.lead">
+              Turn any saved meeting note into a ready-to-send Slack update, Jira or Linear ticket, follow-up email, executive brief, or Obsidian Markdown file in one click.
+            </p>
+          </div>
+
+          <div class="transform-workbench">
+            <div class="transform-controls">
+              <div class="transform-source-card">
+                <div class="transform-source-title" data-i18n="transforms.sourceTitle">Q4 Checkout &amp; Latency Review</div>
+                <div class="transform-source-meta mono" data-i18n="transforms.sourceMeta">38 min · 3 decisions · 3 action items</div>
+                <p class="transform-source-desc" data-i18n="transforms.sourceDesc">
+                  Pick a target format below to see how MeetBrief reshapes the same local note without re-recording or copying raw transcripts.
+                </p>
+              </div>
+
+              <div class="transform-tabs" role="tablist" aria-label="Output format" data-i18n-aria="aria.transformTabs">
+                <button type="button" class="transform-tab active" role="tab" aria-selected="true" data-tf="slack" data-i18n="transforms.tabSlack">Slack / Teams</button>
+                <button type="button" class="transform-tab" role="tab" aria-selected="false" data-tf="jira" data-i18n="transforms.tabJira">Jira / Linear Ticket</button>
+                <button type="button" class="transform-tab" role="tab" aria-selected="false" data-tf="email" data-i18n="transforms.tabEmail">Follow-up Email</button>
+                <button type="button" class="transform-tab" role="tab" aria-selected="false" data-tf="exec" data-i18n="transforms.tabExec">Executive Brief</button>
+                <button type="button" class="transform-tab" role="tab" aria-selected="false" data-tf="markdown" data-i18n="transforms.tabMarkdown">Obsidian Markdown</button>
+              </div>
+            </div>
+
+            <div class="terminal-box transform-output-box">
+              <div class="terminal-head">
+                <span class="mono terminal-title" id="transform-file-label">slack-update.txt</span>
+                <button type="button" class="copy-btn" id="copy-transform-btn" data-i18n="transforms.copy">
+                  Copy output
+                </button>
+              </div>
+              <pre class="mono transform-pre"><code id="transform-output-code"></code></pre>
+            </div>
+          </div>
+        </div>
+      </section>
+
       <!-- Interactive Privacy & Filesystem Lifecycle -->
-      <section class="section" id="privacy">
+      <section class="section section-band" id="privacy">
         <div class="container">
           <div class="section-intro">
             <h2 data-i18n="privacy.title">Temporary audio disappears when processing ends</h2>
@@ -561,7 +592,7 @@
       </section>
 
       <!-- Interactive Split AI Provider Switchboard + Live config.json -->
-      <section class="section section-band" id="providers">
+      <section class="section" id="providers">
         <div class="container">
           <div class="section-intro">
             <h2 data-i18n="providers.title">Use separate models for notes and transcription</h2>
@@ -587,20 +618,20 @@
               <div class="field">
                 <label for="chat-provider-select" data-i18n="providers.chatLabel">Note generation (Chat)</label>
                 <select id="chat-provider-select">
-                  <option value="ollama" selected data-opt-key="chat.ollama">Ollama (Local)</option>
+                  <option value="ollama" selected data-opt-key="chat.ollama">Ollama (Local · qwen3.5:9b)</option>
                   <option value="lm-studio" data-opt-key="chat.lm-studio">LM Studio (Local)</option>
                   <option value="llama-cpp" data-opt-key="chat.llama-cpp">llama.cpp Server (Local)</option>
-                  <option value="jan" data-opt-key="chat.jan">Jan Local AI (Local)</option>
-                  <option value="openrouter" data-opt-key="chat.openrouter">OpenRouter (200+ LLMs)</option>
-                  <option value="openai" data-opt-key="chat.openai">OpenAI (gpt-4.1)</option>
-                  <option value="anthropic" data-opt-key="chat.anthropic">Anthropic (claude-sonnet-4-5)</option>
-                  <option value="gemini" data-opt-key="chat.gemini">Google Gemini (gemini-2.5-flash)</option>
-                  <option value="groq" data-opt-key="chat.groq">Groq (llama-3.3-70b-versatile)</option>
-                  <option value="deepseek" data-opt-key="chat.deepseek">DeepSeek (deepseek-chat)</option>
-                  <option value="mistral" data-opt-key="chat.mistral">Mistral AI (mistral-large)</option>
+                  <option value="jan" data-opt-key="chat.jan">Jan Local AI (Local · qwen3.5:9b)</option>
+                  <option value="openrouter" data-opt-key="chat.openrouter">OpenRouter (claude-sonnet-5-6)</option>
+                  <option value="openai" data-opt-key="chat.openai">OpenAI (gpt-6.2-sol)</option>
+                  <option value="anthropic" data-opt-key="chat.anthropic">Anthropic (claude-sonnet-5-6)</option>
+                  <option value="gemini" data-opt-key="chat.gemini">Google Gemini (gemini-3.8-flash)</option>
+                  <option value="groq" data-opt-key="chat.groq">Groq (openai/gpt-oss-120b)</option>
+                  <option value="deepseek" data-opt-key="chat.deepseek">DeepSeek (deepseek-flash)</option>
+                  <option value="mistral" data-opt-key="chat.mistral">Mistral AI (mistral-large-latest)</option>
                   <option value="together" data-opt-key="chat.together">Together AI (Llama 3.3)</option>
-                  <option value="xai" data-opt-key="chat.xai">xAI (grok-3)</option>
-                  <option value="azure-openai" data-opt-key="chat.azure-openai">Azure OpenAI</option>
+                  <option value="xai" data-opt-key="chat.xai">xAI (grok-4.7)</option>
+                  <option value="azure-openai" data-opt-key="chat.azure-openai">Azure OpenAI (gpt-6.2-sol)</option>
                   <option value="custom-openai" data-opt-key="chat.custom-openai">Custom (OpenAI-compatible)</option>
                 </select>
               </div>
@@ -608,10 +639,10 @@
               <div class="field">
                 <label for="stt-provider-select" data-i18n="providers.sttLabel">Transcription (STT)</label>
                 <select id="stt-provider-select">
-                  <option value="local-whisper" selected data-opt-key="stt.local-whisper">Local Whisper / Speaches (Local)</option>
+                  <option value="local-whisper" selected data-opt-key="stt.local-whisper">Local Whisper / Speaches (large-v3-turbo)</option>
                   <option value="groq" data-opt-key="stt.groq">Groq (whisper-large-v3-turbo)</option>
                   <option value="openai" data-opt-key="stt.openai">OpenAI (gpt-4o-transcribe)</option>
-                  <option value="gemini" data-opt-key="stt.gemini">Google Gemini (gemini-2.5-flash)</option>
+                  <option value="gemini" data-opt-key="stt.gemini">Google Gemini (gemini-3.8-flash)</option>
                   <option value="together" data-opt-key="stt.together">Together AI (whisper-large-v3)</option>
                   <option value="azure-openai" data-opt-key="stt.azure-openai">Azure OpenAI (whisper)</option>
                   <option value="custom-openai" data-opt-key="stt.custom-openai">Custom STT Endpoint</option>
@@ -638,6 +669,90 @@
               </div>
               <pre class="mono"><code id="config-preview-code"></code></pre>
             </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Honest Competitor Comparison -->
+      <section class="section section-band" id="compare">
+        <div class="container">
+          <div class="section-intro">
+            <h2 data-i18n="compare.title">How MeetBrief compares</h2>
+            <p data-i18n="compare.lead">
+              Built for people who want plain Markdown files on disk, zero audio left behind, and full freedom to mix local and cloud AI models with no subscription wall.
+            </p>
+          </div>
+
+          <div class="table-scroll-wrap" role="region" aria-label="Product comparison" data-i18n-aria="aria.compareTable" tabindex="0">
+            <table class="compare-table">
+              <thead>
+                <tr>
+                  <th scope="col" data-i18n="compare.colFeature">Capability</th>
+                  <th scope="col" class="col-meetbrief">MeetBrief</th>
+                  <th scope="col">Granola</th>
+                  <th scope="col">Meetily</th>
+                  <th scope="col">Hyprnote / Anarlog</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <th scope="row" data-i18n="compare.r1Label">License &amp; pricing</th>
+                  <td class="col-meetbrief" data-i18n="compare.r1Mb">100% MIT · no paid Pro tier</td>
+                  <td data-i18n="compare.r1Granola">Proprietary · paid plans</td>
+                  <td data-i18n="compare.r1Meetily">MIT core + paid Pro tier</td>
+                  <td data-i18n="compare.r1Hypr">Open source + cloud tier</td>
+                </tr>
+                <tr>
+                  <th scope="row" data-i18n="compare.r2Label">Meeting bot joins call</th>
+                  <td class="col-meetbrief" data-i18n="compare.r2Mb">Never (local audio capture)</td>
+                  <td data-i18n="compare.r2Others">No bot</td>
+                  <td data-i18n="compare.r2Others">No bot</td>
+                  <td data-i18n="compare.r2Others">No bot</td>
+                </tr>
+                <tr>
+                  <th scope="row" data-i18n="compare.r3Label">Split Chat + STT models</th>
+                  <td class="col-meetbrief" data-i18n="compare.r3Mb">17 local &amp; cloud presets + live model fetch</td>
+                  <td data-i18n="compare.r3Granola">Managed cloud models</td>
+                  <td data-i18n="compare.r3Meetily">Local Whisper + selected LLM</td>
+                  <td data-i18n="compare.r3Hypr">Local or BYOK endpoints</td>
+                </tr>
+                <tr>
+                  <th scope="row" data-i18n="compare.r4Label">Temporary audio cleanup</th>
+                  <td class="col-meetbrief" data-i18n="compare.r4Mb">Auto-wiped to 0 B after note saves</td>
+                  <td data-i18n="compare.r4Granola">Cloud-processed transcript</td>
+                  <td data-i18n="compare.r4Meetily">Audio files retained locally</td>
+                  <td data-i18n="compare.r4Hypr">Local audio stored</td>
+                </tr>
+                <tr>
+                  <th scope="row" data-i18n="compare.r5Label">Note storage format</th>
+                  <td class="col-meetbrief" data-i18n="compare.r5Mb">Plain Obsidian-ready Markdown files</td>
+                  <td data-i18n="compare.r5Granola">Cloud workspace database</td>
+                  <td data-i18n="compare.r5Meetily">Local SQLite database</td>
+                  <td data-i18n="compare.r5Hypr">Local store with export</td>
+                </tr>
+                <tr>
+                  <th scope="row" data-i18n="compare.rObsLabel">Obsidian Vault sync</th>
+                  <td class="col-meetbrief" data-i18n="compare.rObsMb">Auto-detects vaults (obsidian.json) + 1-click sync</td>
+                  <td data-i18n="compare.rObsGranola">Manual copy / no vault sync</td>
+                  <td data-i18n="compare.rObsMeetily">No native vault detection</td>
+                  <td data-i18n="compare.rObsHypr">Manual folder export</td>
+                </tr>
+                <tr>
+                  <th scope="row" data-i18n="compare.r6Label">Transforms, tasks &amp; exports</th>
+                  <td class="col-meetbrief" data-i18n="compare.r6Mb">6 AI transforms · Global Tasks · 8 exports</td>
+                  <td data-i18n="compare.r6Granola">Templates + share links</td>
+                  <td data-i18n="compare.r6Meetily">Summary + basic export</td>
+                  <td data-i18n="compare.r6Hypr">Templates + export</td>
+                </tr>
+                <tr>
+                  <th scope="row" data-i18n="compare.r7Label">Desktop UI languages</th>
+                  <td class="col-meetbrief" data-i18n="compare.r7Mb">Full English &amp; Turkish (EN / TR)</td>
+                  <td data-i18n="compare.r7Others">English UI</td>
+                  <td data-i18n="compare.r7Others">English UI</td>
+                  <td data-i18n="compare.r7Others">English UI</td>
+                </tr>
+              </tbody>
+            </table>
           </div>
         </div>
       </section>
@@ -679,7 +794,7 @@
                   <span data-i18n="downloads.getWinMsi">Installer .msi</span>
                 </a>
               </div>
-              <span class="dl-meta mono" id="dl-win-meta">v0.2.0 beta</span>
+              <span class="dl-meta mono" id="dl-win-meta">v0.2.1 beta</span>
             </article>
 
             <article class="dl-card" data-os="macos">
@@ -701,7 +816,7 @@
                   <span data-i18n="downloads.macIntel">Intel .dmg</span>
                 </a>
               </div>
-              <span class="dl-meta mono" id="dl-mac-meta">v0.2.0 beta</span>
+              <span class="dl-meta mono" id="dl-mac-meta">v0.2.1 beta</span>
             </article>
 
             <article class="dl-card" data-os="linux">
@@ -727,7 +842,7 @@
                   <span>.rpm</span>
                 </a>
               </div>
-              <span class="dl-meta mono" id="dl-linux-meta">v0.2.0 beta</span>
+              <span class="dl-meta mono" id="dl-linux-meta">v0.2.1 beta</span>
             </article>
           </div>
 
@@ -743,12 +858,18 @@
               <div>
                 <h4 data-i18n="downloads.unsignedMacHead">macOS (Gatekeeper)</h4>
                 <p data-i18n="downloads.unsignedMacBody">
-                  After dragging MeetBrief into /Applications, open System Settings → Privacy &amp; Security → Open Anyway, or clear the quarantine flag in Terminal:
+                  After dragging MeetBrief into /Applications, open System Settings -> Privacy &amp; Security -> Open Anyway, or clear the quarantine flag in Terminal:
                 </p>
                 <pre class="mono unsigned-cmd"><code>xattr -cr /Applications/MeetBrief.app</code></pre>
               </div>
             </div>
           </details>
+
+          <p class="tech-note">
+            <a class="inline-doc-link" data-doc-link="installGuide" href="https://github.com/metsanchez/MeetBrief/blob/main/docs/install-first-run.md" target="_blank" rel="noreferrer" data-i18n="downloads.installGuideLink">
+              Read the full install &amp; first-run guide on GitHub
+            </a>
+          </p>
 
           <div class="dl-terminal-wrap" id="terminal-install">
             <div class="dl-terminal-head">
@@ -782,24 +903,28 @@
             <h2 data-i18n="features.title">Built for real meetings, not demos</h2>
             <dl class="feature-list">
               <div>
-                <dt data-i18n="features.f1Title">Live bookmarks &amp; custom templates</dt>
-                <dd data-i18n="features.f1Desc">Tag highlights, decisions, questions, or tasks mid-call with Ctrl/Cmd+Shift+B and tailor summary prompts to your team.</dd>
+                <dt data-i18n="features.f1Title">Zero-CORS local discovery &amp; auto-fetch models</dt>
+                <dd data-i18n="features.f1Desc">Rust probes local Ollama (no OLLAMA_ORIGINS=* needed on Windows), LM Studio, llama.cpp, Jan, and Whisper directly over loopback, fetches live model lists, and strips reasoning &lt;think&gt; tags on DeepSeek and Qwen3.5.</dd>
               </div>
               <div>
-                <dt data-i18n="features.f2Title">Rich Markdown &amp; interactive tasks</dt>
-                <dd data-i18n="features.f2Desc">GFM tables, callouts, speaker-labeled transcripts, split-view reading, and checkboxes written straight to disk.</dd>
+                <dt data-i18n="features.f2Title">Native Obsidian Vault auto-detection &amp; 8 exports</dt>
+                <dd data-i18n="features.f2Desc">Auto-detects local Obsidian vaults via obsidian.json across Windows, macOS, and Linux for 1-click sync with YAML frontmatter and callouts, plus Markdown, HTML, PDF, Plain Text, Slack/Teams, Jira/Linear, and SRT exports.</dd>
               </div>
               <div>
-                <dt data-i18n="features.f3Title">Chat with notes &amp; global task hub</dt>
-                <dd data-i18n="features.f3Desc">Ask follow-up questions, reformat notes in one click, and track open action items across every meeting in one screen.</dd>
+                <dt data-i18n="features.f3Title">Note AI chat &amp; 6 one-click transforms</dt>
+                <dd data-i18n="features.f3Desc">Ask follow-up questions about any meeting or convert notes into Slack/Teams updates, Jira/Linear tickets, follow-up emails, executive briefs, or EN/TR translations.</dd>
               </div>
               <div>
-                <dt data-i18n="features.f4Title">Obsidian sync &amp; 7 export formats</dt>
-                <dd data-i18n="features.f4Desc">Copy notes to your Obsidian vault or export as Markdown, HTML, PDF, plain text, Slack/Teams text, or SRT subtitles.</dd>
+                <dt data-i18n="features.f4Title">Global Action Items Hub &amp; interactive Markdown</dt>
+                <dd data-i18n="features.f4Desc">Track open tasks across every meeting in one screen, read GFM tables and callouts beside speaker-labeled transcripts, and persist checkboxes straight to disk.</dd>
               </div>
               <div>
-                <dt data-i18n="features.f5Title">Command palette &amp; floating pill</dt>
-                <dd data-i18n="features.f5Desc">Jump to any note or action with Ctrl/Cmd+K and pause, mute, or stop recording from a compact floating bar.</dd>
+                <dt data-i18n="features.f5Title">Audio file import (9 formats) &amp; crash recovery</dt>
+                <dd data-i18n="features.f5Desc">Import MP3, WAV, M4A, OGG, FLAC, WEBM, MP4, AAC, or OPUS files without touching originals, and recover unfinished recordings after unexpected restarts.</dd>
+              </div>
+              <div>
+                <dt data-i18n="features.f6Title">Live bookmarks, custom templates &amp; vocabulary</dt>
+                <dd data-i18n="features.f6Desc">Tag highlights, decisions, or actions mid-call with Ctrl/Cmd+Shift+B, boost domain vocabulary, and switch Dark/Light themes or EN/TR desktop UI anytime.</dd>
               </div>
             </dl>
           </div>
@@ -848,7 +973,7 @@
       <section class="section" id="shortcuts">
         <div class="container install-grid">
           <div>
-            <h2 data-i18n="shortcuts.title">Keyboard shortcuts</h2>
+            <h2 data-i18n="shortcuts.title">Desktop keyboard shortcuts</h2>
             <table class="shortcuts-table">
               <tbody>
                 <tr>
@@ -868,7 +993,7 @@
                   <td><span class="kbd-group"><kbd>Ctrl/Cmd</kbd> <kbd>Shift</kbd> <kbd>B</kbd></span></td>
                 </tr>
                 <tr>
-                  <td data-i18n="shortcuts.palette">Command palette</td>
+                  <td data-i18n="shortcuts.palette">In-app quick jump</td>
                   <td><span class="kbd-group"><kbd>Ctrl/Cmd</kbd> <kbd>K</kbd></span></td>
                 </tr>
                 <tr>
@@ -915,39 +1040,15 @@ npm run build</code></pre>
         <div class="footer-links">
           <a data-repo-link="repo" href="https://github.com/metsanchez/MeetBrief" target="_blank" rel="noreferrer">GitHub</a>
           <a data-repo-link="releases" href="https://github.com/metsanchez/MeetBrief/releases" target="_blank" rel="noreferrer" data-i18n="footer.releases">Releases</a>
-          <a data-repo-link="readmeTr" href="https://github.com/metsanchez/MeetBrief/blob/main/README.tr.md" target="_blank" rel="noreferrer">Türkçe README</a>
-          <a data-repo-link="security" href="https://github.com/metsanchez/MeetBrief/blob/main/SECURITY.md" target="_blank" rel="noreferrer" data-i18n="footer.security">Security</a>
+          <a data-doc-link="readme" href="https://github.com/metsanchez/MeetBrief/blob/main/README.md" target="_blank" rel="noreferrer" data-i18n="footer.readme">README</a>
+          <a data-doc-link="installGuide" href="https://github.com/metsanchez/MeetBrief/blob/main/docs/install-first-run.md" target="_blank" rel="noreferrer" data-i18n="footer.installGuide">Install Guide</a>
+          <a data-doc-link="security" href="https://github.com/metsanchez/MeetBrief/blob/main/SECURITY.md" target="_blank" rel="noreferrer" data-i18n="footer.security">Security</a>
+          <a data-doc-link="contributing" href="https://github.com/metsanchez/MeetBrief/blob/main/CONTRIBUTING.md" target="_blank" rel="noreferrer" data-i18n="footer.contributing">Contributing</a>
+          <a data-doc-link="conduct" href="https://github.com/metsanchez/MeetBrief/blob/main/CODE_OF_CONDUCT.md" target="_blank" rel="noreferrer" data-i18n="footer.conduct">Code of Conduct</a>
           <a data-repo-link="changelog" href="https://github.com/metsanchez/MeetBrief/blob/main/CHANGELOG.md" target="_blank" rel="noreferrer" data-i18n="footer.changelog">Changelog</a>
         </div>
       </div>
     </footer>
-
-    <!-- Interactive Command Palette Modal (Ctrl+K / Cmd+K) -->
-    <div class="cmd-overlay" id="cmd-overlay" hidden>
-      <div class="cmd-dialog" role="dialog" aria-modal="true" aria-label="Command palette" data-i18n-aria="aria.cmdDialog">
-        <div class="cmd-search-row">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <circle cx="11" cy="11" r="8"></circle>
-            <path d="m21 21-4.3-4.3"></path>
-          </svg>
-          <input type="text" id="cmd-input" placeholder="Search actions..." autocomplete="off" spellcheck="false" />
-          <kbd>Esc</kbd>
-          <button
-            type="button"
-            class="cmd-close-btn"
-            id="cmd-close-btn"
-            aria-label="Close command palette"
-            data-i18n-aria="aria.closeCmd"
-          >
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M18 6 6 18"></path>
-              <path d="m6 6 12 12"></path>
-            </svg>
-          </button>
-        </div>
-        <div class="cmd-list" id="cmd-list" role="listbox"></div>
-      </div>
-    </div>
 
     <div class="site-toast" id="site-toast" role="status" aria-live="polite" hidden></div>
 

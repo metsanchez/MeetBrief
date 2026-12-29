@@ -1,37 +1,57 @@
 # Changelog
 
-Bu proje [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) formatını ve [Semantic Versioning](https://semver.org/) yaklaşımını takip eder.
+All notable changes to MeetBrief are documented in this file.
+This project follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
+
+## [0.2.1] — 2026-12-29
+
+### Added
+
+- Full **English & Turkish (EN / TR)** desktop UI localization with live sidebar language switcher and Settings selector
+- Upgraded AI note extraction prompts (anti-hallucination grounding, speaker attribution, localized EN/TR Markdown formatting, JSON repair + structured Markdown fallback)
+- Enhanced one-click template transforms (**Slack / Teams**, **Jira / Linear**, **Follow-up Email**, **Executive Brief**, **EN / TR Translation**) and hardened **8 export formats** (Markdown, standalone HTML, PDF, plain text, Slack/Teams, Jira/Linear 1-click copy, SRT subtitles, Obsidian Vault auto-detect & sync)
+- Native Rust loopback discovery & HTTP proxy (`discover_local_ai_servers`, `local_http_request`) eliminating WebView2 CORS 403 blocks against Ollama (no `OLLAMA_ORIGINS=*` needed on Windows) and local Whisper servers, plus live model fetching from providers and automatic `<think>` tag stripping for reasoning models (DeepSeek / Qwen3.5)
+- Bilingual GitHub community docs (`README`, `SECURITY`, `CONTRIBUTING`, `CODE_OF_CONDUCT`, `docs/install-first-run`) in both English and Turkish
+- Recording consent reminder (KVKK / GDPR) in the Capture screen and Privacy docs
+
+### Changed
+
+- Hardened `.github/workflows/release.yml` with dedicated Apple Silicon (`macos-14` / `aarch64-apple-darwin`) and Intel (`macos-15` / `x86_64-apple-darwin`) jobs, keyed Rust caches, `CI: true`, and `macOS.minimumSystemVersion: "12.0"`
+- Fixed responsive desktop layouts across narrow windows (`480px`–`1280px`), Settings 2-column collapse at `<=980px`, and opaque toast readability
+- Removed discontinued Skype detector (now 15 active meeting apps: 6 desktop + 9 browser) and refreshed default model presets (`gpt-6.2-sol`, `claude-sonnet-5-6`, `gemini-3.8-flash`, `openai/gpt-oss-120b`, `deepseek-flash`, `grok-4.7`, `qwen3.5:9b`, `large-v3-turbo`) alongside live auto-fetch from every provider
+- Redesigned GitHub Pages site (`site/`) with authentic EN/TR desktop screenshots, interactive one-click transform showcase, competitor comparison table, and WCAG AA contrast compliance
 
 ## [0.2.0] — 2026-12-28
 
 ### Added
 
-- Geçici ses kayıtlarının not üretimi bittikten sonra cihazdan otomatik silinmesi ve içe aktarılan dış dosyaların korunması
-- 17 bulut ve yerel yapay zeka sağlayıcısı (OpenAI, Anthropic, Gemini, OpenRouter, Groq, DeepSeek, Mistral, Together, xAI, Azure, Custom, Ollama, LM Studio, llama.cpp, Jan, Yerel Whisper)
-- Not üretimi ve transkripsiyon için birbirinden bağımsız sağlayıcı ve model seçimi
-- 16 masaüstü ve tarayıcı toplantı uygulaması algılama (Windows'ta bloklamayan Win32 API'leri)
-- Canlı yer imleri, özel toplantı şablonları, notla sohbet, farklı formatlarda yeniden özetleme ve tüm notlardaki görevleri toplayan Görevler ekranı
-- Studio Koyu / Editöryal Açık temalar, komut paleti (`Ctrl/Cmd+K`), yüzen mini kayıt çubuğu ve kurulum sihirbazı
-- MeetBrief uygulama logosu, masaüstü/web ikonları, İngilizce/Türkçe GitHub dokümantasyonu ve GitHub Pages sitesi
+- Automatic temporary audio cleanup after saving Markdown notes, keeping externally imported audio untouched
+- 17 cloud and local AI provider presets (OpenAI, Anthropic, Gemini, OpenRouter, Groq, DeepSeek, Mistral, Together, xAI, Azure, Custom, Ollama, LM Studio, llama.cpp, Jan, Local Whisper)
+- Independent Split Chat/STT provider and model selection
+- Desktop and browser meeting detection (non-blocking Win32 APIs on Windows)
+- Live bookmarks, custom meeting templates, Note AI chat, reformatting, and Global Action Items Hub
+- Studio Dark & Editorial Light themes, Command Palette (`Ctrl/Cmd+K`), floating recording pill, and setup wizard
+- MeetBrief branding, icons, bilingual documentation, and GitHub Pages website
 
 ### Changed
 
-- Ayarlar ekranında API anahtarı boşken de genel tercihlerin kaydedilebilmesi ve net geri bildirim/toast sistemi
-- Windows'ta arka plan komutlarının ana UI thread'ini bloklamayacak şekilde `spawn_blocking` üzerine taşınması
-- GitHub Releases workflow'una Windows, macOS (Apple Silicon + Intel) ve Linux hedefleri eklendi
+- Allowed saving general settings with an empty API key and improved toast feedback
+- Moved blocking Windows background commands onto `spawn_blocking` off the UI thread
+- Added Windows, macOS, and Linux release targets to GitHub Actions
 
 ## [0.1.0] — 2026-04-10
 
 ### Added
 
-- Çevrimiçi toplantılar için masaüstü not uygulaması (Tauri 2 + React)
-- Sistem sesi (loopback) ve mikrofon kaydı
-- OpenAI-uyumlu API üzerinden transkripsiyon ve yapılandırılmış not üretimi
-- Yerel Markdown notları ve isteğe bağlı Obsidian vault kopyası
-- Global kısayollar ve sistem tepsisi entegrasyonu
+- Initial local-first desktop meeting notes app (Tauri 2 + React)
+- System audio (loopback) and microphone capture
+- OpenAI-compatible transcription and structured note generation
+- Local Markdown notes and optional Obsidian vault sync
+- Global shortcuts and system tray integration
 
-[Unreleased]: https://github.com/metsanchez/meetbrief/compare/v0.2.0...HEAD
-[0.2.0]: https://github.com/metsanchez/meetbrief/compare/v0.1.0...v0.2.0
-[0.1.0]: https://github.com/metsanchez/meetbrief/releases/tag/v0.1.0
+[Unreleased]: https://github.com/metsanchez/MeetBrief/compare/v0.2.1...HEAD
+[0.2.1]: https://github.com/metsanchez/MeetBrief/compare/v0.2.0...v0.2.1
+[0.2.0]: https://github.com/metsanchez/MeetBrief/compare/v0.1.0...v0.2.0
+[0.1.0]: https://github.com/metsanchez/MeetBrief/releases/tag/v0.1.0

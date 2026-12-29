@@ -389,11 +389,36 @@ describe("localDiscovery service", () => {
 
     expect(
       filterAndRankModelsForRole(
-        ["whisper-1", "gpt-4o-transcribe", "gpt-4o-mini", "gpt-4o", "text-embedding-3-large"],
+        [
+          "whisper-1",
+          "gpt-4o-transcribe",
+          "gpt-4o-mini",
+          "gpt-4o",
+          "gpt-5-mini",
+          "gpt-5",
+          "gpt-6.2-sol",
+          "gpt-6-luna",
+          "text-embedding-3-large",
+        ],
         "openai",
         "chat"
       )
-    ).toEqual(["gpt-4o", "gpt-4o-mini"]);
+    ).toEqual([
+      "gpt-6.2-sol",
+      "gpt-6-luna",
+      "gpt-5",
+      "gpt-4o",
+      "gpt-5-mini",
+      "gpt-4o-mini",
+    ]);
+
+    expect(
+      filterAndRankModelsForRole(
+        ["llama-3.3-70b-versatile", "openai/gpt-oss-120b", "mixtral-8x7b-32768"],
+        "groq",
+        "chat"
+      ).slice(0, 2)
+    ).toEqual(["openai/gpt-oss-120b", "llama-3.3-70b-versatile"]);
 
     expect(
       filterAndRankModelsForRole(
@@ -405,11 +430,25 @@ describe("localDiscovery service", () => {
 
     expect(
       filterAndRankModelsForRole(
-        ["claude-3-5-haiku-20241022", "claude-sonnet-4-20250514", "claude-opus-4-20250514"],
+        [
+          "claude-3-5-haiku-20241022",
+          "claude-sonnet-4-20250514",
+          "claude-fable-5-2",
+          "claude-opus-5-6",
+          "claude-sonnet-5-6",
+        ],
         "anthropic",
         "chat"
-      )[0]
-    ).toBe("claude-sonnet-4-20250514");
+      ).slice(0, 3)
+    ).toEqual(["claude-sonnet-5-6", "claude-opus-5-6", "claude-fable-5-2"]);
+
+    expect(
+      filterAndRankModelsForRole(
+        ["gemini-2.5-flash", "gemini-3.8-flash", "gemini-4-flash"],
+        "gemini",
+        "chat"
+      )
+    ).toEqual(["gemini-4-flash", "gemini-3.8-flash", "gemini-2.5-flash"]);
 
     const unauthFetch = vi.fn(async () => jsonResponse({ error: "bad key" }, 401)) as unknown as typeof fetch;
     const unauthRes = await fetchProviderModelsDetailed(

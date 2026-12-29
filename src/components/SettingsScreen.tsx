@@ -29,7 +29,14 @@ import type {
   OutputLanguage,
   ThemeMode,
   TranscriptionLanguage,
+  UiLanguage,
 } from "../types";
+import {
+  getLocalizedProviderDisplayName,
+  getLocalizedProviderNote,
+  getLocalizedServerName,
+  useI18n,
+} from "../i18n";
 import {
   applyProviderSelection,
   applyTranscriptionProviderSelection,
@@ -80,49 +87,21 @@ type SectionId =
   | "sec-storage"
   | "sec-appearance";
 
-const NAV_SECTIONS: { id: SectionId; label: string; icon: typeof Mic }[] = [
-  { id: "sec-recording", label: "Kayıt & Algılama", icon: Mic },
-  { id: "sec-language", label: "Dil & Şablonlar", icon: Languages },
-  { id: "sec-ai", label: "Yapay Zeka (API)", icon: Cpu },
-  { id: "sec-storage", label: "Depolama & Obsidian", icon: FolderOpen },
-  { id: "sec-appearance", label: "Görünüm & Kısayollar", icon: Palette },
+const NAV_SECTION_META: {
+  id: SectionId;
+  key: "recording" | "language" | "ai" | "storage" | "appearance";
+  icon: typeof Mic;
+}[] = [
+  { id: "sec-recording", key: "recording", icon: Mic },
+  { id: "sec-language", key: "language", icon: Languages },
+  { id: "sec-ai", key: "ai", icon: Cpu },
+  { id: "sec-storage", key: "storage", icon: FolderOpen },
+  { id: "sec-appearance", key: "appearance", icon: Palette },
 ];
 
-const BUILTIN_MEETING_TYPES: { value: MeetingType; label: string }[] = [
-  { value: "general", label: "Genel" },
-  { value: "standup", label: "Standup" },
-  { value: "retrospective", label: "Retrospektif" },
-  { value: "one-on-one", label: "1:1" },
-  { value: "planning", label: "Planlama" },
-];
-
-const TRANSCRIPTION_LANGUAGES: { value: TranscriptionLanguage; label: string }[] = [
-  { value: "tr", label: "Türkçe" },
-  { value: "auto", label: "Otomatik Algıla" },
-  { value: "en", label: "English" },
-  { value: "de", label: "Deutsch" },
-  { value: "fr", label: "Français" },
-  { value: "es", label: "Español" },
-];
-
-const OUTPUT_LANGUAGES: { value: OutputLanguage; label: string }[] = [
-  { value: "tr", label: "Türkçe" },
-  { value: "en", label: "English" },
-  { value: "auto", label: "Transkript Dilinde" },
-];
-
-const THEME_OPTIONS: { value: ThemeMode; label: string; desc: string }[] = [
-  {
-    value: "dark",
-    label: "Studio Koyu",
-    desc: "Düşük ışıkta odaklı, yüksek kontrastlı stüdyo arayüzü",
-  },
-  {
-    value: "light",
-    label: "Editöryal Açık",
-    desc: "Gündüz çalışması için temiz, kağıt hissi veren görünüm",
-  },
-];
+const BUILTIN_MEETING_TYPE_KEYS: Array<
+  "general" | "standup" | "retrospective" | "one-on-one" | "planning"
+> = ["general", "standup", "retrospective", "one-on-one", "planning"];
 
 async function detectObsidianVaults(): Promise<ObsidianVault[]> {
   try {
@@ -212,8 +191,11 @@ export function SettingsScreen({
 
   draftRef.current = draft;
 
+  const { lang, t } = useI18n(draft.uiLanguage ?? config.uiLanguage);
+
   const isMac = isMacPlatform();
   const activeTheme: ThemeMode = draft.theme === "light" ? "light" : "dark";
+  const activeUiLang: UiLanguage = lang;
   const isDirty = useMemo(
     () => JSON.stringify(draft) !== JSON.stringify(config),
     [draft, config]
@@ -227,35 +209,70 @@ export function SettingsScreen({
   const activeTxPreset = getProviderPreset(
     draft.transcriptionProviderId ?? "local-whisper"
   );
+  const navSections = NAV_SECTION_META.map((sec) => ({
+    ...sec,
+    label: t.settings.nav[sec.key],
+  }));
+  const transcriptionLanguages: { value: TranscriptionLanguage; label: string }[] = [
+    { value: "tr", label: "Türkçe" },
+    { value: "auto", label: t.settings.txLangAuto },
+    { value: "en", label: "English" },
+    { value: "de", label: "Deutsch" },
+    { value: "fr", label: "Français" },
+    { value: "es", label: "Español" },
+  ];
+  const outputLanguages: { value: OutputLanguage; label: string }[] = [
+    { value: "tr", label: "Türkçe" },
+    { value: "en", label: "English" },
+    { value: "auto", label: t.settings.outputLangAuto },
+  ];
+  const themeOptions: { value: ThemeMode; label: string; desc: string }[] = [
+    {
+      value: "dark",
+      label: t.settings.themes.dark.label,
+      desc: t.settings.themes.dark.desc,
+    },
+    {
+      value: "light",
+      label: t.settings.themes.light.label,
+      desc: t.settings.themes.light.desc,
+    },
+  ];
   const allMeetingTypes = [
-    ...BUILTIN_MEETING_TYPES,
-    ...(draft.customTemplates ?? []).map((t) => ({ value: t.id, label: t.name })),
+    ...BUILTIN_MEETING_TYPE_KEYS.map((key) => ({
+      value: key as MeetingType,
+      label: t.recording.meetingTypes[key],
+    })),
+    ...(draft.customTemplates ?? []).map((tpl) => ({
+      value: tpl.id,
+      label: tpl.name,
+    })),
   ];
 
   const shortcutRows = [
     {
-      label: "Kaydı Başlat / Durdur",
-      scope: "Global",
+      label: t.settings.shortcutStartStop,
+      scope: t.settings.scopeGlobal,
       keys: isMac ? ["⌘", "⇧", "R"] : ["Ctrl", "Shift", "R"],
     },
     {
-      label: "Kaydı Duraklat / Devam Et",
-      scope: "Global",
+      label: t.settings.shortcutPauseResume,
+      scope: t.settings.scopeGlobal,
       keys: isMac ? ["⌘", "⇧", "P"] : ["Ctrl", "Shift", "P"],
     },
     {
-      label: "Mikrofonu Sessize Al / Aç",
-      scope: "Global",
+      label: t.settings.shortcutMute,
+      scope: t.settings.scopeGlobal,
       keys: isMac ? ["⌘", "⇧", "M"] : ["Ctrl", "Shift", "M"],
     },
     {
-      label: "Önemli An (Yer İmi) Ekle",
-      scope: "Global",
+      label: t.settings.shortcutBookmark,
+      scope: t.settings.scopeGlobal,
       keys: isMac ? ["⌘", "⇧", "B"] : ["Ctrl", "Shift", "B"],
     },
     {
-      label: "Komut Paletini Aç",
-      scope: "Uygulama içi",
+      label: t.settings.shortcutPalette,
+      scope: t.settings.scopeInApp,
       keys: isMac ? ["⌘", "K"] : ["Ctrl", "K"],
     },
   ];
@@ -306,7 +323,7 @@ export function SettingsScreen({
 
   useEffect(() => {
     if (typeof IntersectionObserver === "undefined") return;
-    const elements = NAV_SECTIONS.map((s) => document.getElementById(s.id)).filter(
+    const elements = NAV_SECTION_META.map((s) => document.getElementById(s.id)).filter(
       (el): el is HTMLElement => Boolean(el)
     );
     if (elements.length === 0) return;
@@ -399,9 +416,7 @@ export function SettingsScreen({
       setDiscoveredServers(Array.isArray(found) ? found : []);
     } catch (e) {
       setDiscoveredServers([]);
-      setLocalScanError(
-        (e as Error).message || "Yerel sunucu taraması sırasında bir hata oluştu."
-      );
+      setLocalScanError((e as Error).message || t.settings.scanErrorFallback);
     } finally {
       setScanningLocal(false);
       setLocalScanDone(true);
@@ -410,6 +425,11 @@ export function SettingsScreen({
 
   function handleConnectDiscoveredServer(server: DiscoveredLocalServer) {
     const preferredModel = server.runningModels?.[0] ?? server.models[0];
+    const displayServerName = getLocalizedServerName(
+      server.providerId,
+      server.name,
+      lang
+    );
     setConnectedServerId(server.id);
     if (server.kind === "transcription") {
       setDraft((prev) => ({
@@ -431,7 +451,7 @@ export function SettingsScreen({
       setTxConnectionOk(null);
       setTxConnectionMsg("");
       onNotify?.(
-        `${server.name}${preferredModel ? ` (${preferredModel})` : ""} ayarlara uygulandı — kalıcı olması için Kaydet'e basın`,
+        t.settings.serverAppliedToast(displayServerName, preferredModel),
         "info"
       );
       return;
@@ -466,7 +486,7 @@ export function SettingsScreen({
     setConnectionOk(null);
     setConnectionMsg("");
     onNotify?.(
-      `${server.name}${preferredModel ? ` (${preferredModel})` : ""} ayarlara uygulandı — kalıcı olması için Kaydet'e basın`,
+      t.settings.serverAppliedToast(displayServerName, preferredModel),
       "info"
     );
   }
@@ -527,14 +547,12 @@ export function SettingsScreen({
         if (isChat) {
           setChatModels([]);
           setChatModelsMsg(
-            result.error ||
-              (opts?.silent ? "" : "Model listesi boş döndü.")
+            result.error || (opts?.silent ? "" : t.settings.modelsEmpty)
           );
         } else {
           setTxModels([]);
           setTxModelsMsg(
-            result.error ||
-              (opts?.silent ? "" : "Model listesi boş döndü.")
+            result.error || (opts?.silent ? "" : t.settings.modelsEmpty)
           );
         }
         return;
@@ -571,11 +589,11 @@ export function SettingsScreen({
           });
           setChatModelsMsg(
             existingModel
-              ? `${existingModel} bu sağlayıcıda mevcut değil — otomatik olarak ${bestModel} seçildi. Kaydet'e basın.`
-              : `${models.length} kullanılabilir model yüklendi (${bestModel} seçildi).`
+              ? t.settings.modelAutoReplaced(existingModel, bestModel)
+              : t.settings.modelsLoadedWithPick(models.length, bestModel)
           );
         } else {
-          setChatModelsMsg(`${models.length} kullanılabilir model yüklendi.`);
+          setChatModelsMsg(t.settings.modelsLoaded(models.length));
         }
       } else {
         setTxModels(models);
@@ -600,16 +618,16 @@ export function SettingsScreen({
           });
           setTxModelsMsg(
             existingTxModel
-              ? `${existingTxModel} bu sağlayıcıda mevcut değil — otomatik olarak ${bestModel} seçildi. Kaydet'e basın.`
-              : `${models.length} kullanılabilir model yüklendi (${bestModel} seçildi).`
+              ? t.settings.modelAutoReplaced(existingTxModel, bestModel)
+              : t.settings.modelsLoadedWithPick(models.length, bestModel)
           );
         } else {
-          setTxModelsMsg(`${models.length} kullanılabilir model yüklendi.`);
+          setTxModelsMsg(t.settings.modelsLoaded(models.length));
         }
       }
     } catch (e) {
       if (reqId !== reqRef.current) return;
-      const errMsg = (e as Error).message || "Modeller alınamadı.";
+      const errMsg = (e as Error).message || t.settings.modelsFetchFailed;
       if (isChat) setChatModelsMsg(errMsg);
       else setTxModelsMsg(errMsg);
     } finally {
@@ -684,8 +702,8 @@ export function SettingsScreen({
   ]);
 
   function validateForSave(): Record<string, string> {
-    const main = validateProviderSettings(draft);
-    const tx = validateTranscriptionSettings(draft);
+    const main = validateProviderSettings(draft, lang);
+    const tx = validateTranscriptionSettings(draft, lang);
     const nextErrors: Record<string, string> = { ...main.errors, ...tx.errors };
 
     // Allow saving general preferences before an API key is configured.
@@ -721,10 +739,11 @@ export function SettingsScreen({
   }
 
   async function handleTestConnection() {
-    const main = validateProviderSettings(draft);
+    const main = validateProviderSettings(draft, lang);
     setErrors((prev) => ({ ...prev, ...main.errors }));
     if (!main.ok) {
-      const firstErr = Object.values(main.errors)[0] ?? "Bağlantı ayarları geçersiz.";
+      const firstErr =
+        Object.values(main.errors)[0] ?? t.settings.invalidConnectionSettings;
       setConnectionOk(false);
       setConnectionMsg(firstErr);
       return;
@@ -733,7 +752,7 @@ export function SettingsScreen({
     setConnectionMsg("");
     setConnectionOk(null);
     try {
-      const result = await testSettingsConnection(draft);
+      const result = await testSettingsConnection(draft, undefined, lang);
       setConnectionOk(result.ok);
       setConnectionMsg(result.message);
       if (result.ok) {
@@ -748,14 +767,17 @@ export function SettingsScreen({
   }
 
   async function handleTestTxConnection() {
-    const tx = validateTranscriptionSettings({
-      ...draft,
-      useSeparateTranscriptionProvider: true,
-    });
+    const tx = validateTranscriptionSettings(
+      {
+        ...draft,
+        useSeparateTranscriptionProvider: true,
+      },
+      lang
+    );
     setErrors((prev) => ({ ...prev, ...tx.errors }));
     if (!tx.ok) {
       const firstErr =
-        Object.values(tx.errors)[0] ?? "Transkripsiyon ayarları geçersiz.";
+        Object.values(tx.errors)[0] ?? t.settings.invalidTxSettings;
       setTxConnectionOk(false);
       setTxConnectionMsg(firstErr);
       return;
@@ -764,7 +786,7 @@ export function SettingsScreen({
     setTxConnectionMsg("");
     setTxConnectionOk(null);
     try {
-      const result = await testTranscriptionConnection(draft);
+      const result = await testTranscriptionConnection(draft, undefined, lang);
       setTxConnectionOk(result.ok);
       setTxConnectionMsg(result.message);
       if (result.ok) {
@@ -789,11 +811,11 @@ export function SettingsScreen({
       });
       if (selected) {
         setDraft((prev) => ({ ...prev, [field]: selected }));
-        onNotify?.("Klasör seçildi — kaydetmek için Kaydet'e basın", "info");
+        onNotify?.(t.settings.folderSelectedToast, "info");
       }
     } catch (e) {
       console.warn("Directory picker failed:", e);
-      onNotify?.("Klasör seçici açılamadı.", "error");
+      onNotify?.(t.settings.folderPickerFailed, "error");
     }
   }
 
@@ -809,17 +831,17 @@ export function SettingsScreen({
     }));
     setNewTplName("");
     setNewTplInstructions("");
-    onNotify?.(`"${name}" şablonu eklendi — kaydetmek için Kaydet'e basın`, "info");
+    onNotify?.(t.settings.templateAddedToast(name), "info");
   }
 
   function handleDeleteTemplate(id: string) {
     setDraft((prev) => ({
       ...prev,
-      customTemplates: (prev.customTemplates ?? []).filter((t) => t.id !== id),
+      customTemplates: (prev.customTemplates ?? []).filter((tpl) => tpl.id !== id),
       defaultMeetingType:
         prev.defaultMeetingType === id ? "general" : prev.defaultMeetingType,
     }));
-    onNotify?.("Şablon kaldırıldı — kaydetmek için Kaydet'e basın", "info");
+    onNotify?.(t.settings.templateRemovedToast, "info");
   }
 
   function handleRevert() {
@@ -829,7 +851,7 @@ export function SettingsScreen({
     setSaved(false);
     setConnectedServerId(null);
     document.documentElement.dataset.theme = latestConfigThemeRef.current;
-    onNotify?.("Kaydedilmemiş değişiklikler geri alındı", "info");
+    onNotify?.(t.settings.revertedToast, "info");
   }
 
   const handleSave = async () => {
@@ -838,7 +860,7 @@ export function SettingsScreen({
     const errorEntries = Object.entries(validationErrors);
     if (errorEntries.length > 0) {
       const [firstKey, firstMsg] = errorEntries[0];
-      const msg = `Kaydedilemedi: ${firstMsg}`;
+      const msg = t.settings.saveCannot(firstMsg);
       setSaved(false);
       setSaveError(msg);
       onNotify?.(msg, "error");
@@ -857,7 +879,7 @@ export function SettingsScreen({
       const result = await onSave(draft);
       if (result === false) {
         setSaved(false);
-        setSaveError("Ayarlar kaydedilemedi. Lütfen tekrar deneyin.");
+        setSaveError(t.settings.saveFailedGeneric);
         return;
       }
       setSaved(true);
@@ -869,7 +891,7 @@ export function SettingsScreen({
     } catch (e) {
       const msg = e instanceof Error ? e.message : String(e);
       setSaved(false);
-      setSaveError(`Ayarlar kaydedilemedi: ${msg}`);
+      setSaveError(t.settings.saveFailedWithMsg(msg));
     } finally {
       setSaving(false);
     }
@@ -881,10 +903,8 @@ export function SettingsScreen({
     <div className="screen settings-screen">
       <header className="settings-header settings-header-row">
         <div>
-          <h1>Ayarlar</h1>
-          <p className="settings-subtitle">
-            Kayıt kaynakları, yapay zeka sağlayıcıları, depolama yolları ve arayüz tercihleri.
-          </p>
+          <h1>{t.settings.title}</h1>
+          <p className="settings-subtitle">{t.settings.subtitle}</p>
         </div>
         {onOpenOnboarding && (
           <button
@@ -893,15 +913,15 @@ export function SettingsScreen({
             onClick={onOpenOnboarding}
           >
             <Wand2 size={14} strokeWidth={1.75} aria-hidden="true" />
-            <span>Kurulum Sihirbazı</span>
+            <span>{t.settings.setupWizardBtn}</span>
           </button>
         )}
       </header>
 
       <div className="settings-layout">
-        <nav className="settings-rail" aria-label="Ayar kategorileri">
-          <div className="settings-rail-label">Kategoriler</div>
-          {NAV_SECTIONS.map((section) => {
+        <nav className="settings-rail" aria-label={t.settings.categoriesAria}>
+          <div className="settings-rail-label">{t.settings.categoriesLabel}</div>
+          {navSections.map((section) => {
             const Icon = section.icon;
             const isActive = activeSection === section.id;
             return (
@@ -930,16 +950,16 @@ export function SettingsScreen({
               </span>
               <div className="settings-section-heading">
                 <h2 className="settings-section-title">
-                  Kayıt &amp; Algılama Yapılandırması
+                  {t.settings.secRecordingTitle}
                 </h2>
                 <p className="settings-section-desc">
-                  Ses kaynakları, transkripsiyon çalışma modu ve toplantı algılama tercihleri.
+                  {t.settings.secRecordingDesc}
                 </p>
               </div>
             </div>
 
             <div className="settings-group">
-              <label id="record-mode-label">Kayıt Modu</label>
+              <label id="record-mode-label">{t.settings.recordModeLabel}</label>
               <div
                 className="settings-segmented"
                 role="radiogroup"
@@ -952,7 +972,7 @@ export function SettingsScreen({
                   className={`settings-segmented-btn ${draft.useLoopback ? "active" : ""}`}
                   onClick={() => setDraft({ ...draft, useLoopback: true })}
                 >
-                  Toplantı Modu
+                  {t.settings.recordModeMeeting}
                 </button>
                 <button
                   type="button"
@@ -961,19 +981,21 @@ export function SettingsScreen({
                   className={`settings-segmented-btn ${!draft.useLoopback ? "active" : ""}`}
                   onClick={() => setDraft({ ...draft, useLoopback: false })}
                 >
-                  Sadece Mikrofon
+                  {t.settings.recordModeMicOnly}
                 </button>
               </div>
               <p className="settings-hint">
                 {draft.useLoopback
-                  ? "Hem karşı tarafın sesini (sistem sesi) hem de sizin sesinizi (mikrofon) aynı anda yakalar."
-                  : "Yalnızca mikrofon kaydı — sadece kendi sesiniz kaydedilir."}
+                  ? t.settings.recordModeMeetingHint
+                  : t.settings.recordModeMicHint}
               </p>
             </div>
 
             {audioDevices.filter((d) => !d.is_loopback).length > 0 && (
               <div className="settings-group">
-                <label htmlFor="settings-input-device">Mikrofon</label>
+                <label htmlFor="settings-input-device">
+                  {t.settings.micLabel}
+                </label>
                 <select
                   id="settings-input-device"
                   value={draft.selectedInputDevice || ""}
@@ -985,24 +1007,24 @@ export function SettingsScreen({
                   }
                   className="settings-select"
                 >
-                  <option value="">Varsayılan Mikrofon</option>
+                  <option value="">{t.settings.defaultMic}</option>
                   {audioDevices
                     .filter((d) => !d.is_loopback)
                     .map((d) => (
                       <option key={d.id} value={d.id}>
                         {d.name}
-                        {d.is_default ? " (varsayılan)" : ""}
+                        {d.is_default ? t.settings.defaultTag : ""}
                       </option>
                     ))}
                 </select>
-                <p className="settings-hint">
-                  Kayıtta kullanılacak mikrofon cihazını seçin.
-                </p>
+                <p className="settings-hint">{t.settings.micHint}</p>
               </div>
             )}
 
             <div className="settings-group">
-              <label id="transcription-mode-label">Transkripsiyon Modu</label>
+              <label id="transcription-mode-label">
+                {t.settings.txModeLabel}
+              </label>
               <div
                 className="settings-segmented"
                 role="radiogroup"
@@ -1015,7 +1037,7 @@ export function SettingsScreen({
                   className={`settings-segmented-btn ${draft.liveTranscription ? "active" : ""}`}
                   onClick={() => setDraft({ ...draft, liveTranscription: true })}
                 >
-                  Arka Plan (Hızlı)
+                  {t.settings.txModeBackground}
                 </button>
                 <button
                   type="button"
@@ -1024,19 +1046,19 @@ export function SettingsScreen({
                   className={`settings-segmented-btn ${!draft.liveTranscription ? "active" : ""}`}
                   onClick={() => setDraft({ ...draft, liveTranscription: false })}
                 >
-                  Klasik
+                  {t.settings.txModeClassic}
                 </button>
               </div>
               <p className="settings-hint">
                 {draft.liveTranscription
-                  ? "Kayıt sırasında chunk'lar arka planda transkribe edilir. Toplantı bitince sadece not üretimi beklenir."
-                  : "Tüm transkripsiyon ve not üretimi toplantı bittikten sonra yapılır."}
+                  ? t.settings.txModeBgHint
+                  : t.settings.txModeClassicHint}
               </p>
             </div>
 
             <div className="settings-group">
               <label id="default-meeting-type-label">
-                Varsayılan Toplantı Türü
+                {t.settings.defaultMeetingTypeLabel}
               </label>
               <div
                 className="settings-segmented wrap"
@@ -1063,7 +1085,7 @@ export function SettingsScreen({
                 ))}
               </div>
               <p className="settings-hint">
-                Not üretiminde kullanılacak varsayılan toplantı şablonu.
+                {t.settings.defaultMeetingTypeHint}
               </p>
             </div>
 
@@ -1083,11 +1105,9 @@ export function SettingsScreen({
                     })
                   }
                 />
-                <span>Toplantı uygulaması algılandığında bildirim gönder</span>
+                <span>{t.settings.meetingNotifyLabel}</span>
               </label>
-              <p className="settings-hint">
-                Zoom, Microsoft Teams, Discord, Slack, Webex veya Google Meet açıldığında tek seferlik hatırlatma gösterir.
-              </p>
+              <p className="settings-hint">{t.settings.meetingNotifyHint}</p>
             </div>
           </section>
 
@@ -1099,17 +1119,17 @@ export function SettingsScreen({
               </span>
               <div className="settings-section-heading">
                 <h2 className="settings-section-title">
-                  Dil &amp; Özel Şablonlar
+                  {t.settings.secLanguageTitle}
                 </h2>
                 <p className="settings-section-desc">
-                  Konuşma tanıma dili, üretilen not dili ve özel toplantı prompt şablonları.
+                  {t.settings.secLanguageDesc}
                 </p>
               </div>
             </div>
 
             <div className="settings-row-2">
               <div className="settings-group">
-                <label htmlFor="settings-tx-lang">Transkripsiyon Dili</label>
+                <label htmlFor="settings-tx-lang">{t.settings.txLangLabel}</label>
                 <select
                   id="settings-tx-lang"
                   value={draft.transcriptionLanguage ?? "tr"}
@@ -1121,7 +1141,7 @@ export function SettingsScreen({
                   }
                   className="settings-select"
                 >
-                  {TRANSCRIPTION_LANGUAGES.map((l) => (
+                  {transcriptionLanguages.map((l) => (
                     <option key={l.value} value={l.value}>
                       {l.label}
                     </option>
@@ -1130,7 +1150,9 @@ export function SettingsScreen({
               </div>
 
               <div className="settings-group">
-                <label htmlFor="settings-output-lang">Not Çıktı Dili</label>
+                <label htmlFor="settings-output-lang">
+                  {t.settings.outputLangLabel}
+                </label>
                 <select
                   id="settings-output-lang"
                   value={draft.outputLanguage ?? "tr"}
@@ -1142,7 +1164,7 @@ export function SettingsScreen({
                   }
                   className="settings-select"
                 >
-                  {OUTPUT_LANGUAGES.map((l) => (
+                  {outputLanguages.map((l) => (
                     <option key={l.value} value={l.value}>
                       {l.label}
                     </option>
@@ -1152,7 +1174,7 @@ export function SettingsScreen({
             </div>
 
             <div className="settings-group">
-              <label htmlFor="settings-vocab">Özel Terim Sözlüğü</label>
+              <label htmlFor="settings-vocab">{t.settings.vocabLabel}</label>
               <textarea
                 id="settings-vocab"
                 className="settings-textarea"
@@ -1161,15 +1183,13 @@ export function SettingsScreen({
                 onChange={(e) =>
                   setDraft({ ...draft, customVocabulary: e.target.value })
                 }
-                placeholder="Örn. MeetBrief, Kubernetes, OKR, Q4, Acme Corp"
+                placeholder={t.settings.vocabPlaceholder}
               />
-              <p className="settings-hint">
-                Kısaltmalar, ürün adları, teknik terimler veya şirket isimlerini virgülle ayırarak girin. Whisper transkripsiyon doğruluğunu belirgin şekilde artırır.
-              </p>
+              <p className="settings-hint">{t.settings.vocabHint}</p>
             </div>
 
             <div className="settings-group">
-              <label>Özel Toplantı Şablonları</label>
+              <label>{t.settings.customTemplatesLabel}</label>
               {(draft.customTemplates ?? []).length > 0 && (
                 <ul className="settings-template-list">
                   {(draft.customTemplates ?? []).map((tpl) => (
@@ -1184,10 +1204,10 @@ export function SettingsScreen({
                         type="button"
                         className="settings-btn-danger"
                         onClick={() => handleDeleteTemplate(tpl.id)}
-                        aria-label={`${tpl.name} şablonunu sil`}
+                        aria-label={t.settings.deleteTemplateAria(tpl.name)}
                       >
                         <Trash2 size={14} strokeWidth={1.75} aria-hidden="true" />
-                        <span>Sil</span>
+                        <span>{t.common.delete}</span>
                       </button>
                     </li>
                   ))}
@@ -1200,15 +1220,15 @@ export function SettingsScreen({
                   className="settings-input"
                   value={newTplName}
                   onChange={(e) => setNewTplName(e.target.value)}
-                  placeholder="Şablon adı (örn. Müşteri Görüşmesi)"
-                  aria-label="Yeni şablon adı"
+                  placeholder={t.settings.newTplNamePlaceholder}
+                  aria-label={t.settings.newTplNameAria}
                 />
                 <textarea
                   className="settings-textarea"
                   value={newTplInstructions}
                   onChange={(e) => setNewTplInstructions(e.target.value)}
-                  placeholder="AI için özel yönergeler (örn. Müşteri beklentileri, bütçe ve sonraki adımları vurgula)"
-                  aria-label="Yeni şablon yönergeleri"
+                  placeholder={t.settings.newTplInstructionsPlaceholder}
+                  aria-label={t.settings.newTplInstructionsAria}
                   rows={2}
                 />
                 <button
@@ -1218,7 +1238,7 @@ export function SettingsScreen({
                   disabled={!newTplName.trim() || !newTplInstructions.trim()}
                 >
                   <Plus size={14} strokeWidth={1.75} aria-hidden="true" />
-                  <span>+ Şablon Ekle</span>
+                  <span>{t.settings.addTemplateBtn}</span>
                 </button>
               </div>
             </div>
@@ -1232,11 +1252,9 @@ export function SettingsScreen({
               </span>
               <div className="settings-section-heading">
                 <h2 className="settings-section-title">
-                  API Yapılandırması — Not Üretimi (Chat)
+                  {t.settings.secAiTitle}
                 </h2>
-                <p className="settings-section-desc">
-                  Bulut veya yerel yapay zeka modelleriyle not üretimi ve transkripsiyon bağlantıları.
-                </p>
+                <p className="settings-section-desc">{t.settings.secAiDesc}</p>
               </div>
             </div>
 
@@ -1244,10 +1262,10 @@ export function SettingsScreen({
               <div className="discovery-header">
                 <div>
                   <strong className="settings-subsection-title">
-                    Yerel Sunucu Keşfi
+                    {t.settings.localDiscoveryTitle}
                   </strong>
                   <p className="settings-hint">
-                    Ollama, LM Studio, llama.cpp, Jan veya Speaches/Whisper sunucularını otomatik bulup tek tıkla bağlayın.
+                    {t.settings.localDiscoveryDesc}
                   </p>
                 </div>
                 <button
@@ -1267,7 +1285,9 @@ export function SettingsScreen({
                     <Radar size={14} strokeWidth={1.75} aria-hidden="true" />
                   )}
                   <span>
-                    {scanningLocal ? "Taranıyor…" : "Yerel Sunucuları Tara"}
+                    {scanningLocal
+                      ? t.settings.scanning
+                      : t.settings.scanLocalServers}
                   </span>
                 </button>
               </div>
@@ -1282,22 +1302,29 @@ export function SettingsScreen({
                         className={`discovery-card ${isConnected ? "connected" : ""}`}
                       >
                         <div className="discovery-card-meta">
-                          <strong>{server.name}</strong>
+                          <strong>
+                            {getLocalizedServerName(
+                              server.providerId,
+                              server.name,
+                              lang
+                            )}
+                          </strong>
                           <span className="settings-hint mono">
                             {server.baseUrl}
                           </span>
                           <span className="discovery-card-badge">
                             {server.kind === "transcription"
-                              ? "Transkripsiyon"
+                              ? t.settings.kindTranscription
                               : server.kind === "both"
-                                ? "Chat + Transkripsiyon"
-                                : "Chat"}{" "}
-                            · {server.models.length} model
+                                ? t.settings.kindBoth
+                                : t.settings.kindChat}{" "}
+                            · {t.common.modelCount(server.models.length)}
                           </span>
                           {server.runningModels &&
                             server.runningModels.length > 0 && (
                               <span className="settings-success">
-                                Çalışıyor: {server.runningModels.join(", ")}
+                                {t.settings.runningPrefix}
+                                {server.runningModels.join(", ")}
                               </span>
                             )}
                           {server.models.length > 0 && (
@@ -1317,10 +1344,10 @@ export function SettingsScreen({
                           {isConnected ? (
                             <>
                               <Check size={13} strokeWidth={2.25} aria-hidden="true" />
-                              <span>Seçildi</span>
+                              <span>{t.settings.selected}</span>
                             </>
                           ) : (
-                            <span>Bağlan</span>
+                            <span>{t.settings.connect}</span>
                           )}
                         </button>
                       </div>
@@ -1336,14 +1363,14 @@ export function SettingsScreen({
               )}
 
               {localScanDone && !localScanError && discoveredServers.length === 0 && (
-                <p className="settings-hint">
-                  Çalışan yerel yapay zeka sunucusu bulunamadı (Ollama 11434, LM Studio 1234, llama.cpp 9931/8080, Jan 1337, Yerel Whisper 8000 kontrol edildi).
-                </p>
+                <p className="settings-hint">{t.settings.noLocalServersFound}</p>
               )}
             </div>
 
             <div className="settings-group">
-              <label htmlFor="settings-provider">Sağlayıcı</label>
+              <label htmlFor="settings-provider">
+                {t.settings.providerLabel}
+              </label>
               <select
                 id="settings-provider"
                 value={draft.providerId ?? "openai"}
@@ -1352,19 +1379,28 @@ export function SettingsScreen({
               >
                 {chatPresets.map((p) => (
                   <option key={p.id} value={p.id}>
-                    {p.displayName}
-                    {!p.featured ? " (legacy)" : ""}
+                    {getLocalizedProviderDisplayName(p.id, p.displayName, lang)}
+                    {!p.featured ? t.common.legacySuffix : ""}
                   </option>
                 ))}
               </select>
               {activePreset?.notes && (
-                <p className="settings-hint">{activePreset.notes}</p>
+                <p className="settings-hint">
+                  {getLocalizedProviderNote(
+                    activePreset.id,
+                    activePreset.notes,
+                    lang
+                  )}
+                </p>
               )}
             </div>
 
             <div className="settings-group">
               <label htmlFor="settings-api-key">
-                API Key{activePreset?.auth.style === "none" ? " (opsiyonel)" : ""}
+                {t.settings.apiKeyLabel}
+                {activePreset?.auth.style === "none"
+                  ? t.settings.apiKeyOptionalSuffix
+                  : ""}
               </label>
               <div className="settings-input-row">
                 <input
@@ -1377,8 +1413,8 @@ export function SettingsScreen({
                   }}
                   placeholder={
                     activePreset?.auth.style === "none"
-                      ? "Yerel sunucu için gerekmez"
-                      : "API anahtarı"
+                      ? t.settings.apiKeyLocalPlaceholder
+                      : t.settings.apiKeyPlaceholder
                   }
                   className={`settings-input mono ${errors.apiKey ? "input-error" : ""}`}
                 />
@@ -1386,7 +1422,7 @@ export function SettingsScreen({
                   type="button"
                   className="settings-btn-icon"
                   onClick={() => setShowApiKey((v) => !v)}
-                  aria-label="API anahtarını göster/gizle"
+                  aria-label={t.settings.toggleApiKeyAria}
                   aria-pressed={showApiKey}
                 >
                   {showApiKey ? (
@@ -1400,7 +1436,9 @@ export function SettingsScreen({
             </div>
 
             <div className="settings-group">
-              <label htmlFor="settings-api-url">API Base URL</label>
+              <label htmlFor="settings-api-url">
+                {t.settings.apiBaseUrlLabel}
+              </label>
               <input
                 id="settings-api-url"
                 type="text"
@@ -1421,7 +1459,9 @@ export function SettingsScreen({
 
             <div className="settings-row-2">
               <div className="settings-group">
-                <label htmlFor="settings-chat-model">Chat modeli</label>
+                <label htmlFor="settings-chat-model">
+                  {t.settings.chatModelLabel}
+                </label>
                 <div className="model-fetch-row">
                   {chatModels.length > 0 && !customChatModelMode ? (
                     <select
@@ -1449,7 +1489,8 @@ export function SettingsScreen({
                       {draft.chatModel &&
                         !chatModels.includes(draft.chatModel) && (
                           <option value={draft.chatModel}>
-                            {draft.chatModel} (mevcut)
+                            {draft.chatModel}
+                            {t.settings.currentModelSuffix}
                           </option>
                         )}
                       {chatModels.map((model) => (
@@ -1458,7 +1499,7 @@ export function SettingsScreen({
                         </option>
                       ))}
                       <option value={CUSTOM_MODEL_OPTION}>
-                        Özel model adı gir...
+                        {t.settings.customModelOption}
                       </option>
                     </select>
                   ) : (
@@ -1484,7 +1525,7 @@ export function SettingsScreen({
                     className="settings-btn-icon btn-fetch-models"
                     onClick={handleFetchChatModels}
                     disabled={fetchingChatModels}
-                    aria-label="Chat modellerini getir"
+                    aria-label={t.settings.fetchChatModelsAria}
                   >
                     <RefreshCw
                       size={14}
@@ -1492,7 +1533,11 @@ export function SettingsScreen({
                       className={fetchingChatModels ? "timeline-spinner" : ""}
                       aria-hidden="true"
                     />
-                    <span>{chatModels.length > 0 ? "Yenile" : "Modelleri Getir"}</span>
+                    <span>
+                      {chatModels.length > 0
+                        ? t.common.refresh
+                        : t.settings.fetchModels}
+                    </span>
                   </button>
                 </div>
                 {customChatModelMode && chatModels.length > 0 && (
@@ -1501,7 +1546,7 @@ export function SettingsScreen({
                     className="settings-btn-secondary"
                     onClick={() => setCustomChatModelMode(false)}
                   >
-                    <span>Listeden seç</span>
+                    <span>{t.settings.selectFromList}</span>
                   </button>
                 )}
                 {chatModelsMsg && (
@@ -1516,7 +1561,7 @@ export function SettingsScreen({
                 activePreset?.capabilities.transcription !== false && (
                   <div className="settings-group">
                     <label htmlFor="settings-transcription-model">
-                      Transkripsiyon modeli
+                      {t.settings.txModelLabel}
                     </label>
                     {chatModels.length > 0 &&
                     draft.providerId === "gemini" &&
@@ -1544,7 +1589,8 @@ export function SettingsScreen({
                         {draft.transcriptionModel &&
                           !chatModels.includes(draft.transcriptionModel) && (
                             <option value={draft.transcriptionModel}>
-                              {draft.transcriptionModel} (mevcut)
+                              {draft.transcriptionModel}
+                              {t.settings.currentModelSuffix}
                             </option>
                           )}
                         {chatModels.map((model) => (
@@ -1553,7 +1599,7 @@ export function SettingsScreen({
                           </option>
                         ))}
                         <option value={CUSTOM_MODEL_OPTION}>
-                          Özel model adı gir...
+                          {t.settings.customModelOption}
                         </option>
                       </select>
                     ) : (
@@ -1577,7 +1623,9 @@ export function SettingsScreen({
 
             {activePreset?.requiresApiVersion && (
               <div className="settings-group">
-                <label htmlFor="settings-azure-version">Azure API version</label>
+                <label htmlFor="settings-azure-version">
+                  {t.settings.azureVersionLabel}
+                </label>
                 <input
                   id="settings-azure-version"
                   type="text"
@@ -1596,10 +1644,12 @@ export function SettingsScreen({
                 className="settings-btn-secondary"
                 onClick={handleTestConnection}
                 disabled={testing}
-                aria-label="Bağlantıyı test et"
+                aria-label={t.settings.testConnection}
               >
                 <Plug size={14} strokeWidth={1.75} aria-hidden="true" />
-                <span>{testing ? "Test ediliyor…" : "Bağlantıyı test et"}</span>
+                <span>
+                  {testing ? t.settings.testing : t.settings.testConnection}
+                </span>
               </button>
               {connectionMsg && (
                 <p
@@ -1622,16 +1672,14 @@ export function SettingsScreen({
                   checked={Boolean(draft.useSeparateTranscriptionProvider)}
                   onChange={(e) => handleToggleSeparateTx(e.target.checked)}
                 />
-                <span>
-                  Transkripsiyon için ayrı sağlayıcı kullan (örn. Anthropic + Groq / Ollama + Yerel Whisper)
-                </span>
+                <span>{t.settings.separateTxToggle}</span>
               </label>
 
               {draft.useSeparateTranscriptionProvider && (
                 <div className="settings-split-fields">
                   <div className="settings-group">
                     <label htmlFor="settings-tx-provider">
-                      Transkripsiyon Sağlayıcısı
+                      {t.settings.txProviderLabel}
                     </label>
                     <select
                       id="settings-tx-provider"
@@ -1641,19 +1689,31 @@ export function SettingsScreen({
                     >
                       {txPresets.map((p) => (
                         <option key={p.id} value={p.id}>
-                          {p.displayName}
+                          {getLocalizedProviderDisplayName(
+                            p.id,
+                            p.displayName,
+                            lang
+                          )}
                         </option>
                       ))}
                     </select>
                     {activeTxPreset?.notes && (
-                      <p className="settings-hint">{activeTxPreset.notes}</p>
+                      <p className="settings-hint">
+                        {getLocalizedProviderNote(
+                          activeTxPreset.id,
+                          activeTxPreset.notes,
+                          lang
+                        )}
+                      </p>
                     )}
                   </div>
 
                   <div className="settings-group">
                     <label htmlFor="settings-tx-api-key">
-                      Transkripsiyon API Key
-                      {activeTxPreset?.auth.style === "none" ? " (opsiyonel)" : ""}
+                      {t.settings.txApiKeyLabel}
+                      {activeTxPreset?.auth.style === "none"
+                        ? t.settings.apiKeyOptionalSuffix
+                        : ""}
                     </label>
                     <div className="settings-input-row">
                       <input
@@ -1674,8 +1734,8 @@ export function SettingsScreen({
                         }}
                         placeholder={
                           activeTxPreset?.auth.style === "none"
-                            ? "Yerel sunucu için gerekmez"
-                            : "Transkripsiyon API anahtarı"
+                            ? t.settings.apiKeyLocalPlaceholder
+                            : t.settings.txApiKeyPlaceholder
                         }
                         className={`settings-input mono ${
                           errors.transcriptionApiKey ? "input-error" : ""
@@ -1685,7 +1745,7 @@ export function SettingsScreen({
                         type="button"
                         className="settings-btn-icon"
                         onClick={() => setShowTxApiKey((v) => !v)}
-                        aria-label="Transkripsiyon API anahtarını göster/gizle"
+                        aria-label={t.settings.toggleTxApiKeyAria}
                         aria-pressed={showTxApiKey}
                       >
                         {showTxApiKey ? (
@@ -1712,7 +1772,7 @@ export function SettingsScreen({
 
                   <div className="settings-group">
                     <label htmlFor="settings-tx-api-url">
-                      Transkripsiyon Base URL
+                      {t.settings.txBaseUrlLabel}
                     </label>
                     <input
                       id="settings-tx-api-url"
@@ -1746,7 +1806,7 @@ export function SettingsScreen({
 
                   <div className="settings-group">
                     <label htmlFor="settings-tx-model">
-                      Transkripsiyon modeli
+                      {t.settings.txModelLabel}
                     </label>
                     <div className="model-fetch-row">
                       {txModels.length > 0 && !customTxModelMode ? (
@@ -1781,7 +1841,8 @@ export function SettingsScreen({
                           {draft.transcriptionModel &&
                             !txModels.includes(draft.transcriptionModel) && (
                               <option value={draft.transcriptionModel}>
-                                {draft.transcriptionModel} (mevcut)
+                                {draft.transcriptionModel}
+                                {t.settings.currentModelSuffix}
                               </option>
                             )}
                           {txModels.map((model) => (
@@ -1790,7 +1851,7 @@ export function SettingsScreen({
                             </option>
                           ))}
                           <option value={CUSTOM_MODEL_OPTION}>
-                            Özel model adı gir...
+                            {t.settings.customModelOption}
                           </option>
                         </select>
                       ) : (
@@ -1821,7 +1882,7 @@ export function SettingsScreen({
                         className="settings-btn-icon btn-fetch-models"
                         onClick={handleFetchTxModels}
                         disabled={fetchingTxModels}
-                        aria-label="Transkripsiyon modellerini getir"
+                        aria-label={t.settings.fetchTxModelsAria}
                       >
                         <RefreshCw
                           size={14}
@@ -1829,7 +1890,11 @@ export function SettingsScreen({
                           className={fetchingTxModels ? "timeline-spinner" : ""}
                           aria-hidden="true"
                         />
-                        <span>{txModels.length > 0 ? "Yenile" : "Modelleri Getir"}</span>
+                        <span>
+                          {txModels.length > 0
+                            ? t.common.refresh
+                            : t.settings.fetchModels}
+                        </span>
                       </button>
                     </div>
                     {customTxModelMode && txModels.length > 0 && (
@@ -1838,7 +1903,7 @@ export function SettingsScreen({
                         className="settings-btn-secondary"
                         onClick={() => setCustomTxModelMode(false)}
                       >
-                        <span>Listeden seç</span>
+                        <span>{t.settings.selectFromList}</span>
                       </button>
                     )}
                     {txModelsMsg && (
@@ -1854,7 +1919,7 @@ export function SettingsScreen({
                   {activeTxPreset?.requiresApiVersion && (
                     <div className="settings-group">
                       <label htmlFor="settings-tx-azure-version">
-                        Transkripsiyon Azure API version
+                        {t.settings.txAzureVersionLabel}
                       </label>
                       <input
                         id="settings-tx-azure-version"
@@ -1877,13 +1942,13 @@ export function SettingsScreen({
                       className="settings-btn-secondary"
                       onClick={handleTestTxConnection}
                       disabled={txTesting}
-                      aria-label="Transkripsiyon bağlantısını test et"
+                      aria-label={t.settings.testTxConnectionAria}
                     >
                       <Plug size={14} strokeWidth={1.75} aria-hidden="true" />
                       <span>
                         {txTesting
-                          ? "Test ediliyor…"
-                          : "Transkripsiyon Bağlantısını Test Et"}
+                          ? t.settings.testing
+                          : t.settings.testTxConnection}
                       </span>
                     </button>
                     {txConnectionMsg && (
@@ -1910,16 +1975,18 @@ export function SettingsScreen({
               </span>
               <div className="settings-section-heading">
                 <h2 className="settings-section-title">
-                  Depolama &amp; Obsidian
+                  {t.settings.secStorageTitle}
                 </h2>
                 <p className="settings-section-desc">
-                  Toplantı notlarının ve ham ses kayıtlarının saklandığı klasörler.
+                  {t.settings.secStorageDesc}
                 </p>
               </div>
             </div>
 
             <div className="settings-group">
-              <label htmlFor="settings-notes-dir">Notlar Dizini</label>
+              <label htmlFor="settings-notes-dir">
+                {t.settings.notesDirLabel}
+              </label>
               <div className="settings-input-row">
                 <input
                   id="settings-notes-dir"
@@ -1934,18 +2001,20 @@ export function SettingsScreen({
                   type="button"
                   className="settings-btn-icon"
                   onClick={() =>
-                    handleBrowseDir("notesDir", "Notlar dizinini seç")
+                    handleBrowseDir("notesDir", t.settings.notesDirPickerTitle)
                   }
-                  aria-label="Notlar dizini seç"
+                  aria-label={t.settings.notesDirAria}
                 >
                   <FolderOpen size={15} strokeWidth={1.75} aria-hidden="true" />
-                  <span>Gözat</span>
+                  <span>{t.common.browse}</span>
                 </button>
               </div>
             </div>
 
             <div className="settings-group">
-              <label htmlFor="settings-recordings-dir">Kayıtlar Dizini</label>
+              <label htmlFor="settings-recordings-dir">
+                {t.settings.recordingsDirLabel}
+              </label>
               <div className="settings-input-row">
                 <input
                   id="settings-recordings-dir"
@@ -1960,12 +2029,15 @@ export function SettingsScreen({
                   type="button"
                   className="settings-btn-icon"
                   onClick={() =>
-                    handleBrowseDir("recordingsDir", "Kayıtlar dizinini seç")
+                    handleBrowseDir(
+                      "recordingsDir",
+                      t.settings.recordingsDirPickerTitle
+                    )
                   }
-                  aria-label="Kayıtlar dizini seç"
+                  aria-label={t.settings.recordingsDirAria}
                 >
                   <FolderOpen size={15} strokeWidth={1.75} aria-hidden="true" />
-                  <span>Gözat</span>
+                  <span>{t.common.browse}</span>
                 </button>
               </div>
             </div>
@@ -1973,12 +2045,16 @@ export function SettingsScreen({
             <div className="settings-subsection-divider" />
 
             <div className="settings-subsection-heading">
-              <h3 className="settings-subsection-title">Obsidian Entegrasyonu</h3>
+              <h3 className="settings-subsection-title">
+                {t.settings.obsidianTitle}
+              </h3>
             </div>
 
             {vaults.length > 0 ? (
               <div className="settings-group">
-                <label htmlFor="settings-obsidian-vault">Vault Seçin</label>
+                <label htmlFor="settings-obsidian-vault">
+                  {t.settings.obsidianVaultSelectLabel}
+                </label>
                 <select
                   id="settings-obsidian-vault"
                   value={draft.obsidianVaultPath || ""}
@@ -1990,7 +2066,7 @@ export function SettingsScreen({
                   }
                   className="settings-select"
                 >
-                  <option value="">Kapalı — Obsidian&apos;a gönderme</option>
+                  <option value="">{t.settings.obsidianOffOption}</option>
                   {vaults.map((v) => (
                     <option key={v.path} value={v.path}>
                       {v.name}
@@ -1999,13 +2075,17 @@ export function SettingsScreen({
                 </select>
                 <p className="settings-hint">
                   {draft.obsidianVaultPath
-                    ? `Notlar "${getBasename(draft.obsidianVaultPath)}" vault'una otomatik kopyalanacak.`
-                    : "Bir vault seçerseniz notlar otomatik olarak Obsidian'a kopyalanır."}
+                    ? t.settings.obsidianSelectedHint(
+                        getBasename(draft.obsidianVaultPath)
+                      )
+                    : t.settings.obsidianUnselectedHint}
                 </p>
               </div>
             ) : (
               <div className="settings-group">
-                <label htmlFor="settings-obsidian">Vault Yolu (opsiyonel)</label>
+                <label htmlFor="settings-obsidian">
+                  {t.settings.obsidianManualLabel}
+                </label>
                 <div className="settings-input-row">
                   <input
                     id="settings-obsidian"
@@ -2024,21 +2104,22 @@ export function SettingsScreen({
                     type="button"
                     className="settings-btn-icon"
                     onClick={() =>
-                      handleBrowseDir("obsidianVaultPath", "Obsidian Vault seç")
+                      handleBrowseDir(
+                        "obsidianVaultPath",
+                        t.settings.obsidianPickerTitle
+                      )
                     }
-                    aria-label="Obsidian Vault seç"
+                    aria-label={t.settings.obsidianPickerTitle}
                   >
                     <FolderOpen
                       size={15}
                       strokeWidth={1.75}
                       aria-hidden="true"
                     />
-                    <span>Gözat</span>
+                    <span>{t.common.browse}</span>
                   </button>
                 </div>
-                <p className="settings-hint">
-                  Obsidian kurulu değil veya vault bulunamadı. Manuel yol girebilir veya seçebilirsiniz.
-                </p>
+                <p className="settings-hint">{t.settings.obsidianManualHint}</p>
               </div>
             )}
           </section>
@@ -2051,22 +2132,51 @@ export function SettingsScreen({
               </span>
               <div className="settings-section-heading">
                 <h2 className="settings-section-title">
-                  Görünüm &amp; Kısayollar
+                  {t.settings.secAppearanceTitle}
                 </h2>
                 <p className="settings-section-desc">
-                  Uygulama teması ve sistem geneli klavye kısayolları.
+                  {t.settings.secAppearanceDesc}
                 </p>
               </div>
             </div>
 
             <div className="settings-group">
-              <label id="theme-selector-label">Tema</label>
+              <label id="ui-language-label">{t.settings.uiLanguageLabel}</label>
+              <div
+                className="settings-segmented"
+                role="radiogroup"
+                aria-labelledby="ui-language-label"
+              >
+                <button
+                  type="button"
+                  role="radio"
+                  aria-checked={activeUiLang === "en"}
+                  className={`settings-segmented-btn ${activeUiLang === "en" ? "active" : ""}`}
+                  onClick={() => setDraft({ ...draft, uiLanguage: "en" })}
+                >
+                  English
+                </button>
+                <button
+                  type="button"
+                  role="radio"
+                  aria-checked={activeUiLang === "tr"}
+                  className={`settings-segmented-btn ${activeUiLang === "tr" ? "active" : ""}`}
+                  onClick={() => setDraft({ ...draft, uiLanguage: "tr" })}
+                >
+                  Türkçe
+                </button>
+              </div>
+              <p className="settings-hint">{t.settings.uiLanguageHint}</p>
+            </div>
+
+            <div className="settings-group">
+              <label id="theme-selector-label">{t.settings.themeLabel}</label>
               <div
                 className="settings-theme-grid"
                 role="radiogroup"
-                aria-label="Uygulama teması"
+                aria-label={t.settings.themeGroupAria}
               >
-                {THEME_OPTIONS.map((option) => {
+                {themeOptions.map((option) => {
                   const selected = activeTheme === option.value;
                   return (
                     <button
@@ -2129,13 +2239,13 @@ export function SettingsScreen({
                   }}
                 >
                   <Keyboard size={15} strokeWidth={1.75} aria-hidden="true" />
-                  <span>Klavye Kısayolları</span>
+                  <span>{t.settings.shortcutsTitle}</span>
                 </h3>
               </div>
 
               <table
                 className="settings-shortcuts-table"
-                aria-label="Klavye kısayolları"
+                aria-label={t.settings.shortcutsAria}
               >
                 <tbody>
                   {shortcutRows.map((row) => (
@@ -2190,15 +2300,15 @@ export function SettingsScreen({
           ) : saved ? (
             <>
               <Check size={15} strokeWidth={2} aria-hidden="true" />
-              <span>Ayarlar kaydedildi ve uygulandı.</span>
+              <span>{t.settings.statusSaved}</span>
             </>
           ) : isDirty ? (
             <>
               <span className="settings-dirty-dot" aria-hidden="true" />
-              <span>Kaydedilmemiş değişiklikler var.</span>
+              <span>{t.settings.statusDirty}</span>
             </>
           ) : (
-            <span>Tüm ayarlar güncel.</span>
+            <span>{t.settings.statusClean}</span>
           )}
         </span>
 
@@ -2210,7 +2320,7 @@ export function SettingsScreen({
               className="settings-btn-secondary"
             >
               <RotateCcw size={14} strokeWidth={1.75} aria-hidden="true" />
-              <span>Geri Al</span>
+              <span>{t.settings.revertBtn}</span>
             </button>
           )}
           <button
@@ -2218,7 +2328,7 @@ export function SettingsScreen({
             onClick={handleSave}
             disabled={saving}
             className={`settings-save-btn ${saved ? "saved" : ""}`}
-            aria-label="Ayarları kaydet"
+            aria-label={t.settings.saveAria}
           >
             {saving ? (
               <>
@@ -2228,15 +2338,15 @@ export function SettingsScreen({
                   className="timeline-spinner"
                   aria-hidden="true"
                 />
-                <span>Kaydediliyor…</span>
+                <span>{t.common.saving}</span>
               </>
             ) : saved ? (
               <>
                 <Check size={15} strokeWidth={2} aria-hidden="true" />
-                <span>Kaydedildi ✓</span>
+                <span>{t.common.savedCheck}</span>
               </>
             ) : (
-              <span>Kaydet</span>
+              <span>{t.common.save}</span>
             )}
           </button>
         </div>

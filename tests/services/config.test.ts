@@ -177,6 +177,28 @@ describe("loadConfigWithMigration", () => {
     expect(cfg.recordingsDir).toBe("/Users/alice/.meetbrief/recordings");
   });
 
+  it("preserves valid uiLanguage (en/tr) and discards invalid uiLanguage values", async () => {
+    const cfgPath = "/Users/alice/.meetbrief/config.json";
+
+    const { fs: fsEn } = createMemoryFs({
+      [cfgPath]: JSON.stringify({ uiLanguage: "en" }),
+    });
+    const cfgEn = await loadConfigWithMigration({
+      homeDir: async () => "/Users/alice",
+      fs: fsEn,
+    });
+    expect(cfgEn.uiLanguage).toBe("en");
+
+    const { fs: fsInvalid } = createMemoryFs({
+      [cfgPath]: JSON.stringify({ uiLanguage: "fr" }),
+    });
+    const cfgInvalid = await loadConfigWithMigration({
+      homeDir: async () => "/Users/alice",
+      fs: fsInvalid,
+    });
+    expect(cfgInvalid.uiLanguage).toBeUndefined();
+  });
+
   it.each([
     {
       label: "readTextFile throws",

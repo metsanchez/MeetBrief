@@ -1,32 +1,36 @@
-# Güvenlik Politikası
+# Security Policy
 
-## Desteklenen sürümler
+🌐 **English** · [Türkçe](./SECURITY.tr.md)
 
-| Sürüm | Destek |
-| ----- | ------ |
-| 0.1.x | Aktif (public beta) |
+## Supported Versions
 
-## Güvenlik açığı bildirimi
+| Version | Support |
+| :--- | :--- |
+| 0.2.x | Active (public beta) |
+| < 0.2.0 | Not supported |
 
-Lütfen güvenlik sorunlarını **genel GitHub issue** olarak açmayın.
+## Reporting a Vulnerability
 
-Tercih edilen yol:
+Please do **not** open a public GitHub issue for security vulnerabilities.
 
-1. GitHub’da bu repo için **Private vulnerability advisory** oluşturun, veya
-2. Bakımcıya özel bir kanal üzerinden bildirin (repo sahibi profili / güvenli iletişim).
+Preferred channels:
 
-Bildirimde mümkünse şunları ekleyin:
+1. Open a **Private vulnerability advisory** in this repository's GitHub Security tab, or
+2. Contact the maintainer privately via the repository owner's profile.
 
-- Etkilenen sürüm / commit
-- Yeniden üretim adımları (zararsız PoC)
-- Etki değerlendirmesi (yerel veri, API anahtarı sızıntısı, RCE vb.)
+When reporting, please include:
 
-## Uygulama modeli (özet)
+- Affected version or commit hash
+- Step-by-step reproduction instructions (safe proof of concept)
+- Impact assessment (local data exposure, credential leakage, command execution, etc.)
 
-MeetBrief masaüstü bir istemcidir:
+## Application Security Model
 
-- API anahtarları **kullanıcının kendi BYOK** anahtarlarıdır; uygulama bunları yerel `~/.meetbrief/config.json` içinde saklar.
-- Ses kayıtları ve notlar varsayılan olarak **yerel diskte** tutulur.
-- Transkripsiyon ve not üretimi, kullanıcının yapılandırdığı OpenAI-uyumlu uç noktaya gider.
+MeetBrief is a local-first desktop client with no MeetBrief backend, accounts, or telemetry:
 
-Anahtarları, kayıtları veya `config.json` dosyasını asla PR / issue / log’a eklemeyin.
+- **Temporary audio is automatically deleted:** Recording chunks are written temporarily under `~/.meetbrief/recordings/` only while processing runs, and are removed automatically as soon as the Markdown note saves (or when recording is cancelled). Externally imported audio files are never deleted.
+- **Plain local notes:** Meeting notes and transcripts are saved locally under `~/.meetbrief/notes/`.
+- **Bring Your Own Key (BYOK) or 100% offline:** Requests are sent strictly to the cloud provider or local server (`Ollama`, `LM Studio`, `llama.cpp`, `Jan`, `Local Whisper`) that you configure.
+- **Loopback-only native HTTP bridge:** Tauri's local AI discovery and HTTP proxy commands restrict requests strictly to `http://` loopback addresses (`localhost`, `127.0.0.1`, `[::1]`).
+
+Never attach API keys, meeting recordings, or personal `config.json` files to pull requests, issues, or logs.

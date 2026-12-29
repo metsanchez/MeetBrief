@@ -69,6 +69,8 @@ export type TranscriptionLanguage = "auto" | "tr" | "en" | "de" | "fr" | "es";
 
 export type OutputLanguage = "tr" | "en" | "auto";
 
+export type UiLanguage = "en" | "tr";
+
 export type ThemeMode = "dark" | "light";
 
 export interface CustomTemplate {
@@ -148,6 +150,8 @@ export interface AppConfig {
   customTemplates?: CustomTemplate[];
   /** Toplantı uygulaması algılandığında bildirim göster */
   meetingDetectionNotifications?: boolean;
+  /** Uygulama arayüz dili (en | tr) */
+  uiLanguage?: UiLanguage;
   /** Uygulama teması (varsayılan: dark) */
   theme?: ThemeMode;
   /** Kurulum sihirbazı kapatıldı mı */

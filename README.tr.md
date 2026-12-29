@@ -7,11 +7,11 @@
   <br />
 
   <p>
-    <strong>17 bulut ve yerel AI sağlayıcısında bağımsız ayrık Chat/STT yönlendirmesi, canlı model keşfi, Obsidian uyumlu Markdown notlar ve işlem sonrası otomatik ses temizleme (diskte 0 B kalır) sunan açık kaynak masaüstü toplantı stüdyosu.</strong>
+    <strong>Doğrudan Obsidian Vault otomatik algılama ve tek tıkla eşitleme, 17 bulut ve yerel AI sağlayıcısında bağımsız ayrık Chat/STT yönlendirmesi, CORS ayarı gerektirmeyen Ollama/Whisper keşfi, canlı model seçici, tek tıkla şablon dönüştürme, 8 dışa aktarma biçimi ve işlem sonrası otomatik ses temizleme (diskte 0 B kalır) sunan %100 ücretsiz MIT masaüstü toplantı stüdyosu.</strong>
   </p>
 
   <p>
-    Ollama + Yerel Whisper ile %100 çevrimdışı veya kendi API anahtarınızla (BYOK) çalışır — MeetBrief hesabı, bulut depolama veya abonelik bağımlılığı yoktur.
+    Toplantıya bot katılmaz, ücretli Pro katmanı yoktur. Ollama + Yerel Whisper ile %100 çevrimdışı veya kendi API anahtarınızla (BYOK) çalışır; tam İngilizce ve Türkçe masaüstü arayüzü içerir.
   </p>
 
   <p>
@@ -33,12 +33,12 @@
 
   <p>
     <a href="https://metsanchez.github.io/MeetBrief/?lang=tr"><strong>Web Sitesi</strong></a> ·
+    <a href="#meetbrief-diğer-araçlarla-nasıl-karşılaştırılır"><strong>Karşılaştırma</strong></a> ·
     <a href="#gizlilik-ve-güvenlik"><strong>Gizlilik ve Güvenlik</strong></a> ·
     <a href="#özellikler"><strong>Özellikler</strong></a> ·
     <a href="#kurulum"><strong>Kurulum</strong></a> ·
     <a href="#yapay-zeka-sağlayıcıları"><strong>AI Sağlayıcıları</strong></a> ·
     <a href="#toplantı-algılama"><strong>Toplantı Algılama</strong></a> ·
-    <a href="#mimari"><strong>Mimari</strong></a> ·
     <a href="#kısayollar"><strong>Kısayollar</strong></a>
   </p>
 </div>
@@ -47,9 +47,26 @@
 
 ## Neden MeetBrief?
 
-- **Bağımsız ayrık Chat/STT yönlendirmesi:** İstediğiniz hızlı veya çevrimdışı konuşma tanıma motorunu (Yerel Whisper, Groq, OpenAI, Gemini, Together, Azure) **17 hazır sağlayıcı** arasından dilediğiniz özetleme LLM'iyle eşleştirin; çalışan yerel sunucuları otomatik keşfedin ve model listesini doğrudan sağlayıcıdan çekin.
-- **Düz Markdown, diskte 0 B ham kayıt:** Notlar ve konuşmacı ayrımlı transkriptler diske Obsidian uyumlu düz Markdown olarak kaydedilir; geçici ses parçaları not kaydedildiği anda otomatik silinir.
-- **%100 çevrimdışı veya BYOK:** Ollama / LM Studio / llama.cpp / Jan + Yerel Whisper ile verileri cihazdan hiç çıkarmadan ya da kendi bulut API anahtarınızla arka plan sunucusu olmadan kullanın.
+- **Doğrudan Obsidian Vault otomatik algılama ve tek tıkla eşitleme:** Windows, macOS ve Linux'taki yerel Obsidian vault klasörlerinizi (`obsidian.json`) otomatik algılar; temiz YAML frontmatter, Obsidian vurgu kutuları (`> [!summary]`, `> [!todo]`, `> [!success]`) ve tıklanabilir `- [ ]` görevleriyle doğrudan `.md` dosyası yazar — geçici WAV parçaları not kaydedildiği anda otomatik silinir (`0 B` kalır).
+- **CORS ayarı gerektirmeyen yerel keşif ve canlı model seçici:** İstediğiniz konuşma tanıma motorunu (Yerel Whisper, Groq, OpenAI, Gemini, Together, Azure) **17 hazır sağlayıcı** arasından dilediğiniz LLM ile eşleştirin. Yerel Ollama ile Windows'ta `OLLAMA_ORIGINS=*` ayarı gerekmeden kutudan çıktığı gibi çalışır, tüm sağlayıcılardan güncel modelleri otomatik çeker ve DeepSeek / Qwen3.5 modellerindeki `<think>` etiketlerini temizler.
+- **Tek tıkla hazır mesajlar + 8 dışa aktarma biçimi:** Her toplantı notunu tek tıkla **Slack / Teams özeti**, **Jira / Linear görevi**, **Takip E-postası**, **Yönetici Özeti** veya **EN / TR çevirisi** formatına dönüştürün; Markdown, bağımsız HTML, PDF, düz metin, Slack/Teams metni, Jira/Linear kopyası, SRT altyazı veya Obsidian Vault olarak dışa aktarın.
+- **%100 ücretsiz MIT, tam EN / TR masaüstü arayüzü:** Tüm toplantılardaki görevleri toplayan **Görevler Merkezi**, **9 formatta ses dosyası içe aktarma**, **yarım kalan kayıt kurtarma** ve anlık İngilizce/Türkçe arayüz geçişi içerir — Pro ödeme duvarı veya toplantıya katılan bot yoktur.
+
+---
+
+## MeetBrief Diğer Araçlarla Nasıl Karşılaştırılır?
+
+| Özellik | **MeetBrief** | **Granola** | **Meetily** | **Hyprnote / Anarlog** |
+| :--- | :---: | :---: | :---: | :---: |
+| **Lisans ve Ücret** | **%100 Ücretsiz MIT (Pro duvarı yok)** | Kapalı kaynak ($18/ay+) | Açık kaynak + ücretli Pro | Açık kaynak (AGPL/Pro) |
+| **Toplantı Botu Yok** | ✅ Yerel masaüstü | ✅ Yerel masaüstü | ✅ Yerel masaüstü | ✅ Yerel masaüstü |
+| **Obsidian Vault Otomatik Algılama ve Tek Tıkla Eşitleme** | ✅ `obsidian.json` algılar + YAML + callout | ❌ Kapalı bulut | ❌ Yalnızca manuel kopya | ⚠️ Uygulama içi depolama |
+| **Bağımsız Ayrık Chat/STT (17 Sağlayıcı) + CORS'suz Yerel Keşif** | ✅ Her STT + her LLM + canlı model çekme | ❌ Yönetilen bulut | ⚠️ Sabit yerel Whisper + LLM | ⚠️ Sınırlı seçenek |
+| **Diskte 0 B Geçici Ses** | ✅ Kayıtta otomatik silinir | ❌ Bulut işleme | ❌ Ses kaydını tutar | ⚠️ Yapılandırılabilir |
+| **Görevler Merkezi + 9 Format İçe Aktarma + Kayıt Kurtarma** | ✅ Tümü yerleşik | ❌ İçe aktarma / yerel merkez yok | ❌ Temel not listesi | ⚠️ Kısmi |
+| **Tek Tıkla Dönüştürme & 8 Dışa Aktarma (Jira / Linear & SRT dahil)** | ✅ 6 AI dönüştürme + 8 dışa aktarma | ⚠️ Yalnızca şablon | ❌ Temel dışa aktarma | ⚠️ Sınırlı dışa aktarma |
+| **Tam EN / TR Masaüstü Arayüzü** | ✅ Anlık EN / TR geçişi | ❌ Yalnızca İngilizce | ❌ Yalnızca İngilizce | ❌ Yalnızca İngilizce |
+| **Platformlar** | Windows, macOS (ARM64 + Intel), Linux | macOS, Windows | macOS, Windows | macOS (öncelikli) |
 
 ---
 
@@ -57,7 +74,7 @@
 
 MeetBrief, toplantı kayıtlarını başka bir buluta yüklemeden veya diskte büyük ses dosyaları biriktirmeden çalışacak şekilde tasarlandı.
 
-- **Geçici ses dosyaları otomatik silinir:** Kayıt sırasında oluşan ses parçaları yalnızca işlem bitene kadar `~/.meetbrief/recordings/` altında tutulur. Markdown not kaydedildiği anda (veya kayıt iptal edildiğinde) bu parçalar ve oturum klasörü cihazdan silinir (diskte 0 B kalır).
+- **Geçici ses dosyaları otomatik silinir:** Kayıt sırasında oluşan ses parçaları yalnızca işlem bitene kadar `~/.meetbrief/recordings/` altında tutulur. Markdown not kaydedildiği anda (veya kayıt iptal edildiğinde) bu parçalar ve oturum klasörü cihazdan silinir (`0 B` kalır).
 - **Dışarıdan eklenen dosyalara dokunulmaz:** Sürükleyip bıraktığınız veya dosya seçiciyle eklediğiniz kendi ses dosyalarınız olduğu yerde kalır.
 - **Sunucu, hesap veya izleme yok:** MeetBrief'e ait bir arka plan servisi yoktur. Notlar düz Markdown olarak `~/.meetbrief/notes/` klasöründe durur.
 - **Kendi API anahtarınız (BYOK):** Kendi bulut API anahtarlarınızı doğrudan kullanın; istekler yalnızca seçtiğiniz sağlayıcıya gider.
@@ -75,25 +92,27 @@ MeetBrief, toplantı kayıtlarını başka bir buluta yüklemeden veya diskte b�
 - **Ses dosyası ekleme:** Elinizdeki `wav`, `mp3`, `m4a`, `ogg`, `webm`, `flac`, `aac`, `mp4` ve `opus` dosyalarını seçerek veya sürükleyip bırakarak metne çevirin.
 - **Yarım kalan kayıt kurtarma:** Uygulama beklenmedik şekilde kapanırsa yarım kalan kayıt klasörlerini açılışta gösterir, devam ettirmenizi veya silmenizi sağlar.
 
-### Notlar ve Yapay Zeka Asistanı
-- **Markdown okuyucu:** GFM tabloları, vurgu kutuları, doğrudan diske kaydedilen görev kutucukları ve konuşmacıya göre ayrılmış (`Ben` / `Karşı taraf`) transkript.
+### Notlar, Obsidian Eşitleme, Tek Tıkla Dönüştürme ve 8 Dışa Aktarma
+- **Doğrudan Obsidian Vault otomatik algılama ve tek tıkla eşitleme:** Windows, macOS ve Linux üzerindeki yerel Obsidian vault klasörlerini `obsidian.json` dosyasından otomatik bulur; temiz YAML frontmatter, Obsidian vurgu kutuları (`> [!summary]`, `> [!todo]`, `> [!success]`) ve tıklanabilir `- [ ]` kutucuklarıyla doğrudan `.md` olarak eşitler.
+- **Markdown okuyucu:** GFM tabloları, vurgu kutuları, doğrudan diske kaydedilen görev kutucukları, kopyala düğmeli kod blokları ve konuşmacıya göre ayrılmış (`Ben` / `Karşı taraf` veya `You` / `Other`) transkript.
 - **Yan yana görünüm:** Sol tarafta notu okurken sağ tarafta transkripti veya yapay zeka panelini açık tutun.
-- **Notla sohbet ve yeniden özetleme:** Toplantıyla ilgili sorular sorun veya notu farklı formatlarda yeniden özetleyip doğrudan nota ekleyin.
+- **Tek tıkla şablon dönüştürme ve notla sohbet:** Toplantıyla ilgili sorular sorun veya notu tek tıkla **Yönetici Özeti**, **Takip E-postası**, **Slack / Teams Mesajı**, **Jira / Linear Görevleri** ya da **EN / TR Çevirisi** formatına dönüştürüp kopyalayın veya doğrudan nota ekleyin.
 - **Tüm görevler tek ekranda (`Görevler`):** Farklı toplantı notlarındaki aksiyon maddelerini filtreleyin, arayın, işaretleyin ve kopyalayın.
 - **Özel şablonlar ve dil seçimi:** Kendi prompt şablonlarınızı ekleyin, transkripsiyon ve not dilini ayrı seçin, özel terim listesiyle tanıma kalitesini artırın.
-- **Sabitleme ve dışa aktarma:** Önemli notları başa sabitleyin; Obsidian vault'una kopyalayın veya Markdown, HTML, PDF, düz metin, Slack/Teams metni ve SRT altyazı olarak kaydedin.
+- **Sabitleme ve 8 dışa aktarma biçimi:** Önemli notları başa sabitleyin; **Obsidian vault**'una tek tıkla kopyalayın veya **Markdown (`.md`)**, **bağımsız HTML (`.html`)**, **PDF**, **düz metin (`.txt`)**, **Slack / Teams metni**, **Jira / Linear tek tık kopya** ve **SRT altyazı (`.srt`)** olarak kaydedin.
 
 ### Masaüstü Kullanımı
+- **Tam EN / TR dil seçici:** Sol menü altından veya Ayarlar'dan tüm uygulama arayüzünü anında İngilizce ve Türkçe arasında değiştirin.
 - **Koyu ve açık tema:** Ayarlar ekranında canlı önizlemeyle geçiş yapabilirsiniz.
 - **Komut paleti (`Ctrl/Cmd+K`):** Not arama, kayıt başlatma/durdurma, dosya ekleme ve ekran geçişleri için.
 - **Yüzen kayıt çubuğu ve sistem tepsisi:** Başka ekrandayken kaydı duraklatın, mikrofonu kapatın veya kaydı bitirin.
-- **Kurulum sihirbazı:** Bulut veya yerel modelleri birkaç adımda ayarlayın.
+- **Kurulum sihirbazı:** Bulut sağlayıcılarını veya otomatik keşfedilen yerel sunucuları birkaç adımda ayarlayın.
 
 ---
 
 ## Kurulum
 
-Hazır **v0.2 beta** kurulum paketlerini [GitHub Releases](https://github.com/metsanchez/MeetBrief/releases) sayfasından indirebilir (Windows `.exe` / `.msi`, macOS `.dmg`, Linux `.AppImage` / `.deb` / `.rpm`) veya kaynaktan derleyebilirsiniz:
+Hazır **v0.2.1 beta** kurulum paketlerini [GitHub Releases](https://github.com/metsanchez/MeetBrief/releases) sayfasından indirebilir (Windows `.exe` / `.msi`, macOS Apple Silicon `aarch64.dmg` ve Intel `x64.dmg`, Linux `.AppImage` / `.deb` / `.rpm`) veya kaynaktan derleyebilirsiniz:
 
 ```bash
 git clone https://github.com/metsanchez/MeetBrief.git
@@ -107,7 +126,7 @@ Geliştirme modunda başlatın:
 npm run tauri dev
 ```
 
-Kurulum paketi oluşturun (imzasız v0.2 beta):
+Kurulum paketi oluşturun (imzasız v0.2.1 beta):
 
 ```bash
 npm run tauri build
@@ -115,18 +134,18 @@ npm run tauri build
 
 Paketler `src-tauri/target/release/bundle/` altında oluşur.
 
-### İlk Açılış Notu (İmzasız v0.2 Beta)
+### İlk Açılış Notu (İmzasız v0.2.1 Beta)
 
-v0.2 beta paketleri imzasız olduğu için ilk açılışta işletim sistemi güvenlik uyarısı gösterebilir:
+v0.2.1 beta paketleri imzasız olduğu için ilk açılışta işletim sistemi güvenlik uyarısı gösterebilir:
 
 - **Windows (SmartScreen):** **Ek bilgi** -> **Yine de çalıştır** seçeneğine tıklayın.
-- **macOS (Gatekeeper):** Uygulamayı `/Applications` klasörüne taşıdıktan sonra Terminal'de karantina işaretini kaldırın:
+- **macOS (Gatekeeper — Apple Silicon ve Intel):** Uygulamayı `/Applications` klasörüne taşıdıktan sonra Terminal'de karantina işaretini kaldırın:
   ```bash
   xattr -cr /Applications/MeetBrief.app
   ```
   Alternatif olarak **Sistem Ayarları -> Gizlilik ve Güvenlik -> Yine de Aç** adımını kullanabilirsiniz.
 
-Ayrıntılı ilk çalıştırma listesi için [`docs/install-first-run.md`](./docs/install-first-run.md) dosyasına bakabilirsiniz.
+Ayrıntılı ilk çalıştırma listesi için [`docs/install-first-run.tr.md`](./docs/install-first-run.tr.md) dosyasına bakabilirsiniz.
 
 <details>
 <summary><strong>İşletim sistemi gereksinimleri ve manuel ayar</strong></summary>
@@ -157,40 +176,40 @@ cargo test --manifest-path src-tauri/Cargo.toml --lib
 
 ## Yapay Zeka Sağlayıcıları
 
-MeetBrief **17 hazır sağlayıcı** içerir. Not üretimi (Chat) ve transkripsiyon (STT) için **farklı sağlayıcıları** ayrı ayrı ayarlayabilirsiniz. **Ayarlar -> Yapay Zeka (API)** ekranından çalışan yerel sunucuları (Ollama, LM Studio, llama.cpp, Jan, Yerel Whisper) otomatik tarayabilir ve **güncel model listesini doğrudan sağlayıcıdan çekebilirsiniz**.
+MeetBrief **17 hazır sağlayıcı** içerir. Not üretimi (Chat) ve transkripsiyon (STT) için **farklı sağlayıcıları** ayrı ayrı ayarlayabilirsiniz. **Ayarlar -> Yapay Zeka (API)** ekranından yerel Rust loopback köprüsüyle çalışan yerel sunucuları (`Ollama`, `LM Studio`, `llama.cpp`, `Jan`, `Yerel Whisper`) Windows'ta `OLLAMA_ORIGINS=*` ayarı gerekmeden otomatik tarayabilir, **güncel model listesini her seçili sağlayıcıdan canlı olarak çekip** eski varsayılanlara takılmadan kullanabilir ve DeepSeek / Qwen3.5 gibi akıl yürütme modellerini (`<think>` temizleme) sorunsuz çalıştırabilirsiniz.
 
 ### Bulut Sağlayıcıları
 
 | Sağlayıcı | Not Üretimi | Transkripsiyon | Örnek Modeller (veya Canlı Liste) |
 | :--- | :---: | :---: | :--- |
-| **OpenAI** | ✅ | ✅ | `gpt-4.1`, `gpt-4o`, `gpt-4o-transcribe` |
-| **Anthropic** | ✅ | — | Messages API (`claude-sonnet-4-5`) |
-| **Google Gemini** | ✅ | ✅ | OpenAI-uyumlu uç nokta (`gemini-2.5-flash`) |
-| **OpenRouter** | ✅ | ✅* | Tek anahtarla 200+ model |
-| **Groq** | ✅ | ✅ | `whisper-large-v3-turbo`, `llama-3.3-70b-versatile` |
-| **DeepSeek** | ✅ | — | `deepseek-chat` |
+| **OpenAI** | ✅ | ✅ | `gpt-6.2-sol` (Chat), `gpt-4o-transcribe` (STT) |
+| **Anthropic** | ✅ | — | Messages API (`claude-sonnet-5-6`) |
+| **Google Gemini** | ✅ | ✅ | OpenAI-uyumlu uç nokta (`gemini-3.8-flash`) |
+| **OpenRouter** | ✅ | ✅* | Tek anahtarla 200+ model (`anthropic/claude-sonnet-5-6`) |
+| **Groq** | ✅ | ✅ | `openai/gpt-oss-120b` / `llama-3.3-70b-versatile`, `whisper-large-v3-turbo` |
+| **DeepSeek** | ✅ | — | `deepseek-flash` |
 | **Mistral AI** | ✅ | — | `mistral-large-latest` |
 | **Together AI** | ✅ | ✅ | Açık LLM'ler ve `openai/whisper-large-v3` |
-| **xAI (Grok)** | ✅ | — | `grok-3` |
-| **Azure OpenAI** | ✅ | ✅ | Özel deployment adresi ve `api-version` |
+| **xAI (Grok)** | ✅ | — | `grok-4.7` |
+| **Azure OpenAI** | ✅ | ✅ | Özel deployment adresi (`gpt-6.2-sol`, `whisper`) ve `api-version` |
 | **Custom (OpenAI-uyumlu)** | ✅ | ✅ | Herhangi bir `/v1` adresi veya şirket içi proxy |
 
 <sub>* OpenRouter'da ses transkripsiyonu seçilen modele göre değişir. Bunun için ayrı transkripsiyon sağlayıcısından Groq, OpenAI veya Yerel Whisper seçilmesi daha sağlıklıdır.</sub>
 
 ### Yerel / Çevrimdışı Sağlayıcılar (API anahtarı gerekmez)
 
-| Sunucu | Varsayılan Adres | Not Üretimi | Transkripsiyon |
-| :--- | :--- | :---: | :---: |
-| **Ollama** | `http://localhost:11434/v1` | ✅ | — |
-| **LM Studio** | `http://localhost:1234/v1` | ✅ | — |
-| **llama.cpp Server** | `http://localhost:9931/v1` | ✅ | — |
-| **Jan Local AI** | `http://localhost:1337/v1` | ✅ | — |
-| **Yerel Whisper / Speaches** | `http://localhost:8000/v1` | — | ✅ |
+| Sunucu | Varsayılan Adres | Not Üretimi | Transkripsiyon | Örnek Model (Otomatik Keşif) |
+| :--- | :--- | :---: | :---: | :--- |
+| **Ollama** | `http://localhost:11434/v1` | ✅ | — | `qwen3.5:9b` (canlı otomatik keşif) |
+| **LM Studio** | `http://localhost:1234/v1` | ✅ | — | Yüklü yerel model |
+| **llama.cpp Server** | `http://localhost:9931/v1` | ✅ | — | Yüklü GGUF model |
+| **Jan Local AI** | `http://localhost:1337/v1` | ✅ | — | `qwen3.5:9b` |
+| **Yerel Whisper / Speaches** | `http://localhost:8000/v1` | — | ✅ | `large-v3-turbo` |
 
 **Sık kullanılan kombinasyonlar:**
-- **%100 çevrimdışı:** Notlar için `Ollama` + transkripsiyon için `Yerel Whisper` (`faster-whisper` / `Speaches`)
-- **Hızlı bulut:** Notlar için `OpenRouter` + transkripsiyon için `Groq` (`whisper-large-v3-turbo`)
-- **İş / kurumsal:** Notlar için `Anthropic` + transkripsiyon için `OpenAI` veya `Azure OpenAI`
+- **%100 çevrimdışı:** Notlar için `Ollama` (`qwen3.5:9b`, otomatik keşif) + transkripsiyon için `Yerel Whisper` (`large-v3-turbo`)
+- **Hızlı bulut:** Notlar için `OpenRouter` (`anthropic/claude-sonnet-5-6`) + transkripsiyon için `Groq` (`whisper-large-v3-turbo`)
+- **İş / kurumsal:** Notlar için `Anthropic` (`claude-sonnet-5-6`) + transkripsiyon için `OpenAI` (`gpt-4o-transcribe`) veya `Azure OpenAI`
 
 ---
 
@@ -213,10 +232,10 @@ flowchart LR
     B --> C["Transkripsiyon İstemcisi (Bulut veya Yerel Whisper)"]
     C --> D["Chat İstemcisi (17 Bulut / Yerel LLM)"]
     D --> E["Markdown Notları (~/.meetbrief/notes)"]
-    E --> F["Geçici Ses Dosyaları Silinir"]
-    E --> G["Not Okuyucu ve AI Sohbet"]
+    E --> F["Geçici Ses Dosyaları Silinir (0 B)"]
+    E --> G["Not Okuyucu, Dönüştürme ve AI Sohbet"]
     E --> H["Görevler Ekranı"]
-    E --> I["Obsidian / Dışa Aktarma"]
+    E --> I["Obsidian Otomatik Eşitleme ve 8 Dışa Aktarma"]
 ```
 
 ---
@@ -236,9 +255,10 @@ flowchart LR
 
 ## Katkı, Güvenlik ve Lisans
 
-- **Katkı:** [`CONTRIBUTING.md`](./CONTRIBUTING.md)
-- **Güvenlik:** [`SECURITY.md`](./SECURITY.md)
-- **Davranış kuralları:** [`CODE_OF_CONDUCT.md`](./CODE_OF_CONDUCT.md)
+- **Katkı:** [`CONTRIBUTING.tr.md`](./CONTRIBUTING.tr.md)
+- **Güvenlik:** [`SECURITY.tr.md`](./SECURITY.tr.md)
+- **Davranış kuralları:** [`CODE_OF_CONDUCT.tr.md`](./CODE_OF_CONDUCT.tr.md)
+- **Kurulum ve ilk çalıştırma:** [`docs/install-first-run.tr.md`](./docs/install-first-run.tr.md)
 - **Sürüm notları:** [`CHANGELOG.md`](./CHANGELOG.md)
 - **Lisans:** [MIT](./LICENSE) © Metehan Yanık
 

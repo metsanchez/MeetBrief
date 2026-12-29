@@ -7,11 +7,11 @@
   <br />
 
   <p>
-    <strong>Open-source desktop meeting studio with independent Split Chat/STT routing across 17 cloud &amp; local AI providers, live model discovery, Obsidian-ready Markdown notes, and automatic temporary audio deletion (0 B left on disk).</strong>
+    <strong>Open-source desktop meeting studio (100% free MIT, no meeting bot, no $10–$18/mo Pro paywall) with native Obsidian Vault auto-detection &amp; 1-click sync, independent Split Chat/STT routing across 17 cloud &amp; local AI providers, zero-CORS Ollama/Whisper discovery, live model auto-fetch, one-click transforms, 8 exports, and automatic temporary audio deletion (0 B left on disk).</strong>
   </p>
 
   <p>
-    Run 100% offline with Ollama + Local Whisper or Bring Your Own Key (BYOK) — no MeetBrief account, cloud storage, or subscription lock-in.
+    Run 100% offline with Ollama + Local Whisper or Bring Your Own Key (BYOK) — full English &amp; Turkish desktop UI, no MeetBrief account or cloud lock-in.
   </p>
 
   <p>
@@ -33,12 +33,12 @@
 
   <p>
     <a href="https://metsanchez.github.io/MeetBrief/"><strong>Website</strong></a> ·
+    <a href="#how-meetbrief-compares"><strong>Compare</strong></a> ·
     <a href="#privacy-and-security"><strong>Privacy &amp; Security</strong></a> ·
     <a href="#features"><strong>Features</strong></a> ·
     <a href="#installation"><strong>Installation</strong></a> ·
     <a href="#ai-providers"><strong>AI Providers</strong></a> ·
     <a href="#meeting-detection"><strong>Meeting Detection</strong></a> ·
-    <a href="#architecture"><strong>Architecture</strong></a> ·
     <a href="#shortcuts"><strong>Shortcuts</strong></a>
   </p>
 </div>
@@ -47,9 +47,26 @@
 
 ## Why MeetBrief?
 
-- **Independent Split Chat/STT routing:** Pair any fast or offline speech-to-text engine (Local Whisper, Groq, OpenAI, Gemini, Together, Azure) with any note-writing LLM across **17 presets**, plus automatic local server discovery and live model fetching from your provider.
-- **Plain Markdown, 0 B audio retained:** Notes and speaker-labeled transcripts save as plain, Obsidian-ready Markdown files on disk, while temporary recording chunks are deleted automatically as soon as the note saves.
-- **100% offline or BYOK:** Run completely offline with Ollama / LM Studio / llama.cpp / Jan + Local Whisper, or use your own cloud API keys with zero MeetBrief backend.
+- **Native Obsidian Vault auto-detection & 1-click sync:** Automatically detects your local Obsidian vaults (`obsidian.json` on Windows, macOS, and Linux) and writes clean YAML frontmatter, Obsidian callouts (`> [!summary]`, `> [!todo]`, `> [!success]`), and clickable `- [ ]` tasks straight to `.md` files — while deleting temporary WAV chunks automatically (`0 B` left on disk).
+- **Zero-CORS local discovery & live model picker:** Pair any speech engine (Local Whisper, Groq, OpenAI, Gemini, Together, Azure) with any LLM across **17 presets**. Works out of the box with local Ollama (no `OLLAMA_ORIGINS=*` hack needed on Windows), LM Studio, llama.cpp, Jan, and Local Whisper, auto-fetches live models from any provider, and cleanly handles reasoning `<think>` tags on DeepSeek / Qwen3.5.
+- **One-click ready-to-send transforms + 8 exports:** Turn any meeting note into a **Slack / Teams update**, **Jira / Linear ticket**, **Follow-up Email**, **Executive Brief**, or **EN / TR translation** in one click, and export as Markdown, standalone HTML, PDF, plain text, Slack/Teams text, Jira/Linear copy, SRT subtitles, or Obsidian Vault sync.
+- **100% free MIT, full EN / TR desktop UI:** Includes a cross-meeting **Global Action Items Hub**, **9-format Audio File Import**, **Crash Recovery**, and live English/Turkish UI switching — with zero Pro paywall and no meeting bot joining your calls.
+
+---
+
+## How MeetBrief Compares
+
+| Capability | **MeetBrief** | **Granola** | **Meetily** | **Hyprnote / Anarlog** |
+| :--- | :---: | :---: | :---: | :---: |
+| **License & Pricing** | **100% Free MIT (no Pro paywall)** | Closed-source ($18/mo+) | Open-source + paid Pro | Open-source (AGPL/Pro) |
+| **No Meeting Bot** | ✅ Native desktop | ✅ Native desktop | ✅ Native desktop | ✅ Native desktop |
+| **Native Obsidian Vault Auto-Detection & 1-Click Sync** | ✅ Auto-detects `obsidian.json` + YAML + callouts | ❌ Closed cloud | ❌ Manual copy only | ⚠️ App-managed notes |
+| **Independent Split Chat/STT (17 Presets) + Zero-CORS Discovery** | ✅ Any STT + any LLM + live model fetch | ❌ Managed cloud | ⚠️ Fixed local Whisper + LLM | ⚠️ Limited presets |
+| **0 B Temporary Audio Retained** | ✅ Auto-deleted on save | ❌ Cloud processed | ❌ Keeps recordings | ⚠️ Configurable |
+| **Global Action Items Hub + 9-Format Import + Crash Recovery** | ✅ All built in | ❌ No import / local hub | ❌ Basic notes list | ⚠️ Partial |
+| **One-Click Transforms & 8 Exports (incl. Jira / Linear & SRT)** | ✅ 6 AI transforms + 8 exports | ⚠️ Templates only | ❌ Basic export | ⚠️ Limited exports |
+| **Full EN / TR Desktop UI** | ✅ Live EN / TR switcher | ❌ English only | ❌ English only | ❌ English only |
+| **Platforms** | Windows, macOS (ARM64 + Intel), Linux | macOS, Windows | macOS, Windows | macOS (primary) |
 
 ---
 
@@ -57,7 +74,7 @@
 
 MeetBrief is built so you do not have to trust a third-party meeting cloud or keep large recordings sitting on your disk.
 
-- **Temporary audio is automatically deleted:** Audio chunks captured during a meeting are written temporarily under `~/.meetbrief/recordings/` only while the session is being transcribed and summarized. Once the Markdown note is saved (or when you cancel a recording), those chunks and their session folder are removed automatically (0 B left on disk).
+- **Temporary audio is automatically deleted:** Audio chunks captured during a meeting are written temporarily under `~/.meetbrief/recordings/` only while the session is being transcribed and summarized. Once the Markdown note is saved (or when you cancel a recording), those chunks and their session folder are removed automatically (`0 B` left on disk).
 - **Imported files are never touched:** Audio files you drag in or import from outside `~/.meetbrief/recordings/` are kept where they are.
 - **No MeetBrief backend or accounts:** There is no cloud storage, login, or telemetry. Notes live as plain Markdown files in `~/.meetbrief/notes/`.
 - **Bring Your Own Key (BYOK):** Use your own cloud API keys directly — requests go only to the provider you choose.
@@ -75,25 +92,27 @@ MeetBrief is built so you do not have to trust a third-party meeting cloud or ke
 - **Audio file import:** Transcribe existing `wav`, `mp3`, `m4a`, `ogg`, `webm`, `flac`, `aac`, `mp4`, or `opus` files via picker or drag-and-drop.
 - **Crash recovery:** Detect unfinished recording folders after an unexpected exit and resume or discard them.
 
-### Notes and AI Assistant
-- **Markdown reader:** GFM tables, callout blocks, clickable checkboxes written straight back to disk, and speaker-labeled (`Self` / `Other`) transcripts.
+### Notes, Obsidian Sync, One-Click Transforms & 8 Exports
+- **Native Obsidian Vault auto-detection & 1-click sync:** Automatically locates local Obsidian vaults via `obsidian.json` (Windows, macOS, Linux) and syncs notes with clean YAML frontmatter, Obsidian callouts (`> [!summary]`, `> [!todo]`, `> [!success]`), and clickable `- [ ]` checkboxes.
+- **Markdown reader:** GFM tables, callout blocks, clickable checkboxes persisted straight to disk, styled code blocks with copy button, and speaker-labeled (`You` / `Other` or `Ben` / `Karşı taraf`) transcripts.
 - **Split-view workspace:** Read the summary beside the transcript or the AI assistant panel.
-- **Chat and reformat:** Ask questions about any meeting or turn the note into alternate summary formats and append them to the file.
-- **Global action items:** View, filter, search, check off, and copy open tasks from every meeting note in one place.
+- **One-click template transforms & Note AI chat:** Ask follow-up questions about any meeting or transform notes into ready-to-send **Executive Brief**, **Follow-up Email**, **Slack / Teams update**, **Jira / Linear tickets**, or **EN / TR translations** and copy or append them directly to the note.
+- **Global Action Items Hub:** View, filter, search, check off, and copy open tasks from every meeting note in one place.
 - **Custom templates and languages:** Define prompt templates, choose transcription/output languages, and boost domain terms with custom vocabulary.
-- **Pinning and export:** Pin key notes, copy to Obsidian Vault, or export as Markdown, HTML, PDF, plain text, Slack/Teams text, or SRT subtitles.
+- **Pinning and 8 export formats:** Pin key notes, sync to an **Obsidian Vault**, or export as **Markdown (`.md`)**, **standalone HTML (`.html`)**, **PDF**, **Plain Text (`.txt`)**, **Slack / Teams text**, **Jira / Linear 1-click copy**, or **SRT subtitles (`.srt`)**.
 
 ### Desktop Experience
+- **Full EN / TR language switcher:** Switch the entire desktop interface between English and Turkish from the sidebar footer or Settings.
 - **Dark and light themes** with live preview in Settings.
 - **Command palette (`Ctrl/Cmd+K`)** to search notes, toggle recording, import audio, or switch views.
 - **Floating recording pill and system tray** so you can pause, mute, or stop from another screen.
-- **Setup wizard:** Configure cloud providers or offline local servers in a few steps.
+- **Setup wizard:** Configure cloud providers or auto-discovered offline local servers in a few steps.
 
 ---
 
 ## Installation
 
-Download prebuilt **v0.2 beta** installers from [GitHub Releases](https://github.com/metsanchez/MeetBrief/releases) (Windows `.exe` / `.msi`, macOS `.dmg`, Linux `.AppImage` / `.deb` / `.rpm`), or build from source:
+Download prebuilt **v0.2.1 beta** installers from [GitHub Releases](https://github.com/metsanchez/MeetBrief/releases) (Windows `.exe` / `.msi`, macOS Apple Silicon `aarch64.dmg` & Intel `x64.dmg`, Linux `.AppImage` / `.deb` / `.rpm`), or build from source:
 
 ```bash
 git clone https://github.com/metsanchez/MeetBrief.git
@@ -107,7 +126,7 @@ Run in development mode:
 npm run tauri dev
 ```
 
-Build the desktop installer (unsigned v0.2 beta):
+Build the desktop installer (unsigned v0.2.1 beta):
 
 ```bash
 npm run tauri build
@@ -115,12 +134,12 @@ npm run tauri build
 
 Installers are generated under `src-tauri/target/release/bundle/`.
 
-### First-Launch Note (Unsigned v0.2 Beta)
+### First-Launch Note (Unsigned v0.2.1 Beta)
 
-Because v0.2 beta builds are unsigned, your OS may show a security prompt on first launch:
+Because v0.2.1 beta builds are unsigned, your OS may show a security prompt on first launch:
 
 - **Windows (SmartScreen):** Click **More info** -> **Run anyway**.
-- **macOS (Gatekeeper):** After moving MeetBrief to `/Applications`, clear the quarantine attribute in Terminal:
+- **macOS (Gatekeeper — Apple Silicon & Intel):** After moving MeetBrief to `/Applications`, clear the quarantine attribute in Terminal:
   ```bash
   xattr -cr /Applications/MeetBrief.app
   ```
@@ -157,40 +176,40 @@ cargo test --manifest-path src-tauri/Cargo.toml --lib
 
 ## AI Providers
 
-MeetBrief includes **17 built-in presets** and lets you use **separate providers** for note generation (Chat) and transcription (STT). From **Settings -> AI (API)** you can automatically discover running local servers (Ollama, LM Studio, llama.cpp, Jan, Local Whisper) and **fetch the live model list** directly from your selected provider.
+MeetBrief includes **17 built-in presets** and lets you use **separate providers** for note generation (Chat) and transcription (STT). From **Settings -> AI (API)** you can automatically discover running local servers (`Ollama`, `LM Studio`, `llama.cpp`, `Jan`, `Local Whisper`) via native Rust loopback probing (no `OLLAMA_ORIGINS=*` CORS hack required on Windows), **auto-fetch the live model list** directly from every selected provider so defaults never trap you on deprecated models, and use reasoning models like DeepSeek / Qwen3.5 cleanly (automatic `<think>` tag stripping).
 
 ### Cloud Providers
 
 | Provider | Chat | Transcription | Example Models (or Live-Fetched) |
 | :--- | :---: | :---: | :--- |
-| **OpenAI** | ✅ | ✅ | `gpt-4.1`, `gpt-4o`, `gpt-4o-transcribe` |
-| **Anthropic** | ✅ | — | Messages API (`claude-sonnet-4-5`) |
-| **Google Gemini** | ✅ | ✅ | OpenAI-compatible endpoint (`gemini-2.5-flash`) |
-| **OpenRouter** | ✅ | ✅* | Access 200+ LLMs with one key |
-| **Groq** | ✅ | ✅ | `whisper-large-v3-turbo`, `llama-3.3-70b-versatile` |
-| **DeepSeek** | ✅ | — | `deepseek-chat` |
+| **OpenAI** | ✅ | ✅ | `gpt-6.2-sol` (Chat), `gpt-4o-transcribe` (STT) |
+| **Anthropic** | ✅ | — | Messages API (`claude-sonnet-5-6`) |
+| **Google Gemini** | ✅ | ✅ | OpenAI-compatible endpoint (`gemini-3.8-flash`) |
+| **OpenRouter** | ✅ | ✅* | Access 200+ LLMs (`anthropic/claude-sonnet-5-6`) |
+| **Groq** | ✅ | ✅ | `openai/gpt-oss-120b` / `llama-3.3-70b-versatile`, `whisper-large-v3-turbo` |
+| **DeepSeek** | ✅ | — | `deepseek-flash` |
 | **Mistral AI** | ✅ | — | `mistral-large-latest` |
 | **Together AI** | ✅ | ✅ | Open LLMs and `openai/whisper-large-v3` |
-| **xAI (Grok)** | ✅ | — | `grok-3` |
-| **Azure OpenAI** | ✅ | ✅ | Custom deployment URL and `api-version` |
+| **xAI (Grok)** | ✅ | — | `grok-4.7` |
+| **Azure OpenAI** | ✅ | ✅ | Custom deployment URL (`gpt-6.2-sol`, `whisper`) and `api-version` |
 | **Custom (OpenAI-compatible)** | ✅ | ✅ | Any `/v1` gateway or internal proxy |
 
 <sub>* Transcription support on OpenRouter depends on the selected model. Pairing OpenRouter with a dedicated STT provider (Groq, OpenAI, or Local Whisper) via Split Provider settings is recommended.</sub>
 
 ### Local / Offline Providers (No API Key Needed)
 
-| Server | Default URL | Chat | Transcription |
-| :--- | :--- | :---: | :---: |
-| **Ollama** | `http://localhost:11434/v1` | ✅ | — |
-| **LM Studio** | `http://localhost:1234/v1` | ✅ | — |
-| **llama.cpp Server** | `http://localhost:9931/v1` | ✅ | — |
-| **Jan Local AI** | `http://localhost:1337/v1` | ✅ | — |
-| **Local Whisper / Speaches** | `http://localhost:8000/v1` | — | ✅ |
+| Server | Default URL | Chat | Transcription | Example Model (Auto-Discovered) |
+| :--- | :--- | :---: | :---: | :--- |
+| **Ollama** | `http://localhost:11434/v1` | ✅ | — | `qwen3.5:9b` (auto-discovered live) |
+| **LM Studio** | `http://localhost:1234/v1` | ✅ | — | Loaded local model |
+| **llama.cpp Server** | `http://localhost:9931/v1` | ✅ | — | Loaded GGUF model |
+| **Jan Local AI** | `http://localhost:1337/v1` | ✅ | — | `qwen3.5:9b` |
+| **Local Whisper / Speaches** | `http://localhost:8000/v1` | — | ✅ | `large-v3-turbo` |
 
 **Common split setups:**
-- **100% offline:** `Ollama` for notes + `Local Whisper` (`faster-whisper` / `Speaches`) for transcription
-- **Fast cloud mix:** `OpenRouter` for notes + `Groq` (`whisper-large-v3-turbo`) for transcription
-- **Work / enterprise:** `Anthropic` for notes + `OpenAI` or `Azure OpenAI` for transcription
+- **100% offline:** `Ollama` (`qwen3.5:9b`, auto-discovered live) for notes + `Local Whisper` (`large-v3-turbo`) for transcription
+- **Fast cloud mix:** `OpenRouter` (`anthropic/claude-sonnet-5-6`) for notes + `Groq` (`whisper-large-v3-turbo`) for transcription
+- **Work / enterprise:** `Anthropic` (`claude-sonnet-5-6`) for notes + `OpenAI` (`gpt-4o-transcribe`) or `Azure OpenAI` for transcription
 
 ---
 
@@ -213,10 +232,10 @@ flowchart LR
     B --> C["STT Client (Cloud or Local Whisper)"]
     C --> D["Chat Client (17 Cloud & Local LLMs)"]
     D --> E["Markdown Notes (~/.meetbrief/notes)"]
-    E --> F["Auto-Delete Temp Audio"]
-    E --> G["Reader & AI Chat"]
-    E --> H["Global Tasks Hub"]
-    E --> I["Obsidian / Exports"]
+    E --> F["Auto-Delete Temp Audio (0 B Left)"]
+    E --> G["Reader, Transforms & AI Chat"]
+    E --> H["Global Action Items Hub"]
+    E --> I["Obsidian Auto-Sync & 8 Exports"]
 ```
 
 ---
@@ -239,6 +258,7 @@ flowchart LR
 - **Contributing:** [`CONTRIBUTING.md`](./CONTRIBUTING.md)
 - **Security:** [`SECURITY.md`](./SECURITY.md)
 - **Code of Conduct:** [`CODE_OF_CONDUCT.md`](./CODE_OF_CONDUCT.md)
+- **Install & First Run:** [`docs/install-first-run.md`](./docs/install-first-run.md)
 - **Changelog:** [`CHANGELOG.md`](./CHANGELOG.md)
 - **License:** [MIT](./LICENSE) © Metehan Yanık
 

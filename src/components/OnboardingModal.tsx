@@ -13,7 +13,17 @@ import {
   Plug,
   Loader2,
 } from "lucide-react";
-import type { AppConfig, DiscoveredLocalServer, ThemeMode } from "../types";
+import type {
+  AppConfig,
+  DiscoveredLocalServer,
+  ThemeMode,
+  UiLanguage,
+} from "../types";
+import {
+  getLocalizedProviderDisplayName,
+  getLocalizedServerName,
+  useI18n,
+} from "../i18n";
 import {
   scanLocalAiServers,
   fetchProviderModelsDetailed,
@@ -55,16 +65,10 @@ const CLOUD_PROVIDERS: CloudChip[] = [
   { key: "openrouter", label: "OpenRouter", providerId: "openrouter" },
 ];
 
-const LOCAL_PROVIDERS: { key: string; label: string; providerId: string }[] = [
-  { key: "ollama", label: "Ollama", providerId: "ollama" },
-  { key: "lm-studio", label: "LM Studio", providerId: "lm-studio" },
-  { key: "local-whisper", label: "Yerel Whisper", providerId: "local-whisper" },
-];
-
-const STEP_LABELS: { step: WizardStep; label: string }[] = [
-  { step: 1, label: "Mod & Sağlayıcı" },
-  { step: 2, label: "Bağlantı Testi" },
-  { step: 3, label: "Tema & Bitir" },
+const LOCAL_PROVIDER_IDS: { key: string; providerId: string }[] = [
+  { key: "ollama", providerId: "ollama" },
+  { key: "lm-studio", providerId: "lm-studio" },
+  { key: "local-whisper", providerId: "local-whisper" },
 ];
 
 function inferInitialMode(config: AppConfig): SetupMode {
@@ -108,6 +112,24 @@ export function OnboardingModal({ open, config, onSave, onClose }: Props) {
   const modelsReqRef = useRef(0);
   const draftRef = useRef(draft);
   draftRef.current = draft;
+
+  const { lang, t } = useI18n(draft.uiLanguage ?? config.uiLanguage);
+
+  const localProviders = LOCAL_PROVIDER_IDS.map((item) => ({
+    ...item,
+    label:
+      item.providerId === "local-whisper"
+        ? t.onboarding.localWhisperChip
+        : item.providerId === "lm-studio"
+          ? "LM Studio"
+          : "Ollama",
+  }));
+
+  const stepLabels: { step: WizardStep; label: string }[] = [
+    { step: 1, label: t.onboarding.steps[1] },
+    { step: 2, label: t.onboarding.steps[2] },
+    { step: 3, label: t.onboarding.steps[3] },
+  ];
 
   useEffect(() => {
     if (!open) return;
@@ -184,7 +206,7 @@ export function OnboardingModal({ open, config, onSave, onClose }: Props) {
       setTestOk(null);
       setTestMessage("");
       if (nextMode === "local") {
-        handleSelectLocalChip(LOCAL_PROVIDERS[0]);
+        handleSelectLocalChip(LOCAL_PROVIDER_IDS[0]);
       } else {
         handleSelectCloudChip(CLOUD_PROVIDERS[0]);
       }
@@ -210,7 +232,7 @@ export function OnboardingModal({ open, config, onSave, onClose }: Props) {
     setSelectedLocalServerId(server.id);
     setTestOk(null);
     setTestMessage("");
-    const firstModel = server.models[0];
+    const firstModel = server.runningModels?.[0] ?? server.models[0];
 
     setDraft((prev) => {
       if (server.kind === "transcription") {
@@ -240,6 +262,13 @@ export function OnboardingModal({ open, config, onSave, onClose }: Props) {
       : draft.providerId ?? "openai"
   );
   const requiresApiKey = activePreset ? activePreset.auth.style !== "none" : true;
+  const activeProviderDisplayName = activePreset
+    ? getLocalizedProviderDisplayName(
+        activePreset.id,
+        activePreset.displayName,
+        lang
+      )
+    : draft.providerId ?? "OpenAI";
 
   const loadOnboardingModels = useCallback(async () => {
     const current = draftRef.current;
@@ -283,16 +312,16 @@ export function OnboardingModal({ open, config, onSave, onClose }: Props) {
         );
         setModelsHint(
           existing
-            ? `${existing} mevcut değil — otomatik olarak ${best} seçildi.`
-            : `${result.models.length} model yüklendi.`
+            ? t.onboarding.modelAutoReplaced(existing, best)
+            : t.onboarding.modelsLoadedSimple(result.models.length)
         );
       } else {
-        setModelsHint(`${result.models.length} kullanılabilir model yüklendi.`);
+        setModelsHint(t.onboarding.modelsLoadedAvailable(result.models.length));
       }
     } finally {
       if (reqId === modelsReqRef.current) setFetchingModels(false);
     }
-  }, [isLocalWhisperOnly]);
+  }, [isLocalWhisperOnly, t.onboarding]);
 
   useEffect(() => {
     if (!open || step !== 2) return;
@@ -329,8 +358,8 @@ export function OnboardingModal({ open, config, onSave, onClose }: Props) {
     setTestMessage("");
     try {
       const result = isLocalWhisperOnly
-        ? await testTranscriptionConnection(draft)
-        : await testSettingsConnection(draft);
+        ? await testTranscriptionConnection(draft, undefined, lang)
+        : await testSettingsConnection(draft, undefined, lang);
       setTestOk(result.ok);
       setTestMessage(result.message);
       if (result.ok) {
@@ -342,7 +371,7 @@ export function OnboardingModal({ open, config, onSave, onClose }: Props) {
     } finally {
       setTesting(false);
     }
-  }, [draft, isLocalWhisperOnly, loadOnboardingModels]);
+  }, [draft, isLocalWhisperOnly, lang, loadOnboardingModels]);
 
   const handleFinish = useCallback(async () => {
     setSaveError(null);
@@ -356,21 +385,20 @@ export function OnboardingModal({ open, config, onSave, onClose }: Props) {
       if (result !== false) {
         onClose();
       } else {
-        setSaveError(
-          "Ayarlar kaydedilemedi. Lütfen disk izinlerini kontrol edip tekrar deneyin."
-        );
+        setSaveError(t.onboarding.saveFailedDisk);
       }
     } catch (e) {
       const msg = e instanceof Error ? e.message : String(e);
-      setSaveError(`Ayarlar kaydedilemedi: ${msg}`);
+      setSaveError(t.settings.saveFailedWithMsg(msg));
     } finally {
       setSaving(false);
     }
-  }, [draft, onSave, onClose]);
+  }, [draft, onSave, onClose, t.onboarding.saveFailedDisk, t.settings]);
 
   if (!open) return null;
 
   const activeTheme: ThemeMode = draft.theme === "light" ? "light" : "dark";
+  const activeUiLang: UiLanguage = lang;
   const currentModelValue = isLocalWhisperOnly
     ? draft.transcriptionModel ?? ""
     : draft.chatModel ?? "";
@@ -389,27 +417,29 @@ export function OnboardingModal({ open, config, onSave, onClose }: Props) {
         className="onboarding-dialog"
         role="dialog"
         aria-modal="true"
-        aria-label="Hızlı kurulum sihirbazı"
+        aria-label={t.onboarding.dialogAria}
       >
         <div className="onboarding-header">
           <div>
-            <h2>Hızlı Kurulum Sihirbazı</h2>
-            <p className="settings-hint">
-              MeetBrief&apos;i birkaç saniyede bulut veya tamamen yerel olarak hazırlayın.
-            </p>
+            <h2>{t.onboarding.title}</h2>
+            <p className="settings-hint">{t.onboarding.subtitle}</p>
           </div>
           <button
             type="button"
             className="capture-btn-icon-dismiss"
             onClick={onClose}
-            aria-label="Kurulum sihirbazını kapat"
+            aria-label={t.onboarding.closeAria}
           >
             <X size={16} strokeWidth={1.75} aria-hidden="true" />
           </button>
         </div>
 
-        <div className="onboarding-steps" role="list" aria-label="Kurulum adımları">
-          {STEP_LABELS.map((item) => {
+        <div
+          className="onboarding-steps"
+          role="list"
+          aria-label={t.onboarding.stepsAria}
+        >
+          {stepLabels.map((item) => {
             const isActive = step === item.step;
             const isDone = step > item.step;
             return (
@@ -438,8 +468,8 @@ export function OnboardingModal({ open, config, onSave, onClose }: Props) {
               >
                 <Cloud size={20} strokeWidth={1.75} aria-hidden="true" />
                 <div>
-                  <strong>Bulut AI</strong>
-                  <span>En yüksek hız ve doğruluk — OpenAI, Groq, Anthropic ve daha fazlası.</span>
+                  <strong>{t.onboarding.cloudTitle}</strong>
+                  <span>{t.onboarding.cloudDesc}</span>
                 </div>
               </button>
 
@@ -451,15 +481,15 @@ export function OnboardingModal({ open, config, onSave, onClose }: Props) {
               >
                 <Cpu size={20} strokeWidth={1.75} aria-hidden="true" />
                 <div>
-                  <strong>%100 Yerel &amp; Çevrimdışı</strong>
-                  <span>Veriler cihazınızdan çıkmaz. Ollama, LM Studio veya Yerel Whisper.</span>
+                  <strong>{t.onboarding.localTitle}</strong>
+                  <span>{t.onboarding.localDesc}</span>
                 </div>
               </button>
             </div>
 
             {mode === "cloud" ? (
               <div className="settings-group">
-                <label>Sağlayıcı Seçin</label>
+                <label>{t.onboarding.selectProviderLabel}</label>
                 <div className="onboarding-provider-grid">
                   {CLOUD_PROVIDERS.map((chip) => (
                     <button
@@ -476,9 +506,9 @@ export function OnboardingModal({ open, config, onSave, onClose }: Props) {
               </div>
             ) : (
               <div className="settings-group">
-                <label>Yerel Sunucu Seçin</label>
+                <label>{t.onboarding.selectLocalLabel}</label>
                 <div className="onboarding-provider-grid">
-                  {LOCAL_PROVIDERS.map((item) => (
+                  {localProviders.map((item) => (
                     <button
                       key={item.key}
                       type="button"
@@ -509,7 +539,9 @@ export function OnboardingModal({ open, config, onSave, onClose }: Props) {
                       <Radar size={14} strokeWidth={1.75} aria-hidden="true" />
                     )}
                     <span>
-                      {scanning ? "Taranıyor…" : "Yerel Sunucuları Tara"}
+                      {scanning
+                        ? t.settings.scanning
+                        : t.settings.scanLocalServers}
                     </span>
                   </button>
                 </div>
@@ -526,13 +558,19 @@ export function OnboardingModal({ open, config, onSave, onClose }: Props) {
                           onClick={() => handlePickDiscovered(srv)}
                         >
                           <div>
-                            <strong>{srv.name}</strong>
+                            <strong>
+                              {getLocalizedServerName(
+                                srv.providerId,
+                                srv.name,
+                                lang
+                              )}
+                            </strong>
                             <span className="settings-hint">{srv.baseUrl}</span>
                           </div>
                           <span className="onboarding-provider-chip active">
                             {isPicked
-                              ? "Seçildi"
-                              : `${srv.models.length} model`}
+                              ? t.settings.selected
+                              : t.common.modelCount(srv.models.length)}
                           </span>
                         </button>
                       );
@@ -541,9 +579,7 @@ export function OnboardingModal({ open, config, onSave, onClose }: Props) {
                 )}
 
                 {scanDone && discovered.length === 0 && (
-                  <p className="settings-hint">
-                    Açık yerel sunucu algılanamadı. Ollama veya LM Studio&apos;yu başlatıp tekrar tarayabilir ya da manuel devam edebilirsiniz.
-                  </p>
+                  <p className="settings-hint">{t.onboarding.scanNotFound}</p>
                 )}
               </div>
             )}
@@ -554,7 +590,9 @@ export function OnboardingModal({ open, config, onSave, onClose }: Props) {
           <div className="onboarding-body">
             {requiresApiKey && (
               <div className="settings-group">
-                <label htmlFor="onboarding-api-key">API Key</label>
+                <label htmlFor="onboarding-api-key">
+                  {t.settings.apiKeyLabel}
+                </label>
                 <input
                   id="onboarding-api-key"
                   type="password"
@@ -565,13 +603,15 @@ export function OnboardingModal({ open, config, onSave, onClose }: Props) {
                     setTestOk(null);
                     setTestMessage("");
                   }}
-                  placeholder="API anahtarınızı yapıştırın"
+                  placeholder={t.onboarding.apiKeyPlaceholder}
                 />
               </div>
             )}
 
             <div className="settings-group">
-              <label htmlFor="onboarding-base-url">Base URL</label>
+              <label htmlFor="onboarding-base-url">
+                {t.onboarding.baseUrlLabel}
+              </label>
               <input
                 id="onboarding-base-url"
                 type="text"
@@ -593,7 +633,9 @@ export function OnboardingModal({ open, config, onSave, onClose }: Props) {
 
             <div className="settings-group">
               <label htmlFor="onboarding-model">
-                {isLocalWhisperOnly ? "Transkripsiyon Modeli" : "Model"}
+                {isLocalWhisperOnly
+                  ? t.onboarding.txModelLabel
+                  : t.onboarding.modelLabel}
               </label>
               {availableModels.length > 0 && !customModelMode ? (
                 <select
@@ -620,7 +662,8 @@ export function OnboardingModal({ open, config, onSave, onClose }: Props) {
                   {currentModelValue &&
                     !availableModels.includes(currentModelValue) && (
                       <option value={currentModelValue}>
-                        {currentModelValue} (mevcut)
+                        {currentModelValue}
+                        {t.settings.currentModelSuffix}
                       </option>
                     )}
                   {availableModels.map((model) => (
@@ -629,7 +672,7 @@ export function OnboardingModal({ open, config, onSave, onClose }: Props) {
                     </option>
                   ))}
                   <option value={CUSTOM_MODEL_OPTION}>
-                    Özel model adı gir...
+                    {t.settings.customModelOption}
                   </option>
                 </select>
               ) : (
@@ -654,7 +697,7 @@ export function OnboardingModal({ open, config, onSave, onClose }: Props) {
                 />
               )}
               {fetchingModels && (
-                <p className="settings-hint">Kullanılabilir modeller yükleniyor…</p>
+                <p className="settings-hint">{t.onboarding.loadingModels}</p>
               )}
               {!fetchingModels && modelsHint && (
                 <p className="settings-hint">{modelsHint}</p>
@@ -663,7 +706,7 @@ export function OnboardingModal({ open, config, onSave, onClose }: Props) {
 
             {activePreset?.capabilities.transcription === false && (
               <p className="settings-hint">
-                Not: {activePreset.displayName} yalnızca metin üretimini destekler. Ses transkripsiyonu için kurulum sonrasında Ayarlar &gt; Yapay Zeka bölümünden ayrı bir sağlayıcı (örn. Groq veya Yerel Whisper) seçebilirsiniz.
+                {t.onboarding.textOnlyProviderNote(activeProviderDisplayName)}
               </p>
             )}
 
@@ -684,7 +727,9 @@ export function OnboardingModal({ open, config, onSave, onClose }: Props) {
                 ) : (
                   <Plug size={14} strokeWidth={1.75} aria-hidden="true" />
                 )}
-                <span>{testing ? "Test ediliyor…" : "Bağlantıyı Test Et"}</span>
+                <span>
+                  {testing ? t.settings.testing : t.onboarding.testConnection}
+                </span>
               </button>
 
               {testMessage && (
@@ -707,7 +752,35 @@ export function OnboardingModal({ open, config, onSave, onClose }: Props) {
         {step === 3 && (
           <div className="onboarding-body">
             <div className="settings-group">
-              <label>Görünüm Teması</label>
+              <label>{t.onboarding.uiLanguageLabel}</label>
+              <div
+                className="settings-segmented"
+                role="radiogroup"
+                aria-label={t.onboarding.uiLanguageLabel}
+              >
+                <button
+                  type="button"
+                  role="radio"
+                  aria-checked={activeUiLang === "en"}
+                  className={`settings-segmented-btn ${activeUiLang === "en" ? "active" : ""}`}
+                  onClick={() => setDraft({ ...draft, uiLanguage: "en" })}
+                >
+                  English
+                </button>
+                <button
+                  type="button"
+                  role="radio"
+                  aria-checked={activeUiLang === "tr"}
+                  className={`settings-segmented-btn ${activeUiLang === "tr" ? "active" : ""}`}
+                  onClick={() => setDraft({ ...draft, uiLanguage: "tr" })}
+                >
+                  Türkçe
+                </button>
+              </div>
+            </div>
+
+            <div className="settings-group">
+              <label>{t.onboarding.themeLabel}</label>
               <div className="onboarding-mode-grid">
                 <button
                   type="button"
@@ -717,8 +790,8 @@ export function OnboardingModal({ open, config, onSave, onClose }: Props) {
                 >
                   <Moon size={20} strokeWidth={1.75} aria-hidden="true" />
                   <div>
-                    <strong>Studio Koyu</strong>
-                    <span>Yüksek kontrastlı, göz yormayan stüdyo atmosferi.</span>
+                    <strong>{t.settings.themes.dark.label}</strong>
+                    <span>{t.onboarding.darkDesc}</span>
                   </div>
                 </button>
 
@@ -730,22 +803,26 @@ export function OnboardingModal({ open, config, onSave, onClose }: Props) {
                 >
                   <Sun size={20} strokeWidth={1.75} aria-hidden="true" />
                   <div>
-                    <strong>Editöryal Açık</strong>
-                    <span>Gündüz kullanımı için ferah, kağıt hissi veren yüzeyler.</span>
+                    <strong>{t.settings.themes.light.label}</strong>
+                    <span>{t.onboarding.lightDesc}</span>
                   </div>
                 </button>
               </div>
             </div>
 
             <div className="settings-group">
-              <label>Özet</label>
+              <label>{t.onboarding.summaryLabel}</label>
               <p className="settings-hint">
-                Sağlayıcı: <strong>{activePreset?.displayName ?? draft.providerId}</strong>
-                {currentModelValue ? ` (${currentModelValue})` : ""} · Mod:{" "}
+                {t.onboarding.summaryProvider}:{" "}
+                <strong>{activeProviderDisplayName}</strong>
+                {currentModelValue ? ` (${currentModelValue})` : ""} ·{" "}
+                {t.onboarding.summaryMode}:{" "}
                 <strong>
-                  {mode === "local" ? "%100 Yerel & Çevrimdışı" : "Bulut AI"}
+                  {mode === "local"
+                    ? t.onboarding.localTitle
+                    : t.onboarding.cloudTitle}
                 </strong>
-                . Tüm ayarları daha sonra Ayarlar ekranından değiştirebilirsiniz.
+                . {t.onboarding.summaryNote}
               </p>
             </div>
             {saveError && (
@@ -762,7 +839,7 @@ export function OnboardingModal({ open, config, onSave, onClose }: Props) {
             className="settings-btn-secondary"
             onClick={onClose}
           >
-            Şimdi Değil
+            {t.onboarding.notNow}
           </button>
 
           <div className="settings-test-row">
@@ -773,7 +850,7 @@ export function OnboardingModal({ open, config, onSave, onClose }: Props) {
                 onClick={() => setStep((s) => (s - 1) as WizardStep)}
               >
                 <ArrowLeft size={14} strokeWidth={1.75} aria-hidden="true" />
-                <span>Geri</span>
+                <span>{t.common.back}</span>
               </button>
             )}
 
@@ -783,7 +860,7 @@ export function OnboardingModal({ open, config, onSave, onClose }: Props) {
                 className="settings-save-btn"
                 onClick={() => setStep((s) => (s + 1) as WizardStep)}
               >
-                <span>İleri</span>
+                <span>{t.common.next}</span>
                 <ArrowRight size={14} strokeWidth={1.75} aria-hidden="true" />
               </button>
             ) : (
@@ -794,7 +871,7 @@ export function OnboardingModal({ open, config, onSave, onClose }: Props) {
                 disabled={saving}
               >
                 <Check size={15} strokeWidth={2} aria-hidden="true" />
-                <span>{saving ? "Kaydediliyor…" : "Stüdyoya Geç"}</span>
+                <span>{saving ? t.common.saving : t.onboarding.finishBtn}</span>
               </button>
             )}
           </div>

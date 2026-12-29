@@ -14,7 +14,7 @@ import {
 import { MLPlatformClient } from "../services/api";
 import { isChatProviderReady } from "../services/settingsApi";
 import {
-  REFORMAT_OPTIONS,
+  getReformatOptions,
   askNoteQuestion,
   reformatNoteContent,
   type NoteChatMessage,
@@ -31,6 +31,82 @@ interface Props {
   onAppendToNote: (text: string) => Promise<void>;
 }
 
+type UiLang = "en" | "tr";
+
+function resolveUiLanguage(config: AppConfig): UiLang {
+  const fromConfig = (config as { uiLanguage?: string }).uiLanguage;
+  if (fromConfig === "en" || fromConfig === "tr") return fromConfig;
+  if (typeof document !== "undefined" && document.documentElement?.lang === "en") {
+    return "en";
+  }
+  return "tr";
+}
+
+const AI_COPY = {
+  tr: {
+    panelAria: "AI Asistan",
+    missingProviderError:
+      "AI Asistan için önce Ayarlar'dan bir chat sağlayıcısı yapılandırın.",
+    missingProviderBanner:
+      "AI Asistan için Ayarlar'dan bir chat sağlayıcısı (API anahtarı veya yerel Ollama/LM Studio) yapılandırın.",
+    transformsTitle: "Hızlı Dönüştür / Yeniden Özetle",
+    stop: "Durdur",
+    outputFallback: "Çıktı",
+    generatingSuffix: " — üretiliyor...",
+    copy: "Kopyala",
+    copied: "Kopyalandı",
+    copyFailed: "Panoya kopyalanamadı.",
+    append: "Nota Ekle",
+    appended: "Nota Eklendi",
+    aiOutputHeading: "AI Çıktısı",
+    chatTitle: "Toplantı Notu ile Sohbet",
+    clearChat: "Temizle",
+    emptyHint:
+      'Örn: "Bütçeyle ilgili hangi kararlar alındı?" veya "Benim sorumluluğumdaki işler neler?"',
+    suggestions: [
+      "Hangi kararlar alındı?",
+      "Benim aksiyon maddelerim neler?",
+      "Çözülmemiş engeller var mı?",
+    ],
+    userLabel: "Sen",
+    assistantLabel: "MeetBrief AI",
+    inputPlaceholder: "Bu toplantı hakkında bir soru sor...",
+    inputAria: "Toplantı hakkında soru sor",
+    askBtn: "Sor",
+  },
+  en: {
+    panelAria: "AI Assistant",
+    missingProviderError:
+      "Configure a chat provider in Settings before using the AI Assistant.",
+    missingProviderBanner:
+      "Configure a chat provider in Settings (API key or local Ollama / LM Studio) to use the AI Assistant.",
+    transformsTitle: "One-Click Transforms",
+    stop: "Stop",
+    outputFallback: "Output",
+    generatingSuffix: " — generating...",
+    copy: "Copy",
+    copied: "Copied",
+    copyFailed: "Could not copy to clipboard.",
+    append: "Append to Note",
+    appended: "Appended",
+    aiOutputHeading: "AI Output",
+    chatTitle: "Chat with Meeting Note",
+    clearChat: "Clear",
+    emptyHint:
+      'Ask anything grounded in this note or transcript—e.g. "What budget decisions were made?"',
+    suggestions: [
+      "What were the key decisions?",
+      "List my action items",
+      "Any unresolved blockers?",
+    ],
+    userLabel: "You",
+    assistantLabel: "MeetBrief AI",
+    inputPlaceholder: "Ask a question about this meeting...",
+    inputAria: "Ask a question about this meeting",
+    askBtn: "Ask",
+  },
+} as const;
+
 export function NoteAiPanel({
   noteTitle,
   noteMarkdown,
@@ -41,7 +117,9 @@ export function NoteAiPanel({
   const [messages, setMessages] = useState<NoteChatMessage[]>([]);
   const [question, setQuestion] = useState("");
   const [chatLoading, setChatLoading] = useState(false);
-  const [reformatKind, setReformatKind] = useState<NoteReformatKind | null>(null);
+  const [reformatKind, setReformatKind] = useState<NoteReformatKind | null>(
+    null
+  );
   const [reformatOutput, setReformatOutput] = useState("");
   const [reformatLoading, setReformatLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -53,6 +131,11 @@ export function NoteAiPanel({
   const copiedTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const appendedTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const ready = isChatProviderReady(config);
+
+  const lang = resolveUiLanguage(config);
+  const t = AI_COPY[lang];
+  const reformatOptions = getReformatOptions(lang);
+  const effectiveOutputLang = config.outputLanguage ?? lang;
 
   useEffect(() => {
     setMessages([]);
@@ -82,9 +165,7 @@ export function NoteAiPanel({
 
   async function handleReformat(kind: NoteReformatKind) {
     if (!ready) {
-      setError(
-        "AI Asistan için önce Ayarlar'dan bir chat sağlayıcısı yapılandırın."
-      );
+      setError(t.missingProviderError);
       return;
     }
 
@@ -106,7 +187,7 @@ export function NoteAiPanel({
         { title: noteTitle, noteMarkdown, transcript },
         kind,
         {
-          outputLanguage: config.outputLanguage,
+          outputLanguage: effectiveOutputLang,
           onStream: (partial) => setReformatOutput(partial),
           signal: controller.signal,
         }
@@ -121,14 +202,11 @@ export function NoteAiPanel({
     }
   }
 
-  async function handleAsk(e: React.FormEvent) {
-    e.preventDefault();
-    const q = question.trim();
+  async function submitQuestion(rawQuestion: string) {
+    const q = rawQuestion.trim();
     if (!q || chatLoading) return;
     if (!ready) {
-      setError(
-        "AI Asistan için önce Ayarlar'dan bir chat sağlayıcısı yapılandırın."
-      );
+      setError(t.missingProviderError);
       return;
     }
 
@@ -161,7 +239,7 @@ export function NoteAiPanel({
         nextHistory,
         q,
         {
-          outputLanguage: config.outputLanguage,
+          outputLanguage: effectiveOutputLang,
           onStream: (partial) => {
             setMessages((prev) =>
               prev.map((m) =>
@@ -186,6 +264,11 @@ export function NoteAiPanel({
     }
   }
 
+  async function handleAsk(e: React.FormEvent) {
+    e.preventDefault();
+    await submitQuestion(question);
+  }
+
   async function handleCopyOutput() {
     if (!reformatOutput) return;
     try {
@@ -197,14 +280,15 @@ export function NoteAiPanel({
         setCopiedOutput(false);
       }, 2000);
     } catch {
-      setError("Panoya kopyalanamadı.");
+      setError(t.copyFailed);
     }
   }
 
   async function handleAppendOutput() {
     if (!reformatOutput) return;
     const label =
-      REFORMAT_OPTIONS.find((o) => o.id === reformatKind)?.label ?? "AI Çıktısı";
+      reformatOptions.find((o) => o.id === reformatKind)?.label ??
+      t.aiOutputHeading;
     await onAppendToNote(`\n\n---\n\n## ${label}\n\n${reformatOutput}\n`);
     setAppended(true);
     if (appendedTimerRef.current) clearTimeout(appendedTimerRef.current);
@@ -215,14 +299,11 @@ export function NoteAiPanel({
   }
 
   return (
-    <div className="ai-panel" aria-label="AI Asistan">
+    <div className="ai-panel" aria-label={t.panelAria}>
       {!ready && (
         <div className="config-warning-banner" role="alert">
           <AlertCircle size={15} strokeWidth={1.75} aria-hidden="true" />
-          <span>
-            AI Asistan için Ayarlar&apos;dan bir chat sağlayıcısı (API anahtarı
-            veya yerel Ollama/LM Studio) yapılandırın.
-          </span>
+          <span>{t.missingProviderBanner}</span>
         </div>
       )}
 
@@ -235,18 +316,18 @@ export function NoteAiPanel({
               className="ai-section-title-icon"
               aria-hidden="true"
             />
-            <span>Hızlı Dönüştür / Yeniden Özetle</span>
+            <span>{t.transformsTitle}</span>
           </span>
           {(reformatLoading || chatLoading) && (
             <button type="button" className="btn-action" onClick={stopStreaming}>
               <Square size={12} strokeWidth={2} aria-hidden="true" />
-              <span>Durdur</span>
+              <span>{t.stop}</span>
             </button>
           )}
         </div>
 
         <div className="reformat-grid">
-          {REFORMAT_OPTIONS.map((opt) => (
+          {reformatOptions.map((opt) => (
             <button
               key={opt.id}
               type="button"
@@ -269,28 +350,28 @@ export function NoteAiPanel({
                   <span className="ai-streaming-dot" aria-hidden="true" />
                 )}
                 <span>
-                  {REFORMAT_OPTIONS.find((o) => o.id === reformatKind)?.label ??
-                    "Çıktı"}
-                  {reformatLoading ? " — üretiliyor..." : ""}
+                  {reformatOptions.find((o) => o.id === reformatKind)?.label ??
+                    t.outputFallback}
+                  {reformatLoading ? t.generatingSuffix : ""}
                 </span>
               </span>
               {reformatOutput && !reformatLoading && (
                 <div className="ai-output-actions">
                   <button
                     type="button"
-                    className="btn-action"
+                    className={`btn-action ${copiedOutput ? "btn-action-success" : ""}`}
                     onClick={handleCopyOutput}
                   >
                     {copiedOutput ? (
-                      <Check size={13} strokeWidth={1.75} aria-hidden="true" />
+                      <Check size={13} strokeWidth={2} aria-hidden="true" />
                     ) : (
                       <Copy size={13} strokeWidth={1.75} aria-hidden="true" />
                     )}
-                    <span>{copiedOutput ? "Kopyalandı" : "Kopyala"}</span>
+                    <span>{copiedOutput ? t.copied : t.copy}</span>
                   </button>
                   <button
                     type="button"
-                    className="btn-action btn-action-primary"
+                    className={`btn-action ${appended ? "btn-action-success" : "btn-action-primary"}`}
                     onClick={handleAppendOutput}
                   >
                     {appended ? (
@@ -302,7 +383,7 @@ export function NoteAiPanel({
                         aria-hidden="true"
                       />
                     )}
-                    <span>{appended ? "Nota Eklendi" : "Nota Ekle"}</span>
+                    <span>{appended ? t.appended : t.append}</span>
                   </button>
                 </div>
               )}
@@ -321,7 +402,7 @@ export function NoteAiPanel({
               className="ai-section-title-icon"
               aria-hidden="true"
             />
-            <span>Toplantı Notu ile Sohbet</span>
+            <span>{t.chatTitle}</span>
           </span>
           {messages.length > 0 && (
             <button
@@ -330,17 +411,35 @@ export function NoteAiPanel({
               onClick={() => setMessages([])}
             >
               <Trash2 size={12} strokeWidth={1.75} aria-hidden="true" />
-              <span>Temizle</span>
+              <span>{t.clearChat}</span>
             </button>
           )}
         </div>
 
         <div className="ai-chat-messages" role="log" aria-live="polite">
           {messages.length === 0 ? (
-            <p className="ai-chat-empty">
-              Örn: &ldquo;Bütçeyle ilgili hangi kararlar alındı?&rdquo; veya
-              &ldquo;Benim sorumluluğumdaki işler neler?&rdquo;
-            </p>
+            <div className="ai-chat-empty-wrap">
+              <p className="ai-chat-empty">{t.emptyHint}</p>
+              <div className="ai-chat-suggestions">
+                {t.suggestions.map((suggestion) => (
+                  <button
+                    key={suggestion}
+                    type="button"
+                    className="ai-suggestion-chip"
+                    onClick={() => {
+                      if (ready) {
+                        void submitQuestion(suggestion);
+                      } else {
+                        setQuestion(suggestion);
+                      }
+                    }}
+                    disabled={chatLoading}
+                  >
+                    {suggestion}
+                  </button>
+                ))}
+              </div>
+            </div>
           ) : (
             messages.map((m) => (
               <div
@@ -353,12 +452,12 @@ export function NoteAiPanel({
                   {m.role === "user" ? (
                     <>
                       <User size={12} strokeWidth={1.75} aria-hidden="true" />
-                      <span>Sen</span>
+                      <span>{t.userLabel}</span>
                     </>
                   ) : (
                     <>
                       <Bot size={12} strokeWidth={1.75} aria-hidden="true" />
-                      <span>MeetBrief AI</span>
+                      <span>{t.assistantLabel}</span>
                     </>
                   )}
                 </div>
@@ -374,9 +473,9 @@ export function NoteAiPanel({
             type="text"
             value={question}
             onChange={(e) => setQuestion(e.target.value)}
-            placeholder="Bu toplantı hakkında bir soru sor..."
+            placeholder={t.inputPlaceholder}
             className="ai-chat-input"
-            aria-label="Toplantı hakkında soru sor"
+            aria-label={t.inputAria}
             disabled={chatLoading}
           />
           <button
@@ -385,7 +484,7 @@ export function NoteAiPanel({
             disabled={chatLoading || !question.trim()}
           >
             <Send size={13} strokeWidth={1.75} aria-hidden="true" />
-            <span>Sor</span>
+            <span>{t.askBtn}</span>
           </button>
         </form>
       </section>

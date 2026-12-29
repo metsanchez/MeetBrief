@@ -12,7 +12,7 @@ export const PROVIDER_PRESETS: readonly ProviderPreset[] = [
     auth: { style: "bearer" },
     baseUrl: "https://api.openai.com/v1",
     defaultModels: {
-      chat: "gpt-4o",
+      chat: "gpt-6.2-sol",
       transcription: "gpt-4o-transcribe",
     },
     adapter: "openai-compatible",
@@ -26,7 +26,7 @@ export const PROVIDER_PRESETS: readonly ProviderPreset[] = [
     auth: { style: "api-key", headerName: "x-api-key" },
     baseUrl: "https://api.anthropic.com",
     defaultModels: {
-      chat: "claude-sonnet-4-20250514",
+      chat: "claude-sonnet-5-6",
     },
     adapter: "anthropic-messages",
     urlMode: "root",
@@ -40,8 +40,8 @@ export const PROVIDER_PRESETS: readonly ProviderPreset[] = [
     auth: { style: "bearer" },
     baseUrl: "https://generativelanguage.googleapis.com/v1beta/openai",
     defaultModels: {
-      chat: "gemini-2.5-flash",
-      transcription: "gemini-2.5-flash",
+      chat: "gemini-3.8-flash",
+      transcription: "gemini-3.8-flash",
     },
     adapter: "openai-compatible",
     urlMode: "root",
@@ -55,7 +55,7 @@ export const PROVIDER_PRESETS: readonly ProviderPreset[] = [
     auth: { style: "bearer" },
     baseUrl: "https://openrouter.ai/api/v1",
     defaultModels: {
-      chat: "anthropic/claude-sonnet-4",
+      chat: "anthropic/claude-sonnet-5-6",
       transcription: "openai/gpt-4o-transcribe",
     },
     adapter: "openai-compatible",
@@ -70,7 +70,7 @@ export const PROVIDER_PRESETS: readonly ProviderPreset[] = [
     auth: { style: "bearer" },
     baseUrl: "https://api.groq.com/openai/v1",
     defaultModels: {
-      chat: "llama-3.3-70b-versatile",
+      chat: "openai/gpt-oss-120b",
       transcription: "whisper-large-v3-turbo",
     },
     adapter: "openai-compatible",
@@ -85,7 +85,7 @@ export const PROVIDER_PRESETS: readonly ProviderPreset[] = [
     auth: { style: "none" },
     baseUrl: "http://localhost:11434/v1",
     defaultModels: {
-      chat: "llama3.1",
+      chat: "qwen3.5:9b",
     },
     adapter: "openai-compatible",
     urlMode: "root",
@@ -116,7 +116,7 @@ export const PROVIDER_PRESETS: readonly ProviderPreset[] = [
     baseUrl: "http://localhost:8000/v1",
     defaultModels: {
       chat: "",
-      transcription: "whisper-1",
+      transcription: "large-v3-turbo",
     },
     adapter: "openai-compatible",
     urlMode: "root",
@@ -131,7 +131,7 @@ export const PROVIDER_PRESETS: readonly ProviderPreset[] = [
     auth: { style: "azure-api-key", headerName: "api-key" },
     baseUrl: "",
     defaultModels: {
-      chat: "gpt-4o",
+      chat: "gpt-6.2-sol",
       transcription: "whisper",
     },
     adapter: "openai-compatible",
@@ -148,7 +148,7 @@ export const PROVIDER_PRESETS: readonly ProviderPreset[] = [
     auth: { style: "bearer" },
     baseUrl: "",
     defaultModels: {
-      chat: "gpt-4o",
+      chat: "gpt-6.2-sol",
       transcription: "gpt-4o-transcribe",
     },
     adapter: "openai-compatible",
@@ -163,7 +163,7 @@ export const PROVIDER_PRESETS: readonly ProviderPreset[] = [
     auth: { style: "bearer" },
     baseUrl: "https://api.deepseek.com/v1",
     defaultModels: {
-      chat: "deepseek-chat",
+      chat: "deepseek-flash",
     },
     adapter: "openai-compatible",
     urlMode: "root",
@@ -203,7 +203,7 @@ export const PROVIDER_PRESETS: readonly ProviderPreset[] = [
     auth: { style: "bearer" },
     baseUrl: "https://api.x.ai/v1",
     defaultModels: {
-      chat: "grok-3",
+      chat: "grok-4.7",
     },
     adapter: "openai-compatible",
     urlMode: "root",
@@ -231,7 +231,7 @@ export const PROVIDER_PRESETS: readonly ProviderPreset[] = [
     auth: { style: "none" },
     baseUrl: "http://localhost:1337/v1",
     defaultModels: {
-      chat: "llama3.1",
+      chat: "qwen3.5:9b",
     },
     adapter: "openai-compatible",
     urlMode: "root",

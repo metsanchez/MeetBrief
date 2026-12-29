@@ -8,6 +8,7 @@ import {
   Star,
   CheckSquare,
 } from "lucide-react";
+import { useI18n } from "../i18n";
 import { StorageService } from "../services/storage";
 import { countCheckboxes } from "../utils/markdown";
 import type { SavedNote } from "../types";
@@ -42,6 +43,7 @@ export function NotesListScreen({
   onNotify,
   onNotesChanged,
 }: Props) {
+  const { t } = useI18n();
   const [notes, setNotes] = useState<SavedNote[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
@@ -92,11 +94,14 @@ export function NotesListScreen({
     e.stopPropagation();
     try {
       const next = await StorageService.toggleNotePinned(note.path);
-      onNotify?.(next ? "Not sabitlendi" : "Sabitleme kaldırıldı", "success");
+      onNotify?.(
+        next ? t.notesList.pinnedToast : t.notesList.unpinnedToast,
+        "success"
+      );
       onNotesChanged?.();
       loadNotes();
     } catch {
-      onNotify?.("Sabitleme durumu güncellenemedi.", "error");
+      onNotify?.(t.notesList.pinUpdateFailed, "error");
     }
   };
 
@@ -114,7 +119,7 @@ export function NotesListScreen({
       .map((n) => {
         const titleMatch = n.title.toLowerCase().includes(q);
         const dateMatch = n.date.includes(search);
-        const tagMatch = n.tags?.some((t) => t.toLowerCase().includes(q)) ?? false;
+        const tagMatch = n.tags?.some((tag) => tag.toLowerCase().includes(q)) ?? false;
         const contentSnippet = n.content ? getMatchSnippet(n.content, search) : null;
 
         if (titleMatch || dateMatch || tagMatch || contentSnippet) {
@@ -135,16 +140,16 @@ export function NotesListScreen({
 
   const countLabel =
     filtered.length !== notes.length
-      ? `${filtered.length} / ${notes.length} not`
-      : `${notes.length} not`;
+      ? t.notesList.countFiltered(filtered.length, notes.length)
+      : t.notesList.countAll(notes.length);
 
   return (
     <div className="screen notes-list-screen">
       <header className="notes-list-header">
         <div className="notes-list-title-group">
-          <h1>Toplantı Notları</h1>
+          <h1>{t.notesList.title}</h1>
           {!loading && notes.length > 0 && (
-            <span className="notes-count-badge" aria-label="Not sayısı">
+            <span className="notes-count-badge" aria-label={t.notesList.countAria}>
               {countLabel}
             </span>
           )}
@@ -157,18 +162,18 @@ export function NotesListScreen({
         </span>
         <input
           type="text"
-          placeholder="Ara (başlık, tarih, etiket veya içerik)..."
+          placeholder={t.notesList.searchPlaceholder}
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           className="search-input"
-          aria-label="Not ara"
+          aria-label={t.notesList.searchAria}
         />
         {search && (
           <button
             type="button"
             className="search-clear-btn"
             onClick={() => setSearch("")}
-            aria-label="Aramayı temizle"
+            aria-label={t.common.clearSearch}
           >
             <X size={14} strokeWidth={1.75} aria-hidden="true" />
           </button>
@@ -176,11 +181,11 @@ export function NotesListScreen({
       </div>
 
       {!loading && notes.length > 0 && (
-        <div className="archive-stats-bar" aria-label="Arşiv istatistikleri">
+        <div className="archive-stats-bar" aria-label={t.notesList.statsAria}>
           <span className="archive-stat-item">
             <FileText size={12} strokeWidth={1.75} aria-hidden="true" />
             <span className="archive-stat-value">{archiveStats.totalNotes}</span>
-            <span>not</span>
+            <span>{t.notesList.statNotes}</span>
           </span>
           {archiveStats.pinnedCount > 0 && (
             <>
@@ -190,7 +195,7 @@ export function NotesListScreen({
                 <span className="archive-stat-value">
                   {archiveStats.pinnedCount}
                 </span>
-                <span>sabitli</span>
+                <span>{t.notesList.statPinned}</span>
               </span>
             </>
           )}
@@ -198,14 +203,14 @@ export function NotesListScreen({
           <span className="archive-stat-item">
             <CheckSquare size={12} strokeWidth={1.75} aria-hidden="true" />
             <span className="archive-stat-value">{archiveStats.openTasks}</span>
-            <span>açık</span>
+            <span>{t.notesList.statOpen}</span>
           </span>
           <span className="archive-stat-sep" aria-hidden="true" />
           <span className="archive-stat-item">
             <span className="archive-stat-value">
               {archiveStats.checkedTasks}
             </span>
-            <span>tamamlanan görev</span>
+            <span>{t.notesList.statCompletedTasks}</span>
           </span>
         </div>
       )}
@@ -216,7 +221,7 @@ export function NotesListScreen({
             type="button"
             className="active-filter-chip"
             onClick={() => setSelectedTag(null)}
-            aria-label={`${selectedTag} etiket filtresini kaldır`}
+            aria-label={t.notesList.removeTagFilterAria(selectedTag)}
           >
             <Tag size={12} strokeWidth={1.75} aria-hidden="true" />
             <span>{selectedTag}</span>
@@ -227,7 +232,7 @@ export function NotesListScreen({
 
       {loading ? (
         <div className="notes-loading-skeleton" role="status" aria-busy="true">
-          <span className="notes-sr-only">Notlar yükleniyor...</span>
+          <span className="notes-sr-only">{t.notesList.loadingSr}</span>
           <div className="notes-skeleton-row">
             <div className="notes-skeleton-bar medium" />
             <div className="notes-skeleton-bar short" />
@@ -248,13 +253,13 @@ export function NotesListScreen({
           </div>
           <p className="notes-empty-title">
             {search || selectedTag
-              ? "Eşleşen not bulunamadı"
-              : "Henüz toplantı notu yok"}
+              ? t.notesList.emptyFilteredTitle
+              : t.notesList.emptyAllTitle}
           </p>
           <p className="notes-empty-desc">
             {search || selectedTag
-              ? "Aramanızla eşleşen not bulunamadı."
-              : "Bir kayıt yaparak başlayın."}
+              ? t.notesList.emptyFilteredDesc
+              : t.notesList.emptyAllDesc}
           </p>
         </div>
       ) : (
@@ -305,10 +310,12 @@ export function NotesListScreen({
                   className={`btn-pin ${note.pinned ? "pinned" : ""}`}
                   onClick={(e) => handleTogglePin(e, note)}
                   aria-label={
-                    note.pinned ? "Sabitlemeyi kaldır" : "Notu sabitle"
+                    note.pinned ? t.notesList.unpinAria : t.notesList.pinAria
                   }
                   aria-pressed={Boolean(note.pinned)}
-                  title={note.pinned ? "Sabitlemeyi kaldır" : "Notu sabitle"}
+                  title={
+                    note.pinned ? t.notesList.unpinAria : t.notesList.pinAria
+                  }
                 >
                   <Star
                     size={14}

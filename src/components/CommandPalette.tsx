@@ -14,7 +14,9 @@ import {
   CheckSquare,
   Wand2,
   Upload,
+  Languages,
 } from "lucide-react";
+import { useI18n } from "../i18n";
 import { StorageService } from "../services/storage";
 import { isMacPlatform } from "../utils/path";
 import type { SavedNote, ThemeMode } from "../types";
@@ -34,6 +36,7 @@ export interface CommandPaletteProps {
   onTogglePause: () => void;
   onToggleMicMute: () => void;
   onToggleTheme: () => void;
+  onToggleLanguage?: () => void;
   onOpenActions?: () => void;
   onOpenOnboarding?: () => void;
   onImportAudio?: () => void;
@@ -55,6 +58,7 @@ interface PaletteItem {
     | "settings"
     | "sun"
     | "moon"
+    | "language"
     | "processing"
     | "note"
     | "onboarding"
@@ -63,8 +67,8 @@ interface PaletteItem {
   onExecute: () => void;
 }
 
-function normalizeQuery(value: string): string {
-  return value.toLocaleLowerCase("tr").trim();
+function normalizeQuery(value: string, locale: string): string {
+  return value.toLocaleLowerCase(locale).trim();
 }
 
 export function CommandPalette({
@@ -80,10 +84,12 @@ export function CommandPalette({
   onTogglePause,
   onToggleMicMute,
   onToggleTheme,
+  onToggleLanguage,
   onOpenActions,
   onOpenOnboarding,
   onImportAudio,
 }: CommandPaletteProps) {
+  const { lang, t } = useI18n();
   const [query, setQuery] = useState("");
   const [notes, setNotes] = useState<SavedNote[]>([]);
   const [loadingNotes, setLoadingNotes] = useState(false);
@@ -140,10 +146,12 @@ export function CommandPalette({
       items.push({
         id: "action-toggle-recording",
         group: "actions",
-        label: isRecording ? "Kaydı durdur" : "Kaydı başlat",
+        label: isRecording
+          ? t.palette.stopRecording
+          : t.palette.startRecording,
         shortcut: isMac ? "⌘⇧R" : "Ctrl+Shift+R",
         icon: isRecording ? "stop" : "mic",
-        keywords: "kayit record start stop baslat durdur",
+        keywords: "kayit record capture start stop baslat durdur",
         onExecute: () => {
           onToggleRecording();
           if (!isRecording) {
@@ -157,7 +165,7 @@ export function CommandPalette({
       items.push({
         id: "action-toggle-pause",
         group: "actions",
-        label: "Duraklat / Devam et",
+        label: t.palette.pauseResume,
         shortcut: isMac ? "⌘⇧P" : "Ctrl+Shift+P",
         icon: "pause",
         keywords: "duraklat pause resume devam",
@@ -166,7 +174,7 @@ export function CommandPalette({
       items.push({
         id: "action-toggle-mic",
         group: "actions",
-        label: "Mikrofonu kapat / aç",
+        label: t.palette.toggleMic,
         shortcut: isMac ? "⌘⇧M" : "Ctrl+Shift+M",
         icon: "mic-off",
         keywords: "mikrofon mute mic sessiz",
@@ -177,18 +185,20 @@ export function CommandPalette({
     items.push({
       id: "action-nav-capture",
       group: "actions",
-      label: isProcessing ? "İşlem ekranına git" : "Kayıt ekranına git",
+      label: isProcessing ? t.palette.goProcessing : t.palette.goRecording,
       icon: isProcessing ? "processing" : "mic",
-      keywords: isProcessing ? "isleniyor processing" : "kayit recording ana sayfa",
+      keywords: isProcessing
+        ? "isleniyor processing"
+        : "kayit recording capture studio",
       onExecute: () => onNavigate(isProcessing ? "processing" : "recording"),
     });
 
     items.push({
       id: "action-nav-notes",
       group: "actions",
-      label: "Notlar'a git",
+      label: t.palette.goNotes,
       icon: "notes",
-      keywords: "notlar notes arsiv liste",
+      keywords: "notlar notes archive list arsiv",
       onExecute: () => onNavigate("notes"),
     });
 
@@ -196,9 +206,9 @@ export function CommandPalette({
       items.push({
         id: "action-nav-actions",
         group: "actions",
-        label: "Görevler'e Git",
+        label: t.palette.goActions,
         icon: "actions",
-        keywords: "gorevler actions tasks aksiyon yapilacaklar",
+        keywords: "gorevler actions tasks todo aksiyon",
         onExecute: onOpenActions,
       });
     }
@@ -207,7 +217,7 @@ export function CommandPalette({
       items.push({
         id: "action-import-audio",
         group: "actions",
-        label: "Ses Dosyası İçe Aktar",
+        label: t.palette.importAudio,
         icon: "upload",
         keywords: "ses dosya ice aktar import audio upload wav mp3 m4a",
         onExecute: onImportAudio,
@@ -218,9 +228,9 @@ export function CommandPalette({
       items.push({
         id: "action-open-onboarding",
         group: "actions",
-        label: "Kurulum Sihirbazı",
+        label: t.palette.setupWizard,
         icon: "onboarding",
-        keywords: "kurulum sihirbaz onboarding wizard api baslangic",
+        keywords: "kurulum sihirbaz onboarding setup wizard api",
         onExecute: onOpenOnboarding,
       });
     }
@@ -228,20 +238,32 @@ export function CommandPalette({
     items.push({
       id: "action-nav-settings",
       group: "actions",
-      label: "Ayarlar'a git",
+      label: t.palette.goSettings,
       icon: "settings",
-      keywords: "ayarlar settings api saglayici provider",
+      keywords: "ayarlar settings api provider saglayici",
       onExecute: () => onNavigate("settings"),
     });
 
     items.push({
       id: "action-toggle-theme",
       group: "actions",
-      label: theme === "dark" ? "Açık temaya geç" : "Koyu temaya geç",
+      label:
+        theme === "dark" ? t.palette.switchToLight : t.palette.switchToDark,
       icon: theme === "dark" ? "sun" : "moon",
-      keywords: "tema theme dark light koyu acik gorunum",
+      keywords: "tema theme dark light koyu acik appearance",
       onExecute: onToggleTheme,
     });
+
+    if (onToggleLanguage) {
+      items.push({
+        id: "action-toggle-language",
+        group: "actions",
+        label: t.palette.switchLanguage,
+        icon: "language",
+        keywords: "dil language english turkce en tr locale",
+        onExecute: onToggleLanguage,
+      });
+    }
 
     return items;
   }, [
@@ -252,19 +274,24 @@ export function CommandPalette({
     onNavigate,
     onOpenActions,
     onOpenOnboarding,
+    onToggleLanguage,
     onToggleMicMute,
     onTogglePause,
     onToggleRecording,
     onToggleTheme,
+    t.palette,
     theme,
   ]);
 
   const { filteredActions, filteredNotes, flatItems } = useMemo(() => {
-    const q = normalizeQuery(query);
+    const q = normalizeQuery(query, lang);
 
     const matchedActions = q
       ? actions.filter((item) => {
-          const haystack = normalizeQuery(`${item.label} ${item.keywords ?? ""}`);
+          const haystack = normalizeQuery(
+            `${item.label} ${item.keywords ?? ""}`,
+            lang
+          );
           return haystack.includes(q);
         })
       : actions;
@@ -272,7 +299,8 @@ export function CommandPalette({
     const noteSource = q
       ? notes.filter((n) => {
           const haystack = normalizeQuery(
-            `${n.title} ${n.date} ${(n.tags ?? []).join(" ")}`
+            `${n.title} ${n.date} ${(n.tags ?? []).join(" ")}`,
+            lang
           );
           return haystack.includes(q);
         })
@@ -294,7 +322,7 @@ export function CommandPalette({
       filteredNotes: matchedNotes,
       flatItems: [...matchedActions, ...matchedNotes],
     };
-  }, [actions, notes, onSelectNote, query]);
+  }, [actions, lang, notes, onSelectNote, query]);
 
   useEffect(() => {
     if (activeIndex >= flatItems.length) {
@@ -335,6 +363,8 @@ export function CommandPalette({
         return <Sun size={15} strokeWidth={1.75} />;
       case "moon":
         return <Moon size={15} strokeWidth={1.75} />;
+      case "language":
+        return <Languages size={15} strokeWidth={1.75} />;
       case "processing":
         return <Loader2 size={15} strokeWidth={1.75} className="nav-spin" />;
       case "note":
@@ -388,7 +418,7 @@ export function CommandPalette({
         className="cmd-dialog"
         role="dialog"
         aria-modal="true"
-        aria-label="Komut paleti"
+        aria-label={t.palette.dialogAria}
         onKeyDown={handleKeyDown}
       >
         <div className="cmd-search-row">
@@ -407,18 +437,18 @@ export function CommandPalette({
               setQuery(e.target.value);
               setActiveIndex(0);
             }}
-            placeholder="Eylem veya not ara..."
-            aria-label="Komut veya not ara"
+            placeholder={t.palette.searchPlaceholder}
+            aria-label={t.palette.searchAria}
             autoComplete="off"
             spellCheck={false}
           />
           <kbd className="cmd-esc-hint">Esc</kbd>
         </div>
 
-        <div className="cmd-list" role="listbox" aria-label="Sonuçlar">
+        <div className="cmd-list" role="listbox" aria-label={t.palette.resultsAria}>
           {filteredActions.length > 0 && (
             <div className="cmd-group">
-              <div className="cmd-group-label">Eylemler</div>
+              <div className="cmd-group-label">{t.palette.groupActions}</div>
               {filteredActions.map((item) => {
                 runningIndex += 1;
                 const idx = runningIndex;
@@ -462,7 +492,9 @@ export function CommandPalette({
           {(filteredNotes.length > 0 || loadingNotes) && (
             <div className="cmd-group">
               <div className="cmd-group-label">
-                {loadingNotes ? "Notlar yükleniyor..." : "Son Notlar"}
+                {loadingNotes
+                  ? t.palette.groupNotesLoading
+                  : t.palette.groupRecentNotes}
               </div>
               {filteredNotes.map((item) => {
                 runningIndex += 1;
@@ -498,22 +530,20 @@ export function CommandPalette({
           )}
 
           {!loadingNotes && flatItems.length === 0 && (
-            <div className="cmd-empty">
-              &ldquo;{query}&rdquo; ile eşleşen komut veya not bulunamadı.
-            </div>
+            <div className="cmd-empty">{t.palette.empty(query)}</div>
           )}
         </div>
 
         <div className="cmd-footer" aria-hidden="true">
           <span className="cmd-footer-hint">
             <kbd>↑</kbd>
-            <kbd>↓</kbd> Gezin
+            <kbd>↓</kbd> {t.palette.footerNavigate}
           </span>
           <span className="cmd-footer-hint">
-            <kbd>Enter</kbd> Çalıştır
+            <kbd>Enter</kbd> {t.palette.footerRun}
           </span>
           <span className="cmd-footer-hint">
-            <kbd>Esc</kbd> Kapat
+            <kbd>Esc</kbd> {t.palette.footerClose}
           </span>
         </div>
       </div>

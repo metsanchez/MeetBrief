@@ -102,7 +102,7 @@ describe("Provider Registry", () => {
       "https://api.openai.com/v1/audio/transcriptions"
     );
     expect(resolved.headers.Authorization).toBe("Bearer sk-test");
-    expect(resolved.chatModel).toBe("gpt-4o");
+    expect(resolved.chatModel).toBe("gpt-6.2-sol");
   });
 
   it("resolves Anthropic messages endpoint with x-api-key", () => {
@@ -339,7 +339,7 @@ describe("GEL-16 — provider/client suite", () => {
     );
     const chatBody = JSON.parse(mockFetch.mock.calls[0][1].body);
     expect(chatBody).toMatchObject({
-      model: "gpt-4o",
+      model: "gpt-6.2-sol",
       stream: true,
       messages: [{ role: "user", content: "ping" }],
     });
@@ -478,7 +478,7 @@ describe("GEL-16 — provider/client suite", () => {
       "generativelanguage.googleapis.com/v1beta/openai/chat/completions"
     );
     expect(JSON.parse(mockFetch.mock.calls[0][1].body).model).toBe(
-      "gemini-2.5-flash"
+      "gemini-3.8-flash"
     );
   });
 
@@ -1014,9 +1014,20 @@ describe("Comprehensive 17-provider matrix: URLs, auth headers, chat SSE, transc
     expect(mockFetch).toHaveBeenCalledTimes(1);
   });
 
-  it("uses modern non-retired default chat models for xAI and Gemini", () => {
-    expect(getProviderPreset("xai")?.defaultModels.chat).toBe("grok-3");
-    expect(getProviderPreset("gemini")?.defaultModels.chat).toBe("gemini-2.5-flash");
-    expect(getProviderPreset("gemini")?.defaultModels.transcription).toBe("gemini-2.5-flash");
+  it("uses modern late-2026 default models across cloud and local presets", () => {
+    expect(getProviderPreset("openai")?.defaultModels.chat).toBe("gpt-6.2-sol");
+    expect(getProviderPreset("openai")?.defaultModels.transcription).toBe("gpt-4o-transcribe");
+    expect(getProviderPreset("anthropic")?.defaultModels.chat).toBe("claude-sonnet-5-6");
+    expect(getProviderPreset("gemini")?.defaultModels.chat).toBe("gemini-3.8-flash");
+    expect(getProviderPreset("gemini")?.defaultModels.transcription).toBe("gemini-3.8-flash");
+    expect(getProviderPreset("openrouter")?.defaultModels.chat).toBe("anthropic/claude-sonnet-5-6");
+    expect(getProviderPreset("groq")?.defaultModels.chat).toBe("openai/gpt-oss-120b");
+    expect(getProviderPreset("groq")?.defaultModels.transcription).toBe("whisper-large-v3-turbo");
+    expect(getProviderPreset("deepseek")?.defaultModels.chat).toBe("deepseek-flash");
+    expect(getProviderPreset("mistral")?.defaultModels.chat).toBe("mistral-large-latest");
+    expect(getProviderPreset("xai")?.defaultModels.chat).toBe("grok-4.7");
+    expect(getProviderPreset("ollama")?.defaultModels.chat).toBe("qwen3.5:9b");
+    expect(getProviderPreset("jan")?.defaultModels.chat).toBe("qwen3.5:9b");
+    expect(getProviderPreset("local-whisper")?.defaultModels.transcription).toBe("large-v3-turbo");
   });
 });

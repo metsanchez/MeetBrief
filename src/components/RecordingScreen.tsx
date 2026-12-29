@@ -23,6 +23,7 @@ import {
   Wand2,
 } from "lucide-react";
 import { useRecording } from "../hooks/useRecording";
+import { getLocalizedProviderDisplayName, useI18n } from "../i18n";
 import { getProviderPreset } from "../services/providers";
 import {
   isChatProviderReady,
@@ -46,13 +47,9 @@ import type {
 
 const AUDIO_FILE_EXT_RE = /\.(wav|mp3|m4a|ogg|webm|flac|aac|mp4|opus)$/i;
 
-const BUILTIN_MEETING_TYPES: { value: MeetingType; label: string }[] = [
-  { value: "general", label: "Genel" },
-  { value: "standup", label: "Standup" },
-  { value: "retrospective", label: "Retrospektif" },
-  { value: "one-on-one", label: "1:1" },
-  { value: "planning", label: "Planlama" },
-];
+const BUILTIN_MEETING_TYPE_KEYS: Array<
+  "general" | "standup" | "retrospective" | "one-on-one" | "planning"
+> = ["general", "standup", "retrospective", "one-on-one", "planning"];
 
 const WAVEFORM_BAR_COUNT = 24;
 
@@ -101,6 +98,7 @@ export function RecordingScreen({
   onOpenOnboarding,
   onNotify,
 }: Props) {
+  const { lang, t } = useI18n(config.uiLanguage);
   const {
     isRecording,
     isPaused,
@@ -151,12 +149,16 @@ export function RecordingScreen({
   );
 
   const meetingTypes = useMemo(() => {
-    const custom = (config.customTemplates ?? []).map((t) => ({
-      value: t.id as MeetingType,
-      label: t.name,
+    const builtins = BUILTIN_MEETING_TYPE_KEYS.map((key) => ({
+      value: key as MeetingType,
+      label: t.recording.meetingTypes[key],
     }));
-    return [...BUILTIN_MEETING_TYPES, ...custom];
-  }, [config.customTemplates]);
+    const custom = (config.customTemplates ?? []).map((tpl) => ({
+      value: tpl.id as MeetingType,
+      label: tpl.name,
+    }));
+    return [...builtins, ...custom];
+  }, [config.customTemplates, t.recording.meetingTypes]);
 
   const visibleMeetings = useMemo(
     () => detectedMeetings.filter((m) => !dismissedMeetingIds.includes(m.app_id)),
@@ -236,8 +238,14 @@ export function RecordingScreen({
     hasManualMeetingTypeRef.current = false;
     setMeetingType(config.defaultMeetingType ?? "general");
     setConfirmCancel(false);
-    onNotify?.("Kayıt iptal edildi", "info");
-  }, [confirmCancel, cancelRecording, config.defaultMeetingType, onNotify]);
+    onNotify?.(t.recording.recordingCancelled, "info");
+  }, [
+    confirmCancel,
+    cancelRecording,
+    config.defaultMeetingType,
+    onNotify,
+    t.recording.recordingCancelled,
+  ]);
 
   const handleStop = useCallback(async () => {
     const currentType = meetingType;
@@ -298,7 +306,7 @@ export function RecordingScreen({
     function onAddBookmark() {
       if (isProcessing || !isRecording) return;
       addBookmark("highlight", "");
-      onNotify?.("Önemli an yer imi eklendi", "info");
+      onNotify?.(t.recording.bookmarkAdded, "info");
     }
 
     window.addEventListener("toggle-recording", onToggleRecording);
@@ -324,6 +332,7 @@ export function RecordingScreen({
     togglePause,
     addBookmark,
     onNotify,
+    t.recording.bookmarkAdded,
   ]);
 
   const handleImportAudioClick = useCallback(async () => {
@@ -335,17 +344,28 @@ export function RecordingScreen({
         onImportAudioFiles([selected], meetingTitle.trim(), meetingType);
       }
     } catch {
-      setImportError("Ses dosyası seçilirken bir sorun oluştu.");
+      setImportError(t.recording.audioSelectError);
     }
-  }, [onImportAudioFiles, meetingTitle, meetingType]);
+  }, [
+    onImportAudioFiles,
+    meetingTitle,
+    meetingType,
+    t.recording.audioSelectError,
+  ]);
 
   const handleRecoverOrphaned = useCallback(
     (rec: OrphanedRecording) => {
-      const title = rec.name || meetingTitle.trim() || "Kurtarılan Toplantı";
+      const title =
+        rec.name || meetingTitle.trim() || t.recording.recoveredMeetingDefault;
       setOrphaned((prev) => prev.filter((item) => item.dirPath !== rec.dirPath));
       onRecordingStopped(rec.chunks, title, new Map(), meetingType, []);
     },
-    [onRecordingStopped, meetingTitle, meetingType]
+    [
+      onRecordingStopped,
+      meetingTitle,
+      meetingType,
+      t.recording.recoveredMeetingDefault,
+    ]
   );
 
   const handleDiscardOrphaned = useCallback(
@@ -353,17 +373,17 @@ export function RecordingScreen({
       setOrphaned((prev) => prev.filter((item) => item.dirPath !== rec.dirPath));
       try {
         await discardOrphanedRecording(rec);
-        onNotify?.("Yarım kalan kayıt silindi", "info");
+        onNotify?.(t.recording.orphanedDeleted, "info");
       } catch {
         setOrphaned((prev) =>
           prev.some((item) => item.dirPath === rec.dirPath)
             ? prev
             : [rec, ...prev]
         );
-        onNotify?.("Yarım kalan kayıt silinemedi.", "error");
+        onNotify?.(t.recording.orphanedDeleteFailed, "error");
       }
     },
-    [onNotify]
+    [onNotify, t.recording.orphanedDeleted, t.recording.orphanedDeleteFailed]
   );
 
   const handleDragEnter = useCallback(
@@ -417,20 +437,28 @@ export function RecordingScreen({
       if (paths.length > 0) {
         onImportAudioFiles(paths, meetingTitle.trim(), meetingType);
       } else {
-        setImportError(
-          'Dosya yolu alınamadı. Lütfen "Ses Dosyası İçe Aktar" düğmesini kullanın.'
-        );
+        setImportError(t.recording.dropPathError);
       }
     },
-    [isRecording, onImportAudioFiles, meetingTitle, meetingType]
+    [
+      isRecording,
+      onImportAudioFiles,
+      meetingTitle,
+      meetingType,
+      t.recording.dropPathError,
+    ]
   );
 
+  const localizedChatProviderName = chatPreset
+    ? getLocalizedProviderDisplayName(chatPreset.id, chatPreset.displayName, lang)
+    : t.recording.selectedProviderFallback;
+
   const warningMessage = !chatReady
-    ? "API anahtarı henüz girilmedi — not üretimi için Ayarlar'dan yapılandırın."
+    ? t.recording.warnNoApiKey
     : !txReady
       ? config.useSeparateTranscriptionProvider
-        ? "Transkripsiyon sağlayıcısı hazır değil. Ayarlar'dan API anahtarını veya URL'yi kontrol edin."
-        : `${chatPreset?.displayName ?? "Seçili sağlayıcı"} ses transkripsiyonunu desteklemiyor. Ayarlar'dan ayrı bir transkripsiyon sağlayıcısı seçin.`
+        ? t.recording.warnTxNotReady
+        : t.recording.warnNoTxSupport(localizedChatProviderName)
       : null;
 
   const peakLevel = Math.max(0, Math.min(100, audioLevels.peak));
@@ -470,7 +498,7 @@ export function RecordingScreen({
         </div>
         {!isRecording && (
           <p className="capture-subtitle">
-            Toplantı sesini sessizce yakala, yapılandırılmış notlara dönüştür.
+            {t.recording.subtitle}
           </p>
         )}
       </header>
@@ -480,7 +508,7 @@ export function RecordingScreen({
           {!isRecording && isOfflineMode && (
             <div className="offline-mode-pill" role="status">
               <ShieldCheck size={14} strokeWidth={1.75} aria-hidden={true} />
-              <span>Çevrimdışı / yerel mod hazır</span>
+              <span>{t.recording.offlineReady}</span>
             </div>
           )}
 
@@ -495,9 +523,10 @@ export function RecordingScreen({
                     aria-hidden="true"
                   />
                   <div className="recovery-card-text">
-                    <strong>Yarım kalan kayıt bulundu</strong>
+                    <strong>{t.recording.orphanedFound}</strong>
                     <span>
-                      {rec.name || "Adsız kayıt"} · {rec.chunks.length} ses parçası
+                      {rec.name || t.recording.unnamedRecording} ·{" "}
+                      {t.recording.audioChunksCount(rec.chunks.length)}
                     </span>
                   </div>
                 </div>
@@ -507,7 +536,7 @@ export function RecordingScreen({
                     className="capture-btn-action capture-btn-action-primary"
                     onClick={() => handleRecoverOrphaned(rec)}
                   >
-                    Kurtar ve İşle
+                    {t.recording.recoverAndProcess}
                   </button>
                   <button
                     type="button"
@@ -515,7 +544,7 @@ export function RecordingScreen({
                     onClick={() => handleDiscardOrphaned(rec)}
                   >
                     <Trash2 size={13} strokeWidth={1.75} aria-hidden="true" />
-                    <span>Sil</span>
+                    <span>{t.common.delete}</span>
                   </button>
                 </div>
               </div>
@@ -540,7 +569,7 @@ export function RecordingScreen({
                     onClick={onOpenOnboarding}
                   >
                     <Wand2 size={13} strokeWidth={1.75} aria-hidden="true" />
-                    <span>Kurulum</span>
+                    <span>{t.recording.setupBtn}</span>
                   </button>
                 )}
                 {onOpenSettings && (
@@ -554,7 +583,7 @@ export function RecordingScreen({
                       strokeWidth={1.75}
                       aria-hidden={true}
                     />
-                    <span>Ayarlar&apos;a Git</span>
+                    <span>{t.recording.goToSettings}</span>
                   </button>
                 )}
               </div>
@@ -572,19 +601,21 @@ export function RecordingScreen({
                 />
                 <div className="meeting-detect-text">
                   <span>
-                    {visibleMeetings.map((m) => m.app_name).join(", ")} açık görünüyor — kayda başlamak ister misiniz?
+                    {t.recording.meetingsDetected(
+                      visibleMeetings.map((m) => m.app_name).join(", ")
+                    )}
                   </span>
                   <div className="meeting-source-tags">
                     {visibleMeetings.map((m) =>
                       m.source === "browser" ? (
                         <span key={m.app_id} className="meeting-source-tag">
                           <Globe size={11} strokeWidth={1.75} aria-hidden="true" />
-                          <span>Tarayıcı</span>
+                          <span>{t.recording.sourceBrowser}</span>
                         </span>
                       ) : m.source === "desktop" ? (
                         <span key={m.app_id} className="meeting-source-tag">
                           <Monitor size={11} strokeWidth={1.75} aria-hidden="true" />
-                          <span>Masaüstü</span>
+                          <span>{t.recording.sourceDesktop}</span>
                         </span>
                       ) : null
                     )}
@@ -597,7 +628,7 @@ export function RecordingScreen({
                   className="capture-btn-action capture-btn-action-primary"
                   onClick={startRecording}
                 >
-                  Kaydı Başlat
+                  {t.recording.startRecording}
                 </button>
                 <button
                   type="button"
@@ -608,7 +639,7 @@ export function RecordingScreen({
                       ...visibleMeetings.map((m) => m.app_id),
                     ])
                   }
-                  aria-label="Toplantı uyarısını kapat"
+                  aria-label={t.recording.dismissMeetingBannerAria}
                 >
                   <X size={15} strokeWidth={1.75} aria-hidden={true} />
                 </button>
@@ -625,7 +656,7 @@ export function RecordingScreen({
                   className="capture-alert-icon"
                   aria-hidden={true}
                 />
-                <p>Hata: {error}</p>
+                <p>{t.recording.errorPrefix(error)}</p>
               </div>
             </div>
           )}
@@ -654,7 +685,7 @@ export function RecordingScreen({
                   aria-hidden={true}
                 />
                 <p>
-                  Kayıtta ses algılanamadı. Lütfen ses kaynağını kontrol edip tekrar deneyin.
+                  {t.recording.emptyAudioWarning}
                 </p>
               </div>
             </div>
@@ -667,16 +698,16 @@ export function RecordingScreen({
           <div className="meeting-title-field">
             <input
               type="text"
-              placeholder="Toplantı adı (opsiyonel)"
+              placeholder={t.recording.meetingTitlePlaceholder}
               value={meetingTitle}
               onChange={(e) => setMeetingTitle(e.target.value)}
               className="meeting-title-input"
-              aria-label="Toplantı adı"
+              aria-label={t.recording.meetingTitleAria}
             />
           </div>
 
           <div className="meeting-type-group">
-            <span className="meeting-type-caption">Şablon</span>
+            <span className="meeting-type-caption">{t.recording.templateCaption}</span>
             <div className="meeting-type-selector">
               {meetingTypes.map((mt) => (
                 <button
@@ -701,10 +732,10 @@ export function RecordingScreen({
                 type="button"
                 onClick={startRecording}
                 className="btn-record"
-                aria-label="Kaydı başlat"
+                aria-label={t.recording.startRecordingAria}
               >
                 <Mic size={30} strokeWidth={1.75} aria-hidden={true} />
-                <span className="btn-record-label">Kaydı Başlat</span>
+                <span className="btn-record-label">{t.recording.startRecording}</span>
               </button>
             </div>
           </div>
@@ -716,7 +747,7 @@ export function RecordingScreen({
               onClick={handleImportAudioClick}
             >
               <Upload size={14} strokeWidth={1.75} aria-hidden="true" />
-              <span>Ses Dosyası İçe Aktar</span>
+              <span>{t.recording.importAudioBtn}</span>
             </button>
           )}
 
@@ -742,7 +773,7 @@ export function RecordingScreen({
               aria-hidden={true}
             />
             <span>
-              KVKK, GDPR ve yerel yasalar gereği kayda başlamadan önce katılımcılara bilgi verin.
+              {t.recording.consentReminder}
             </span>
           </p>
         </div>
@@ -755,13 +786,15 @@ export function RecordingScreen({
                 role="status"
               >
                 <span className="recording-dot" aria-hidden="true" />
-                <span>{isPaused ? "Duraklatıldı" : "Kayıt"}</span>
+                <span>
+                  {isPaused ? t.recording.statusPaused : t.recording.statusRecording}
+                </span>
               </div>
 
               {bgTranscribed > 0 && (
                 <div className="bg-status" role="status">
                   <span className="bg-status-dot" aria-hidden="true" />
-                  <span>{bgTranscribed} bölüm işlendi</span>
+                  <span>{t.recording.chunksProcessed(bgTranscribed)}</span>
                 </div>
               )}
             </div>
@@ -770,7 +803,7 @@ export function RecordingScreen({
               <p className="capture-active-title">{meetingTitle.trim()}</p>
             )}
 
-            <div className="timer" aria-live="off" aria-label="Kayıt süresi">
+            <div className="timer" aria-live="off" aria-label={t.recording.recordingDurationAria}>
               {formattedTime}
             </div>
 
@@ -799,12 +832,12 @@ export function RecordingScreen({
               })}
             </div>
 
-            <div className="dual-level-meters" aria-label="Ses seviyeleri">
+            <div className="dual-level-meters" aria-label={t.recording.audioLevelsAria}>
               {useLoopback && (
                 <div className="level-meter-row">
                   <span className="level-meter-label">
                     <Radio size={13} strokeWidth={1.75} aria-hidden={true} />
-                    <span>Sistem Sesi</span>
+                    <span>{t.recording.systemAudio}</span>
                   </span>
                   <div
                     className="level-meter-track"
@@ -812,7 +845,7 @@ export function RecordingScreen({
                     aria-valuemin={0}
                     aria-valuemax={100}
                     aria-valuenow={systemLevel}
-                    aria-label="Sistem sesi seviyesi"
+                    aria-label={t.recording.systemAudioLevelAria}
                   >
                     <div className="level-meter-ticks" aria-hidden="true">
                       <span />
@@ -834,7 +867,7 @@ export function RecordingScreen({
                   ) : (
                     <Mic size={13} strokeWidth={1.75} aria-hidden={true} />
                   )}
-                  <span>Mikrofon</span>
+                  <span>{t.recording.microphone}</span>
                 </span>
                 <div
                   className="level-meter-track"
@@ -842,7 +875,7 @@ export function RecordingScreen({
                   aria-valuemin={0}
                   aria-valuemax={100}
                   aria-valuenow={micLevel}
-                  aria-label="Mikrofon seviyesi"
+                  aria-label={t.recording.micLevelAria}
                 >
                   <div className="level-meter-ticks" aria-hidden="true">
                     <span />
@@ -855,7 +888,7 @@ export function RecordingScreen({
                   />
                 </div>
                 <span className={`level-meter-value ${micMuted ? "muted" : ""}`}>
-                  {micMuted ? "Kapalı" : `${micLevel}%`}
+                  {micMuted ? t.recording.micOff : `${micLevel}%`}
                 </span>
               </div>
             </div>
@@ -865,18 +898,18 @@ export function RecordingScreen({
                 type="button"
                 onClick={togglePause}
                 className={`btn-pause ${isPaused ? "paused" : ""}`}
-                aria-label={isPaused ? "Kaydı devam ettir" : "Kaydı duraklat"}
+                aria-label={isPaused ? t.recording.resumeAria : t.recording.pauseAria}
                 aria-pressed={isPaused}
               >
                 {isPaused ? (
                   <>
                     <Play size={15} strokeWidth={1.75} aria-hidden={true} />
-                    <span>Devam Et</span>
+                    <span>{t.recording.resumeBtn}</span>
                   </>
                 ) : (
                   <>
                     <Pause size={15} strokeWidth={1.75} aria-hidden={true} />
-                    <span>Duraklat</span>
+                    <span>{t.recording.pauseBtn}</span>
                   </>
                 )}
               </button>
@@ -884,18 +917,18 @@ export function RecordingScreen({
                 type="button"
                 onClick={toggleMicMute}
                 className={`btn-mute ${micMuted ? "muted" : ""}`}
-                aria-label={micMuted ? "Mikrofonu aç" : "Mikrofonu kapat"}
+                aria-label={micMuted ? t.recording.unmuteAria : t.recording.muteAria}
                 aria-pressed={micMuted}
               >
                 {micMuted ? (
                   <>
                     <MicOff size={15} strokeWidth={1.75} aria-hidden={true} />
-                    <span>Mikrofon Kapalı</span>
+                    <span>{t.recording.micMutedBtn}</span>
                   </>
                 ) : (
                   <>
                     <Mic size={15} strokeWidth={1.75} aria-hidden={true} />
-                    <span>Mikrofon Açık</span>
+                    <span>{t.recording.micActiveBtn}</span>
                   </>
                 )}
               </button>
@@ -903,10 +936,10 @@ export function RecordingScreen({
                 type="button"
                 onClick={handleStop}
                 className="btn-stop"
-                aria-label="Kaydı bitir"
+                aria-label={t.recording.stopAria}
               >
                 <Square size={14} strokeWidth={1.75} aria-hidden={true} />
-                <span>Kaydı Bitir</span>
+                <span>{t.recording.stopBtn}</span>
               </button>
             </div>
           </div>
@@ -923,18 +956,18 @@ export function RecordingScreen({
             type="button"
             onClick={handleCancel}
             className={`btn-cancel ${confirmCancel ? "confirming" : ""}`}
-            aria-label="Kaydı iptal et"
+            aria-label={t.recording.cancelAria}
           >
             <X size={14} strokeWidth={1.75} aria-hidden={true} />
             <span>
-              {confirmCancel ? "Emin misin? Kayıt silinecek" : "Kaydı İptal Et"}
+              {confirmCancel ? t.recording.cancelConfirm : t.recording.cancelBtn}
             </span>
           </button>
         </div>
       )}
 
       {showQuickStrip && (
-        <div className="studio-quick-strip" aria-label="Son notlar ve açık görevler">
+        <div className="studio-quick-strip" aria-label={t.recording.quickStripAria}>
           {visibleRecentNotes.map((note) => (
             <button
               key={note.path}
@@ -956,16 +989,16 @@ export function RecordingScreen({
               disabled={!onOpenActions}
             >
               <CheckSquare size={13} strokeWidth={1.75} aria-hidden="true" />
-              <span>{openTaskCount} açık görev</span>
+              <span>{t.recording.openTaskCountLabel(openTaskCount)}</span>
             </button>
           )}
         </div>
       )}
 
-      <div className="shortcuts-panel" aria-label="Klavye kısayolları">
+      <div className="shortcuts-panel" aria-label={t.recording.shortcutsAria}>
         <span className="shortcuts-title">
           <Keyboard size={13} strokeWidth={1.75} aria-hidden={true} />
-          <span>Kısayollar</span>
+          <span>{t.recording.shortcutsTitle}</span>
         </span>
         <div className="shortcut-row">
           <span className="shortcut-keys">
@@ -984,7 +1017,7 @@ export function RecordingScreen({
             )}
           </span>
           <span className="shortcut-label">
-            {isRecording ? "Kaydı durdur" : "Kaydı başlat"}
+            {isRecording ? t.recording.shortcutStop : t.recording.shortcutStart}
           </span>
         </div>
         {isRecording && (
@@ -1005,7 +1038,7 @@ export function RecordingScreen({
                   </>
                 )}
               </span>
-              <span className="shortcut-label">Duraklat / devam et</span>
+              <span className="shortcut-label">{t.recording.shortcutPause}</span>
             </div>
             <div className="shortcut-row">
               <span className="shortcut-keys">
@@ -1023,7 +1056,7 @@ export function RecordingScreen({
                   </>
                 )}
               </span>
-              <span className="shortcut-label">Mikrofonu sustur/aç</span>
+              <span className="shortcut-label">{t.recording.shortcutMute}</span>
             </div>
             <div className="shortcut-row">
               <span className="shortcut-keys">
@@ -1041,7 +1074,7 @@ export function RecordingScreen({
                   </>
                 )}
               </span>
-              <span className="shortcut-label">Hızlı yer imi ekle</span>
+              <span className="shortcut-label">{t.recording.shortcutBookmark}</span>
             </div>
           </>
         )}

@@ -58,14 +58,18 @@ describe("MeetBrief GitHub Pages site", () => {
     vi.unstubAllGlobals();
   });
 
-  it("enforces [hidden] { display: none !important } in site/styles.css", () => {
+  it("enforces [hidden] { display: none !important } and omits Command Palette completely", () => {
     expect(CSS).toMatch(/\[hidden\]\s*\{[^}]*display\s*:\s*none\s*!important/i);
-  });
-
-  it("loads with modals, drawers, pipeline, wiped banner, and toast strictly hidden and 0% idle meters", () => {
     mountSite();
 
-    expect((document.getElementById("cmd-overlay") as HTMLElement).hidden).toBe(true);
+    expect(document.getElementById("cmd-overlay")).toBeNull();
+    expect(document.getElementById("cmd-open-btn")).toBeNull();
+    expect(document.getElementById("cmd-input")).toBeNull();
+  });
+
+  it("loads with drawers, pipeline, wiped banner, and toast strictly hidden and 0% idle meters", () => {
+    mountSite();
+
     expect((document.getElementById("mobile-nav-panel") as HTMLElement).hidden).toBe(true);
     expect((document.getElementById("sim-pipeline") as HTMLElement).hidden).toBe(true);
     expect((document.getElementById("notes-wiped-banner") as HTMLElement).hidden).toBe(true);
@@ -82,56 +86,38 @@ describe("MeetBrief GitHub Pages site", () => {
     expect(notesPanel.hidden).toBe(true);
     expect(splitPanel.hidden).toBe(true);
 
-    // Proper ARIA tab roles on OS tabs, right-pane tabs, and gallery tabs
-    document.querySelectorAll(".os-tab, .rp-tab, .preview-tab, .gallery-tab").forEach((el) => {
+    // Proper ARIA tab roles on OS tabs, right-pane tabs, gallery tabs, and transform tabs
+    document.querySelectorAll(".os-tab, .rp-tab, .preview-tab, .gallery-tab, .transform-tab").forEach((el) => {
       expect(el.getAttribute("role")).toBe("tab");
       expect(el.hasAttribute("aria-selected")).toBe(true);
     });
   });
 
-  it("opens/closes Command Palette, handles mouseenter+click without DOM rebuild, and traps Tab focus", () => {
+  it("runs interactive One-Click Template Transformer across Slack, Jira, Email, Executive, and Obsidian Markdown", () => {
     mountSite();
 
-    const overlay = document.getElementById("cmd-overlay") as HTMLElement;
-    const openBtn = document.getElementById("cmd-open-btn") as HTMLButtonElement;
-    const closeBtn = document.getElementById("cmd-close-btn") as HTMLButtonElement;
-    const input = document.getElementById("cmd-input") as HTMLInputElement;
+    const fileLabel = document.getElementById("transform-file-label") as HTMLElement;
+    const outputCode = document.getElementById("transform-output-code") as HTMLElement;
 
-    openBtn.click();
-    expect(overlay.hidden).toBe(false);
+    expect(fileLabel.textContent).toBe("slack-update.txt");
+    expect(outputCode.textContent).toContain("Q4 Checkout & Latency Review");
 
-    // Hovering an item must NOT replace DOM nodes before click fires
-    const themeItem = Array.from(document.querySelectorAll<HTMLButtonElement>(".cmd-item")).find((b) =>
-      /theme/i.test(b.textContent || "")
-    )!;
-    expect(themeItem).toBeTruthy();
-    themeItem.dispatchEvent(new MouseEvent("mouseenter", { bubbles: true }));
-    expect(document.body.contains(themeItem)).toBe(true);
-    expect(themeItem.classList.contains("active")).toBe(true);
-    themeItem.click();
-    expect(overlay.hidden).toBe(true);
-    expect(document.documentElement.dataset.theme).toBe("light");
+    (document.querySelector('[data-tf="jira"]') as HTMLButtonElement).click();
+    expect(fileLabel.textContent).toBe("jira-linear-ticket.md");
+    expect(outputCode.textContent).toContain("Acceptance Criteria");
 
-    // Reopen and verify Tab / Shift+Tab focus trap stays inside overlay
-    window.dispatchEvent(new KeyboardEvent("keydown", { key: "k", ctrlKey: true }));
-    expect(overlay.hidden).toBe(false);
-    input.focus();
-    window.dispatchEvent(new KeyboardEvent("keydown", { key: "Tab", shiftKey: true }));
-    const items = document.querySelectorAll<HTMLButtonElement>(".cmd-item");
-    expect(document.activeElement).toBe(items[items.length - 1]);
-    window.dispatchEvent(new KeyboardEvent("keydown", { key: "Tab" }));
-    expect(document.activeElement).toBe(input);
+    (document.querySelector('[data-tf="email"]') as HTMLButtonElement).click();
+    expect(fileLabel.textContent).toBe("follow-up-email.txt");
+    expect(outputCode.textContent).toContain("Subject:");
 
-    closeBtn.click();
-    expect(overlay.hidden).toBe(true);
+    (document.querySelector('[data-tf="exec"]') as HTMLButtonElement).click();
+    expect(fileLabel.textContent).toBe("executive-brief.md");
+    expect(outputCode.textContent).toContain("Executive Brief");
 
-    openBtn.click();
-    overlay.dispatchEvent(new MouseEvent("click", { bubbles: true }));
-    expect(overlay.hidden).toBe(true);
-
-    openBtn.click();
-    window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
-    expect(overlay.hidden).toBe(true);
+    (document.querySelector('[data-tf="markdown"]') as HTMLButtonElement).click();
+    expect(fileLabel.textContent).toBe("2026-12-28_q4-checkout-review.md");
+    expect(outputCode.textContent).toContain("[!summary]");
+    expect(outputCode.textContent).toContain("[!todo]");
   });
 
   it("runs workflow preview simulator, injects dropped bookmarks into Notes tab, and avoids duplicate toast", () => {
@@ -149,7 +135,6 @@ describe("MeetBrief GitHub Pages site", () => {
     expect(pauseBtn.hidden).toBe(false);
     expect(muteBtn.hidden).toBe(false);
     expect(stopBtn.hidden).toBe(false);
-    // Initial sample bookmark cleared when a fresh recording starts
     expect(bmList.children.length).toBe(0);
 
     vi.advanceTimersByTime(3000);
@@ -166,7 +151,6 @@ describe("MeetBrief GitHub Pages site", () => {
     (document.querySelector('[data-bm-kind="action"]') as HTMLButtonElement).click();
     expect(bmList.children.length).toBe(1);
 
-    // Let bookmark toast expire before stopping so we confirm stop does NOT fire a duplicate toast
     vi.advanceTimersByTime(3000);
     expect((document.getElementById("site-toast") as HTMLElement).hidden).toBe(true);
 
@@ -178,7 +162,6 @@ describe("MeetBrief GitHub Pages site", () => {
     expect((document.getElementById("notes-wiped-banner") as HTMLElement).hidden).toBe(false);
     expect((document.getElementById("site-toast") as HTMLElement).hidden).toBe(true);
 
-    // Dropped bookmark flowed into Notes tab
     const notesBmBlock = document.getElementById("notes-bookmarks-block") as HTMLElement;
     const notesBmList = document.getElementById("notes-bookmarks-list") as HTMLUListElement;
     expect(notesBmBlock.hidden).toBe(false);
@@ -187,40 +170,74 @@ describe("MeetBrief GitHub Pages site", () => {
     expect(notesBmList.textContent).toContain("Action");
   });
 
-  it("defaults Split AI to 100% offline, updates checkboxes, AI reformat, gallery tabs, and privacy visualizer", () => {
+  it("defaults Split AI to 100% offline, renders comparison table, and updates gallery & privacy visualizer", () => {
     mountSite();
 
-    // Default config.json is 100% offline (Ollama + Local Whisper)
     const codeEl = document.getElementById("config-preview-code") as HTMLElement;
     const defaultParsed = JSON.parse(codeEl.textContent || "{}");
     expect(defaultParsed.providerId).toBe("ollama");
+    expect(defaultParsed.chatModel).toBe("qwen3.5:9b");
     expect(defaultParsed.transcriptionProviderId).toBe("local-whisper");
+    expect(defaultParsed.transcriptionModel).toBe("large-v3-turbo");
     expect(document.getElementById("combo-mode")?.textContent).toContain("100% offline");
     expect(codeEl.querySelectorAll(".json-key").length).toBeGreaterThan(0);
     expect(codeEl.querySelectorAll(".json-str").length).toBeGreaterThan(0);
     expect(codeEl.querySelectorAll(".json-bool").length).toBeGreaterThan(0);
 
-    // Switching to Fast cloud updates JSON to modern model names
     (document.querySelector('[data-preset="fast"]') as HTMLButtonElement).click();
     const fastParsed = JSON.parse(codeEl.textContent || "{}");
     expect(fastParsed.providerId).toBe("openrouter");
-    expect(fastParsed.chatModel).toBe("anthropic/claude-sonnet-4-5");
+    expect(fastParsed.chatModel).toBe("anthropic/claude-sonnet-5-6");
     expect(fastParsed.transcriptionProviderId).toBe("groq");
+    expect(fastParsed.transcriptionModel).toBe("whisper-large-v3-turbo");
 
-    // Notes checkboxes
+    (document.querySelector('[data-preset="enterprise"]') as HTMLButtonElement).click();
+    const entParsed = JSON.parse(codeEl.textContent || "{}");
+    expect(entParsed.providerId).toBe("anthropic");
+    expect(entParsed.chatModel).toBe("claude-sonnet-5-6");
+    expect(entParsed.transcriptionProviderId).toBe("openai");
+    expect(entParsed.transcriptionModel).toBe("gpt-4o-transcribe");
+
+    const chatSelect = document.getElementById("chat-provider-select") as HTMLSelectElement;
+    chatSelect.value = "openai";
+    chatSelect.dispatchEvent(new Event("change"));
+    expect(JSON.parse(codeEl.textContent || "{}").chatModel).toBe("gpt-6.2-sol");
+
+    chatSelect.value = "gemini";
+    chatSelect.dispatchEvent(new Event("change"));
+    expect(JSON.parse(codeEl.textContent || "{}").chatModel).toBe("gemini-3.8-flash");
+
+    chatSelect.value = "groq";
+    chatSelect.dispatchEvent(new Event("change"));
+    expect(JSON.parse(codeEl.textContent || "{}").chatModel).toBe("openai/gpt-oss-120b");
+
+    chatSelect.value = "deepseek";
+    chatSelect.dispatchEvent(new Event("change"));
+    expect(JSON.parse(codeEl.textContent || "{}").chatModel).toBe("deepseek-flash");
+
+    chatSelect.value = "xai";
+    chatSelect.dispatchEvent(new Event("change"));
+    expect(JSON.parse(codeEl.textContent || "{}").chatModel).toBe("grok-4.7");
+
+    // Comparison table covers MeetBrief, Granola, Meetily, Hyprnote / Anarlog + Obsidian Vault sync
+    const compareText = document.getElementById("compare")?.textContent || "";
+    expect(compareText).toContain("Granola");
+    expect(compareText).toContain("Meetily");
+    expect(compareText).toContain("Hyprnote");
+    expect(compareText).toContain("obsidian.json");
+
+    // Notes checkboxes & AI Reformat
     const checkboxes = document.querySelectorAll<HTMLInputElement>("#demo-tasks-list input[type='checkbox']");
     expect(document.getElementById("demo-task-count")?.textContent).toBe("1/3");
     checkboxes[1].click();
     expect(document.getElementById("demo-task-count")?.textContent).toBe("2/3");
 
-    // AI Reformat right pane
     (document.querySelector('[data-rp="ai"]') as HTMLButtonElement).click();
-    expect((document.querySelector('[data-rp-panel="transcript"]') as HTMLElement).hidden).toBe(true);
     expect((document.querySelector('[data-rp-panel="ai"]') as HTMLElement).hidden).toBe(false);
     (document.querySelector('[data-rf="slack"]') as HTMLButtonElement).click();
     expect(document.getElementById("rf-output")?.textContent).toContain("Q4 Checkout & Latency Review");
 
-    // Desktop screenshot gallery tabs
+    // Gallery tabs
     (document.querySelector('[data-shot="settings"]') as HTMLButtonElement).click();
     expect((document.querySelector('[data-shot-panel="capture"]') as HTMLElement).hidden).toBe(true);
     expect((document.querySelector('[data-shot-panel="settings"]') as HTMLElement).hidden).toBe(false);
@@ -234,16 +251,16 @@ describe("MeetBrief GitHub Pages site", () => {
   it("detects iPhone and Android UAs as mobile without mislabeling macOS or Linux", () => {
     mountSite(undefined, "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148");
     expect((document.getElementById("mobile-desktop-notice") as HTMLElement).hidden).toBe(false);
-    expect(document.querySelector('.dl-card.is-recommended')).toBeNull();
+    expect(document.querySelector(".dl-card.is-recommended")).toBeNull();
     expect((document.querySelector('[data-os-badge="macos"]') as HTMLElement).hidden).toBe(true);
 
     mountSite(undefined, "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 Mobile Safari/537.36");
     expect((document.getElementById("mobile-desktop-notice") as HTMLElement).hidden).toBe(false);
-    expect(document.querySelector('.dl-card.is-recommended')).toBeNull();
+    expect(document.querySelector(".dl-card.is-recommended")).toBeNull();
     expect((document.querySelector('[data-os-badge="linux"]') as HTMLElement).hidden).toBe(true);
   });
 
-  it("binds all real release assets, keeps beta tag, disables missing Apple Silicon DMG, and ignores legacy ZoomInOut", async () => {
+  it("binds all real release assets, enables Apple Silicon when aarch64 DMG exists, and ignores legacy ZoomInOut", async () => {
     const fakeReleases = [
       {
         tag_name: "v0.1.0",
@@ -258,40 +275,45 @@ describe("MeetBrief GitHub Pages site", () => {
         ],
       },
       {
-        tag_name: "v0.2.0",
-        name: "MeetBrief v0.2.0",
-        html_url: "https://github.com/metsanchez/MeetBrief/releases/tag/v0.2.0",
+        tag_name: "v0.2.1",
+        name: "MeetBrief v0.2.1",
+        html_url: "https://github.com/metsanchez/MeetBrief/releases/tag/v0.2.1",
         draft: false,
         assets: [
           {
-            name: "MeetBrief_0.2.0_x64-setup.exe",
+            name: "MeetBrief_0.2.1_x64-setup.exe",
             size: 5242880,
-            browser_download_url: "https://example.com/MeetBrief_0.2.0_x64-setup.exe",
+            browser_download_url: "https://example.com/MeetBrief_0.2.1_x64-setup.exe",
           },
           {
-            name: "MeetBrief_0.2.0_x64_en-US.msi",
+            name: "MeetBrief_0.2.1_x64_en-US.msi",
             size: 6291456,
-            browser_download_url: "https://example.com/MeetBrief_0.2.0_x64_en-US.msi",
+            browser_download_url: "https://example.com/MeetBrief_0.2.1_x64_en-US.msi",
           },
           {
-            name: "MeetBrief_0.2.0_x64.dmg",
+            name: "MeetBrief_0.2.1_aarch64.dmg",
+            size: 7500000,
+            browser_download_url: "https://example.com/MeetBrief_0.2.1_aarch64.dmg",
+          },
+          {
+            name: "MeetBrief_0.2.1_x64.dmg",
             size: 7864320,
-            browser_download_url: "https://example.com/MeetBrief_0.2.0_x64.dmg",
+            browser_download_url: "https://example.com/MeetBrief_0.2.1_x64.dmg",
           },
           {
-            name: "MeetBrief_0.2.0_amd64.AppImage",
+            name: "MeetBrief_0.2.1_amd64.AppImage",
             size: 83886080,
-            browser_download_url: "https://example.com/MeetBrief_0.2.0_amd64.AppImage",
+            browser_download_url: "https://example.com/MeetBrief_0.2.1_amd64.AppImage",
           },
           {
-            name: "MeetBrief_0.2.0_amd64.deb",
+            name: "MeetBrief_0.2.1_amd64.deb",
             size: 8388608,
-            browser_download_url: "https://example.com/MeetBrief_0.2.0_amd64.deb",
+            browser_download_url: "https://example.com/MeetBrief_0.2.1_amd64.deb",
           },
           {
-            name: "MeetBrief-0.2.0-1.x86_64.rpm",
+            name: "MeetBrief-0.2.1-1.x86_64.rpm",
             size: 8388608,
-            browser_download_url: "https://example.com/MeetBrief-0.2.0-1.x86_64.rpm",
+            browser_download_url: "https://example.com/MeetBrief-0.2.1-1.x86_64.rpm",
           },
         ],
       },
@@ -308,34 +330,62 @@ describe("MeetBrief GitHub Pages site", () => {
       await Promise.resolve();
     }
 
-    expect(document.getElementById("release-pill-text")?.textContent).toBe("v0.2.0 beta");
-    expect((document.getElementById("dl-win") as HTMLAnchorElement).href).toBe("https://example.com/MeetBrief_0.2.0_x64-setup.exe");
-    expect((document.getElementById("dl-win-msi") as HTMLAnchorElement).href).toBe("https://example.com/MeetBrief_0.2.0_x64_en-US.msi");
-    expect((document.getElementById("dl-linux") as HTMLAnchorElement).href).toBe("https://example.com/MeetBrief_0.2.0_amd64.AppImage");
-    expect((document.getElementById("dl-linux-deb") as HTMLAnchorElement).href).toBe("https://example.com/MeetBrief_0.2.0_amd64.deb");
-    expect((document.getElementById("dl-linux-rpm") as HTMLAnchorElement).href).toBe("https://example.com/MeetBrief-0.2.0-1.x86_64.rpm");
+    expect(document.getElementById("release-pill-text")?.textContent).toBe("v0.2.1 beta");
+    expect(document.getElementById("hero-download-btn")?.textContent?.trim()).toBe("Download v0.2.1");
+    (document.querySelector('[data-lang="tr"]') as HTMLButtonElement).click();
+    expect(document.getElementById("hero-download-btn")?.textContent?.trim()).toBe("v0.2.1 indir");
+    (document.querySelector('[data-lang="en"]') as HTMLButtonElement).click();
+    expect(document.getElementById("hero-download-btn")?.textContent?.trim()).toBe("Download v0.2.1");
+    expect((document.getElementById("dl-win") as HTMLAnchorElement).href).toBe("https://example.com/MeetBrief_0.2.1_x64-setup.exe");
+    expect((document.getElementById("dl-win-msi") as HTMLAnchorElement).href).toBe("https://example.com/MeetBrief_0.2.1_x64_en-US.msi");
+    expect((document.getElementById("dl-mac-arm") as HTMLAnchorElement).href).toBe("https://example.com/MeetBrief_0.2.1_aarch64.dmg");
+    expect((document.getElementById("dl-mac-arm") as HTMLAnchorElement).hasAttribute("aria-disabled")).toBe(false);
+    expect((document.getElementById("dl-linux") as HTMLAnchorElement).href).toBe("https://example.com/MeetBrief_0.2.1_amd64.AppImage");
+    expect((document.getElementById("dl-linux-deb") as HTMLAnchorElement).href).toBe("https://example.com/MeetBrief_0.2.1_amd64.deb");
+    expect((document.getElementById("dl-linux-rpm") as HTMLAnchorElement).href).toBe("https://example.com/MeetBrief-0.2.1-1.x86_64.rpm");
 
-    // Missing Apple Silicon DMG stays honestly disabled
-    const macArm = document.getElementById("dl-mac-arm") as HTMLAnchorElement;
-    expect(macArm.getAttribute("aria-disabled")).toBe("true");
-    expect(macArm.hasAttribute("href")).toBe(false);
-    expect(macArm.textContent).toContain("coming soon");
-
-    // 15 meeting apps (Skype removed)
     expect(document.body.textContent).not.toContain("Skype");
     expect(document.body.textContent).toContain("15 meeting apps");
+
+    // Verify dynamic sync even when a newer tag (v0.2.2) ships ahead of static HTML fallback
+    const newerFetch = vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => [{ tag_name: "v0.2.2", name: "MeetBrief v0.2.2", draft: false, assets: [] }],
+    });
+    mountSite(newerFetch as unknown as typeof fetch);
+    for (let i = 0; i < 10; i++) {
+      await Promise.resolve();
+    }
+    expect(document.getElementById("release-pill-text")?.textContent).toBe("v0.2.2 beta");
+    expect(document.getElementById("hero-download-btn")?.textContent?.trim()).toBe("Download v0.2.2");
+    (document.querySelector('[data-lang="tr"]') as HTMLButtonElement).click();
+    expect(document.getElementById("hero-download-btn")?.textContent?.trim()).toBe("v0.2.2 indir");
   });
 
-  it("switches EN <-> TR completely (options, aria-labels, meta description) with zero circumflex letters", () => {
+  it("switches EN <-> TR screenshots, localized GitHub doc links, options, and transforms with zero circumflexes", () => {
     mountSite();
 
+    // Default EN screenshots & doc links
+    expect(document.querySelector('img[data-shot-img="capture"]')?.getAttribute("src")).toBe("./screenshots/en/capture.png");
+    expect(document.querySelector('[data-doc-link="security"]')?.getAttribute("href")).toContain("/SECURITY.md");
+    expect(document.querySelector('[data-doc-link="contributing"]')?.getAttribute("href")).toContain("/CONTRIBUTING.md");
+    expect(document.querySelector('[data-doc-link="conduct"]')?.getAttribute("href")).toContain("/CODE_OF_CONDUCT.md");
+    expect(document.querySelector('[data-doc-link="installGuide"]')?.getAttribute("href")).toContain("/docs/install-first-run.md");
+
+    // Switch to TR
     (document.querySelector('[data-lang="tr"]') as HTMLButtonElement).click();
     expect(document.documentElement.lang).toBe("tr");
     expect(document.body.textContent).not.toMatch(/[\u00e2\u00c2\u00ee\u00ce\u00fb\u00db]/);
-    expect(document.querySelector('option[value="ollama"]')?.textContent).toBe("Ollama (Yerel)");
-    expect(document.querySelector('option[value="custom-openai"]')?.textContent).toBe("Özel (OpenAI uyumlu)");
-    expect(document.getElementById("cmd-open-btn")?.getAttribute("aria-label")).toBe("Komut paletini aç");
-    expect(document.querySelector('meta[name="description"]')?.getAttribute("content")).toContain("Tauri 2");
+    expect(document.querySelector('img[data-shot-img="capture"]')?.getAttribute("src")).toBe("./screenshots/tr/capture.png");
+    expect(document.querySelector('img[data-shot-img="notes"]')?.getAttribute("src")).toBe("./screenshots/tr/notes.png");
+    expect(document.querySelector('img[data-shot-img="settings"]')?.getAttribute("src")).toBe("./screenshots/tr/settings.png");
+    expect(document.querySelector('[data-doc-link="readme"]')?.getAttribute("href")).toContain("/README.tr.md");
+    expect(document.querySelector('[data-doc-link="security"]')?.getAttribute("href")).toContain("/SECURITY.tr.md");
+    expect(document.querySelector('[data-doc-link="contributing"]')?.getAttribute("href")).toContain("/CONTRIBUTING.tr.md");
+    expect(document.querySelector('[data-doc-link="conduct"]')?.getAttribute("href")).toContain("/CODE_OF_CONDUCT.tr.md");
+    expect(document.querySelector('[data-doc-link="installGuide"]')?.getAttribute("href")).toContain("/docs/install-first-run.tr.md");
+    expect(document.querySelector('option[value="ollama"]')?.textContent).toBe("Ollama (Yerel · qwen3.5:9b)");
+    expect(document.getElementById("transform-file-label")?.textContent).toBe("slack-ozeti.txt");
   });
 
   it("toggles hero preview button, auto-plays privacy steps, and toggles mobile nav drawer", () => {

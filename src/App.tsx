@@ -35,7 +35,14 @@ import type {
   RecordingBookmark,
   SavedNote,
   ThemeMode,
+  UiLanguage,
 } from "./types";
+import {
+  I18nProvider,
+  getDictionary,
+  getLocalizedProviderDisplayName,
+  resolveUiLanguage,
+} from "./i18n";
 import {
   DEFAULT_CONFIG,
   loadConfigWithMigration,
@@ -127,6 +134,8 @@ export default function App() {
   configRef.current = config;
 
   const theme: ThemeMode = config.theme ?? "dark";
+  const uiLanguage: UiLanguage = resolveUiLanguage(config.uiLanguage);
+  const t = getDictionary(uiLanguage);
   const isMac = isMacPlatform();
 
   const chatPreset = getProviderPreset(config.providerId ?? "openai");
@@ -139,21 +148,33 @@ export default function App() {
   const isLocalMode = Boolean(
     providerReady && chatPreset?.isLocal && (!txPreset || txPreset.isLocal)
   );
+  const activeProviderLabel = chatPreset
+    ? getLocalizedProviderDisplayName(
+        chatPreset.id,
+        chatPreset.displayName,
+        uiLanguage
+      )
+    : config.providerId ?? "OpenAI";
   const providerChipLabel = !providerReady
-    ? "Kurulum gerekli"
+    ? t.app.providerSetupNeeded
     : isLocalMode
-    ? "Yerel mod"
-    : chatPreset?.displayName ?? "Hazır";
+    ? t.app.providerLocalMode
+    : activeProviderLabel || t.app.providerReady;
   const providerChipTitle = !providerReady
-    ? "API sağlayıcısı yapılandırması gerekli — Ayarlar'a gitmek için tıklayın"
+    ? t.app.providerSetupTitle
     : isLocalMode
-    ? "Yerel / çevrimdışı mod hazır — Ayarlar için tıklayın"
-    : `Aktif sağlayıcı: ${chatPreset?.displayName ?? config.providerId ?? "OpenAI"}`;
+    ? t.app.providerLocalTitle
+    : t.app.providerActiveTitle(activeProviderLabel);
 
   // Sync active theme attribute onto document root
   useEffect(() => {
     document.documentElement.dataset.theme = config.theme ?? "dark";
   }, [config.theme]);
+
+  // Sync active UI language onto document root
+  useEffect(() => {
+    document.documentElement.lang = uiLanguage;
+  }, [uiLanguage]);
 
   const refreshOverviewData = useCallback(async (notesDir: string) => {
     if (!notesDir) {
@@ -235,9 +256,10 @@ export default function App() {
         permitted = perm === "granted";
       }
       if (permitted) {
+        const currentDict = getDictionary(resolveUiLanguage(configRef.current.uiLanguage));
         sendNotification({
           title: "MeetBrief",
-          body: `${meeting.app_name} açık görünüyor — MeetBrief ile kayda başlayabilirsiniz.`,
+          body: currentDict.app.meetingNotificationBody(meeting.app_name),
         });
       }
     } catch { /* notification non-critical */ }
@@ -368,11 +390,18 @@ export default function App() {
       homeDir,
       fs: { exists, readTextFile, writeTextFile, mkdir },
     });
-    setConfig((prev) =>
-      prev.theme !== undefined && loaded.theme === undefined
-        ? { ...loaded, theme: prev.theme }
-        : loaded
-    );
+    setConfig((prev) => {
+      const merged: AppConfig = {
+        ...loaded,
+        ...(prev.theme !== undefined && loaded.theme === undefined
+          ? { theme: prev.theme }
+          : {}),
+        ...(prev.uiLanguage !== undefined && loaded.uiLanguage === undefined
+          ? { uiLanguage: prev.uiLanguage }
+          : {}),
+      };
+      return merged;
+    });
   }
 
   const showToast = useCallback((msg: string, tone: ToastTone = "info") => {
@@ -407,17 +436,19 @@ export default function App() {
       });
       setConfig(newConfig);
       if (!options?.silent) {
+        const dict = getDictionary(resolveUiLanguage(newConfig.uiLanguage));
         const message =
           options?.successMessage ??
           (!isChatProviderReady(newConfig)
-            ? "Ayarlar kaydedildi (AI için API anahtarını daha sonra ekleyebilirsiniz)"
-            : "Ayarlar kaydedildi");
+            ? dict.app.configSavedWithoutKey
+            : dict.app.configSaved);
         showToast(message, "success");
       }
       return true;
     } catch (e) {
       const msg = e instanceof Error ? e.message : String(e);
-      showToast(`Ayarlar kaydedilemedi: ${msg}`, "error");
+      const dict = getDictionary(resolveUiLanguage(newConfig.uiLanguage));
+      showToast(dict.app.configSaveFailed(msg), "error");
       return false;
     }
   }
@@ -428,11 +459,29 @@ export default function App() {
     const nextConfig: AppConfig = { ...current, theme: nextTheme };
     configRef.current = nextConfig;
     setConfig(nextConfig);
+    const dict = getDictionary(resolveUiLanguage(nextConfig.uiLanguage));
     void saveConfig(nextConfig, {
       successMessage:
         nextTheme === "light"
-          ? "Editöryal Açık tema etkin"
-          : "Studio Koyu tema etkin",
+          ? dict.app.themeLightEnabled
+          : dict.app.themeDarkEnabled,
+    });
+  }, []);
+
+  const handleSelectLanguage = useCallback((nextLang: UiLanguage) => {
+    const current = configRef.current;
+    if (resolveUiLanguage(current.uiLanguage) === nextLang && current.uiLanguage === nextLang) {
+      return;
+    }
+    const nextConfig: AppConfig = { ...current, uiLanguage: nextLang };
+    configRef.current = nextConfig;
+    setConfig(nextConfig);
+    const dict = getDictionary(nextLang);
+    void saveConfig(nextConfig, {
+      successMessage:
+        nextLang === "en"
+          ? dict.app.languageChangedEn
+          : dict.app.languageChangedTr,
     });
   }, []);
 
@@ -485,11 +534,13 @@ export default function App() {
   );
 
   const handleImportAudioFromPalette = useCallback(async () => {
+    const dict = getDictionary(resolveUiLanguage(configRef.current.uiLanguage));
     try {
       const path = await pickAudioFile();
       if (!path) return;
       const baseName =
-        getBasename(path).replace(/\.[^.]+$/, "") || "İçe Aktarılan Kayıt";
+        getBasename(path).replace(/\.[^.]+$/, "") ||
+        dict.app.importedRecordingDefault;
       handleImportAudioFiles(
         [path],
         baseName,
@@ -497,7 +548,7 @@ export default function App() {
       );
     } catch (e) {
       const msg = e instanceof Error ? e.message : String(e);
-      showToast(`Dosya seçilemedi: ${msg}`, "error");
+      showToast(dict.app.filePickFailed(msg), "error");
     }
   }, [handleImportAudioFiles]);
 
@@ -511,9 +562,10 @@ export default function App() {
         permitted = perm === "granted";
       }
       if (permitted) {
+        const dict = getDictionary(resolveUiLanguage(configRef.current.uiLanguage));
         sendNotification({
           title: "MeetBrief",
-          body: "Toplantı notları hazır!",
+          body: dict.app.notesReadyNotification,
         });
       }
     } catch { /* notification non-critical */ }
@@ -550,10 +602,12 @@ export default function App() {
       setSelectedNote(null);
       setScreen("notes");
       void refreshOverviewData(configRef.current.notesDir);
-      showToast("Not silindi", "success");
+      const dict = getDictionary(resolveUiLanguage(configRef.current.uiLanguage));
+      showToast(dict.app.noteDeleted, "success");
     } catch (e) {
       const msg = e instanceof Error ? e.message : String(e);
-      showToast(`Silinemedi: ${msg}`, "error");
+      const dict = getDictionary(resolveUiLanguage(configRef.current.uiLanguage));
+      showToast(dict.app.noteDeleteFailed(msg), "error");
     }
   }
 
@@ -584,6 +638,7 @@ export default function App() {
   }, []);
 
   return (
+    <I18nProvider lang={uiLanguage} setLang={handleSelectLanguage}>
     <div className="app-shell">
       <aside className="app-rail">
         <div className="rail-brand">
@@ -595,14 +650,14 @@ export default function App() {
           type="button"
           className="rail-cmd-btn"
           onClick={() => setCommandOpen(true)}
-          aria-label="Komut paletini aç"
+          aria-label={t.app.openCommandPaletteAria}
         >
           <Search size={14} strokeWidth={1.75} aria-hidden="true" />
-          <span className="rail-cmd-label">Komutlar</span>
+          <span className="rail-cmd-label">{t.app.commandsBtn}</span>
           <kbd className="rail-kbd">{isMac ? "⌘K" : "Ctrl K"}</kbd>
         </button>
 
-        <nav className="rail-nav" role="tablist" aria-label="Ana navigasyon">
+        <nav className="rail-nav" role="tablist" aria-label={t.app.mainNavAria}>
           <button
             type="button"
             role="tab"
@@ -620,13 +675,13 @@ export default function App() {
               )}
             </span>
             <span className="nav-label">
-              {isProcessing ? "İşleniyor" : "Kayıt"}
+              {isProcessing ? t.app.navProcessing : t.app.navRecording}
             </span>
             {isRecording && screen !== "recording" && (
               <span
                 className="nav-recording-dot"
-                aria-label="Kayıt aktif"
-                title="Kayıt devam ediyor"
+                aria-label={t.app.recordingActiveAria}
+                title={t.app.recordingActiveTitle}
               />
             )}
             {!isProcessing &&
@@ -638,8 +693,8 @@ export default function App() {
                       ? "zoom-badge"
                       : `meeting-badge meeting-badge-${m.app_id}`
                   }
-                  aria-label={`${m.app_name} açık`}
-                  title={`${m.app_name} çalışıyor`}
+                  aria-label={t.app.meetingOpenAria(m.app_name)}
+                  title={t.app.meetingRunningTitle(m.app_name)}
                 >
                   {m.badge}
                 </span>
@@ -658,7 +713,7 @@ export default function App() {
             <span className="nav-icon" aria-hidden="true">
               <FileText size={16} strokeWidth={1.75} />
             </span>
-            <span className="nav-label">Notlar</span>
+            <span className="nav-label">{t.app.navNotes}</span>
           </button>
 
           <button
@@ -671,11 +726,11 @@ export default function App() {
             <span className="nav-icon" aria-hidden="true">
               <CheckSquare size={16} strokeWidth={1.75} />
             </span>
-            <span className="nav-label">Görevler</span>
+            <span className="nav-label">{t.app.navActions}</span>
             {openTaskCount > 0 && (
               <span
                 className="rail-badge"
-                aria-label={`${openTaskCount} açık görev`}
+                aria-label={t.app.openTasksAria(openTaskCount)}
               >
                 {openTaskCount > 99 ? "99+" : openTaskCount}
               </span>
@@ -692,14 +747,14 @@ export default function App() {
             <span className="nav-icon" aria-hidden="true">
               <SlidersHorizontal size={16} strokeWidth={1.75} />
             </span>
-            <span className="nav-label">Ayarlar</span>
+            <span className="nav-label">{t.app.navSettings}</span>
           </button>
         </nav>
 
         <div className="rail-footer">
           {isWebPreview && (
             <span className="web-preview-pill" role="status">
-              Web Önizleme
+              {t.app.webPreview}
             </span>
           )}
 
@@ -710,7 +765,7 @@ export default function App() {
               onClick={() => setOnboardingOpen(true)}
             >
               <Wand2 size={14} strokeWidth={1.75} aria-hidden="true" />
-              <span>Kurulumu Başlat</span>
+              <span>{t.app.startSetup}</span>
             </button>
           )}
 
@@ -725,12 +780,37 @@ export default function App() {
               <span className="rail-status-text">{providerChipLabel}</span>
             </button>
 
+            <div
+              className="rail-lang-switch"
+              role="group"
+              aria-label={t.app.languageSwitchAria}
+            >
+              <button
+                type="button"
+                className={`rail-lang-btn ${uiLanguage === "en" ? "active" : ""}`}
+                onClick={() => handleSelectLanguage("en")}
+                aria-pressed={uiLanguage === "en"}
+                title="English"
+              >
+                EN
+              </button>
+              <button
+                type="button"
+                className={`rail-lang-btn ${uiLanguage === "tr" ? "active" : ""}`}
+                onClick={() => handleSelectLanguage("tr")}
+                aria-pressed={uiLanguage === "tr"}
+                title="Türkçe"
+              >
+                TR
+              </button>
+            </div>
+
             <button
               type="button"
               className="rail-theme-btn"
               onClick={handleToggleTheme}
-              aria-label="Temayı değiştir"
-              title={theme === "dark" ? "Açık temaya geç" : "Koyu temaya geç"}
+              aria-label={t.app.toggleThemeAria}
+              title={theme === "dark" ? t.app.switchToLight : t.app.switchToDark}
             >
               {theme === "dark" ? (
                 <Sun size={16} strokeWidth={1.75} aria-hidden="true" />
@@ -838,7 +918,7 @@ export default function App() {
         <div
           className={`floating-rec-pill ${recMeta.isPaused ? "paused" : ""}`}
           role="region"
-          aria-label="Aktif kayıt kontrolleri"
+          aria-label={t.app.floatingControlsAria}
         >
           <span className="floating-rec-dot" aria-hidden="true" />
           <span className="floating-rec-timer">{recMeta.formattedTime}</span>
@@ -847,8 +927,12 @@ export default function App() {
             type="button"
             className="floating-rec-btn"
             onClick={handleTogglePauseEvent}
-            aria-label={recMeta.isPaused ? "Kayda devam et" : "Kaydı duraklat"}
-            title={recMeta.isPaused ? "Devam et" : "Duraklat"}
+            aria-label={
+              recMeta.isPaused
+                ? t.app.resumeRecordingAria
+                : t.app.pauseRecordingAria
+            }
+            title={recMeta.isPaused ? t.app.resumeTitle : t.app.pauseTitle}
           >
             {recMeta.isPaused ? (
               <Play size={14} strokeWidth={1.75} aria-hidden="true" />
@@ -860,8 +944,8 @@ export default function App() {
             type="button"
             className="floating-rec-btn danger"
             onClick={handleStopRecordingEvent}
-            aria-label="Kaydı durdur"
-            title="Durdur"
+            aria-label={t.app.stopRecordingAria}
+            title={t.app.stopTitle}
           >
             <Square size={12} strokeWidth={1.75} aria-hidden="true" />
           </button>
@@ -869,11 +953,11 @@ export default function App() {
             type="button"
             className="floating-rec-btn return"
             onClick={() => setScreen("recording")}
-            aria-label="Stüdyoya Dön"
-            title="Stüdyoya Dön"
+            aria-label={t.app.returnToStudio}
+            title={t.app.returnToStudio}
           >
             <Mic size={13} strokeWidth={1.75} aria-hidden="true" />
-            <span>Stüdyoya Dön</span>
+            <span>{t.app.returnToStudio}</span>
           </button>
         </div>
       )}
@@ -898,6 +982,9 @@ export default function App() {
         onTogglePause={handleTogglePauseEvent}
         onToggleMicMute={handleToggleMicMuteEvent}
         onToggleTheme={handleToggleTheme}
+        onToggleLanguage={() =>
+          handleSelectLanguage(uiLanguage === "en" ? "tr" : "en")
+        }
         onOpenActions={() => setScreen("actions")}
         onOpenOnboarding={() => setOnboardingOpen(true)}
         onImportAudio={handleImportAudioFromPalette}
@@ -924,7 +1011,7 @@ export default function App() {
               type="button"
               className="toast-dismiss"
               onClick={dismissToast}
-              aria-label="Bildirimi kapat"
+              aria-label={t.app.dismissNotificationAria}
             >
               <X size={13} strokeWidth={2} aria-hidden="true" />
             </button>
@@ -932,5 +1019,6 @@ export default function App() {
         )}
       </div>
     </div>
+    </I18nProvider>
   );
 }

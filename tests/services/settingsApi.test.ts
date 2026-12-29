@@ -43,13 +43,13 @@ describe("Settings API yüzeyi", () => {
 
     expect(next.providerId).toBe("anthropic");
     expect(next.apiBaseUrl).toBe("https://api.anthropic.com");
-    expect(next.chatModel).toBe("claude-sonnet-4-20250514");
+    expect(next.chatModel).toBe("claude-sonnet-5-6");
     expect(next.transcriptionModel).toBeUndefined();
   });
 
   it("önerilen modelleri sağlayıcıya göre döner", () => {
     const openai = getSuggestedModels("openai");
-    expect(openai.chat).toBe("gpt-4o");
+    expect(openai.chat).toBe("gpt-6.2-sol");
     expect(openai.transcription).toBe("gpt-4o-transcribe");
     expect(openai.supportsTranscription).toBe(true);
 
@@ -129,7 +129,7 @@ describe("Settings API yüzeyi", () => {
     expect(resolved.chatUrl).toBe(
       "https://api.openai.com/v1/chat/completions"
     );
-    expect(resolved.chatModel).toBe("gpt-4o");
+    expect(resolved.chatModel).toBe("gpt-6.2-sol");
   });
 
   it("local Ollama ve Local Whisper API anahtarı olmadan geçerli ve hazır sayılır", () => {

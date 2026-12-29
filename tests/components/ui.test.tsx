@@ -657,4 +657,53 @@ describe("UI components", () => {
       expect(remove).not.toHaveBeenCalled();
     });
   });
+
+  describe("English UI localization (uiLanguage: 'en')", () => {
+    it("renders RecordingScreen and SettingsScreen in 100% English when uiLanguage is 'en'", async () => {
+      const enConfig: AppConfig = {
+        ...baseConfig,
+        uiLanguage: "en",
+        providerId: "ollama",
+        apiKey: "",
+        useSeparateTranscriptionProvider: true,
+        transcriptionProviderId: "local-whisper",
+      };
+
+      const { unmount } = render(
+        <RecordingScreen
+          recordingsDir="/recordings"
+          config={enConfig}
+          detectedMeetings={[
+            { app_id: "teams", app_name: "Microsoft Teams", badge: "T", source: "desktop" },
+          ]}
+          onImportAudioFiles={vi.fn()}
+          onRecordingStopped={vi.fn()}
+        />
+      );
+
+      expect(screen.getByText("Offline / local mode ready")).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Start recording" })).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Import Audio File" })).toBeInTheDocument();
+      expect(
+        screen.getByText(
+          /Inform participants before recording in compliance with GDPR, KVKK, and local consent laws/i
+        )
+      ).toBeInTheDocument();
+      expect(
+        screen.getByText(/Microsoft Teams detected — would you like to start recording/i)
+      ).toBeInTheDocument();
+      expect(screen.queryByText(/Kaydı Başlat/i)).not.toBeInTheDocument();
+      unmount();
+
+      render(<SettingsScreen config={enConfig} onSave={vi.fn()} />);
+      expect(screen.getByRole("heading", { name: "Settings" })).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: /Scan Local Servers/i })).toBeInTheDocument();
+      expect(screen.getByText("Interface Language")).toBeInTheDocument();
+      expect(screen.getByRole("radio", { name: /English/i })).toHaveAttribute(
+        "aria-checked",
+        "true"
+      );
+      expect(screen.queryByText("Ayarlar")).not.toBeInTheDocument();
+    });
+  });
 });

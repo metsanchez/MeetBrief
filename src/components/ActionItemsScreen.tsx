@@ -10,6 +10,7 @@ import {
   ArrowUpRight,
   ListChecks,
 } from "lucide-react";
+import { useI18n } from "../i18n";
 import {
   formatOpenActionItemsMarkdown,
   loadAllActionItems,
@@ -33,6 +34,7 @@ export function ActionItemsScreen({
   onCountChange,
   onNotify,
 }: Props) {
+  const { t } = useI18n();
   const [items, setItems] = useState<GlobalActionItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState<ActionFilter>("open");
@@ -65,12 +67,12 @@ export function ActionItemsScreen({
       onCountChangeRef.current?.(openCount);
     } catch {
       setItems([]);
-      setErrorMsg("Görevler yüklenirken bir hata oluştu.");
+      setErrorMsg(t.actions.loadError);
       onCountChangeRef.current?.(0);
     } finally {
       setLoading(false);
     }
-  }, [notesDir]);
+  }, [notesDir, t.actions.loadError]);
 
   useEffect(() => {
     void loadItems();
@@ -133,7 +135,6 @@ export function ActionItemsScreen({
           });
         }
       } catch {
-        // Revert optimistic update on failure
         setItems((prev) => {
           const next = prev.map((entry) =>
             entry.id === item.id ? { ...entry, checked: item.checked } : entry
@@ -141,7 +142,7 @@ export function ActionItemsScreen({
           onCountChangeRef.current?.(next.filter((e) => !e.checked).length);
           return next;
         });
-        setErrorMsg("Görev durumu kaynak nota kaydedilemedi.");
+        setErrorMsg(t.actions.saveToggleError);
       } finally {
         setPendingPaths((prev) => {
           const next = new Set(prev);
@@ -150,7 +151,7 @@ export function ActionItemsScreen({
         });
       }
     },
-    [pendingPaths]
+    [pendingPaths, t.actions.saveToggleError]
   );
 
   const handleCopyOpen = useCallback(async () => {
@@ -159,7 +160,7 @@ export function ActionItemsScreen({
     try {
       await navigator.clipboard.writeText(markdown);
       setCopied(true);
-      onNotify?.("Açık görevler panoya kopyalandı", "success");
+      onNotify?.(t.actions.copiedToast, "success");
       if (copyTimerRef.current !== null) {
         window.clearTimeout(copyTimerRef.current);
       }
@@ -168,57 +169,55 @@ export function ActionItemsScreen({
         copyTimerRef.current = null;
       }, 2000);
     } catch {
-      setErrorMsg("Panoya kopyalanamadı.");
-      onNotify?.("Panoya kopyalanamadı.", "error");
+      setErrorMsg(t.actions.copyFailed);
+      onNotify?.(t.actions.copyFailed, "error");
     }
-  }, [items, onNotify]);
+  }, [items, onNotify, t.actions.copiedToast, t.actions.copyFailed]);
 
   const filterOptions: Array<{ key: ActionFilter; label: string; count: number }> = [
-    { key: "open", label: "Açık", count: stats.open },
-    { key: "completed", label: "Tamamlanan", count: stats.completed },
-    { key: "all", label: "Tümü", count: stats.total },
+    { key: "open", label: t.actions.filterOpen, count: stats.open },
+    { key: "completed", label: t.actions.filterCompleted, count: stats.completed },
+    { key: "all", label: t.actions.filterAll, count: stats.total },
   ];
 
   const emptyMessage = (() => {
     if (search.trim()) {
       return {
-        title: "Aramayla eşleşen görev bulunamadı",
-        desc: "Farklı bir anahtar kelime deneyin veya filtreyi değiştirin.",
+        title: t.actions.emptySearchTitle,
+        desc: t.actions.emptySearchDesc,
       };
     }
     if (stats.total === 0) {
       return {
-        title: "Henüz aksiyon maddesi yok",
-        desc: "Toplantı notlarındaki onay kutuları burada otomatik olarak toplanır.",
+        title: t.actions.emptyNoItemsTitle,
+        desc: t.actions.emptyNoItemsDesc,
       };
     }
     if (filter === "open") {
       return {
-        title: "Tüm görevler tamamlandı",
-        desc: "Açık aksiyon maddesi kalmadı. Tamamlananları inceleyebilirsiniz.",
+        title: t.actions.emptyOpenTitle,
+        desc: t.actions.emptyOpenDesc,
       };
     }
     if (filter === "completed") {
       return {
-        title: "Henüz tamamlanan görev yok",
-        desc: "Açık görevleri işaretlediğinizde burada listelenir.",
+        title: t.actions.emptyCompletedTitle,
+        desc: t.actions.emptyCompletedDesc,
       };
     }
     return {
-      title: "Gösterilecek görev yok",
-      desc: "Seçili filtreye uygun aksiyon maddesi bulunamadı.",
+      title: t.actions.emptyDefaultTitle,
+      desc: t.actions.emptyDefaultDesc,
     };
   })();
 
   return (
-    <section className="screen actions-screen" aria-label="Aksiyon maddeleri">
+    <section className="screen actions-screen" aria-label={t.actions.sectionAria}>
       <header className="actions-header">
         <div className="actions-header-top">
           <div className="actions-title-group">
-            <h1 className="actions-title">Görevler</h1>
-            <p className="actions-subtitle">
-              Tüm toplantı notlarından toplanan aksiyon maddeleri
-            </p>
+            <h1 className="actions-title">{t.actions.title}</h1>
+            <p className="actions-subtitle">{t.actions.subtitle}</p>
           </div>
 
           <button
@@ -230,43 +229,45 @@ export function ActionItemsScreen({
             {copied ? (
               <>
                 <Check size={15} strokeWidth={1.75} aria-hidden="true" />
-                <span>Kopyalandı</span>
+                <span>{t.actions.copied}</span>
               </>
             ) : (
               <>
                 <Copy size={15} strokeWidth={1.75} aria-hidden="true" />
-                <span>Açık Görevleri Kopyala</span>
+                <span>{t.actions.copyOpen}</span>
               </>
             )}
           </button>
         </div>
 
-        <div className="actions-stats" aria-label="Görev özeti">
+        <div className="actions-stats" aria-label={t.actions.summaryAria}>
           <div className="actions-stat">
             <span className="actions-stat-value is-open">{stats.open}</span>
-            <span className="actions-stat-label">Açık</span>
+            <span className="actions-stat-label">{t.actions.filterOpen}</span>
           </div>
           <div className="actions-stat">
             <span className="actions-stat-value is-completed">
               {stats.completed}
             </span>
-            <span className="actions-stat-label">Tamamlanan</span>
+            <span className="actions-stat-label">{t.actions.filterCompleted}</span>
           </div>
           <div className="actions-stat">
             <span className="actions-stat-value">{stats.total}</span>
-            <span className="actions-stat-label">Toplam</span>
+            <span className="actions-stat-label">{t.actions.statTotal}</span>
           </div>
         </div>
 
         <div className="actions-progress">
           <div className="actions-progress-meta">
-            <span>İlerleme</span>
-            <span className="actions-progress-percent">%{stats.percent}</span>
+            <span>{t.actions.progressLabel}</span>
+            <span className="actions-progress-percent">
+              {t.actions.formatPercent(stats.percent)}
+            </span>
           </div>
           <div
             className="actions-progress-track"
             role="progressbar"
-            aria-label="Tamamlanma oranı"
+            aria-label={t.actions.progressAria}
             aria-valuemin={0}
             aria-valuemax={100}
             aria-valuenow={stats.percent}
@@ -283,7 +284,7 @@ export function ActionItemsScreen({
         <div
           className="actions-filters"
           role="group"
-          aria-label="Görev filtresi"
+          aria-label={t.actions.filterGroupAria}
         >
           {filterOptions.map((opt) => (
             <button
@@ -308,8 +309,8 @@ export function ActionItemsScreen({
           <input
             type="text"
             className="actions-search-input"
-            placeholder="Görev, kişi veya toplantı ara..."
-            aria-label="Görev ara"
+            placeholder={t.actions.searchPlaceholder}
+            aria-label={t.actions.searchAria}
             value={search}
             onChange={(e) => setSearch(e.target.value)}
           />
@@ -318,7 +319,7 @@ export function ActionItemsScreen({
               type="button"
               className="actions-search-clear"
               onClick={() => setSearch("")}
-              aria-label="Aramayı temizle"
+              aria-label={t.common.clearSearch}
             >
               <X size={14} strokeWidth={1.75} aria-hidden="true" />
             </button>
@@ -334,7 +335,7 @@ export function ActionItemsScreen({
 
       {loading ? (
         <div className="actions-loading" aria-live="polite">
-          Görevler yükleniyor...
+          {t.actions.loading}
         </div>
       ) : filteredItems.length === 0 ? (
         <div className="actions-empty">
@@ -353,7 +354,7 @@ export function ActionItemsScreen({
               className="actions-empty-btn"
               onClick={() => setFilter("completed")}
             >
-              Tamamlananları göster
+              {t.actions.showCompleted}
             </button>
           )}
           {search.trim() && (
@@ -362,7 +363,7 @@ export function ActionItemsScreen({
               className="actions-empty-btn"
               onClick={() => setSearch("")}
             >
-              Aramayı temizle
+              {t.common.clearSearch}
             </button>
           )}
         </div>
@@ -383,8 +384,8 @@ export function ActionItemsScreen({
                   aria-checked={item.checked}
                   aria-label={
                     item.checked
-                      ? `"${item.task}" görevini açık olarak işaretle`
-                      : `"${item.task}" görevini tamamlandı olarak işaretle`
+                      ? t.actions.markOpenAria(item.task)
+                      : t.actions.markCompletedAria(item.task)
                   }
                   className={`action-checkbox${item.checked ? " is-checked" : ""}`}
                   disabled={isPending}
@@ -419,7 +420,7 @@ export function ActionItemsScreen({
                       type="button"
                       className="action-source-chip"
                       onClick={() => onOpenNote(item.notePath)}
-                      aria-label={`${item.noteTitle} notunu aç`}
+                      aria-label={t.actions.openSourceNoteAria(item.noteTitle)}
                       title={`${item.noteTitle} (${item.noteDate})`}
                     >
                       <span className="action-source-title">

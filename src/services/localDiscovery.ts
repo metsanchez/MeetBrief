@@ -308,7 +308,8 @@ const TRANSCRIPTION_MODEL_RE =
 const LOCAL_STT_FALLBACK_RE = /(medium|small|base|tiny)/i;
 
 function extractVersionScore(id: string): number {
-  const m = id.match(/(\d+)(?:\.(\d+))?/);
+  // Support both dot (3.8, 6.2) and hyphen (5-6) minor versions while ignoring 8-digit dates
+  const m = id.match(/(\d+)(?:[.-](\d{1,2})(?!\d))?/);
   if (!m) return 0;
   const major = Number(m[1] || 0);
   const minor = Number(m[2] || 0);
@@ -319,6 +320,8 @@ function scoreGeminiModel(id: string): number {
   const lower = id.toLowerCase();
   let score = extractVersionScore(lower) * 10;
   if (!lower.startsWith("gemini-")) score -= 10000;
+  if (lower.startsWith("gemini-4")) score += 120;
+  if (lower === "gemini-3.8-flash") score += 90;
   if (lower.includes("flash-lite")) score += 20;
   else if (lower.includes("flash")) score += 50;
   else if (lower.includes("pro")) score += 35;
@@ -329,29 +332,43 @@ function scoreGeminiModel(id: string): number {
 
 function scoreOpenAiChatModel(id: string): number {
   const lower = id.toLowerCase();
-  if (lower === "gpt-4o") return 1000;
-  if (lower === "gpt-4.1") return 980;
+  if (lower === "gpt-6.2-sol") return 1400;
+  if (lower === "gpt-6.3-astra") return 1390;
+  if (lower === "gpt-6-luna") return 1360;
+  if (/^gpt-6(?:[-.]|$)/.test(lower)) {
+    const ver = extractVersionScore(lower);
+    const penalty = /(mini|nano|codex|audio)/i.test(lower) ? 100 : 0;
+    return 1200 + ver - penalty;
+  }
   if (lower === "gpt-5") return 990;
   if (/^gpt-5(?:[-.]|$)/.test(lower) && !/(mini|nano|codex)/i.test(lower)) return 960;
+  if (lower === "gpt-4.1") return 950;
   if (/^gpt-4\.1(?:[-.]|$)/.test(lower) && !/(mini|nano)/i.test(lower)) return 940;
+  if (lower === "gpt-4o") return 930;
   if (/^gpt-4o(?:[-.]|$)/.test(lower) && !/(mini|audio)/i.test(lower)) return 920;
+  if (/^gpt-5-mini/.test(lower)) return 860;
   if (/^gpt-4o-mini/.test(lower)) return 850;
   if (/^gpt-4\.1-mini/.test(lower)) return 840;
-  if (/^gpt-5-mini/.test(lower)) return 860;
   return extractVersionScore(lower);
 }
 
 function scoreAnthropicChatModel(id: string): number {
   const lower = id.toLowerCase();
   const ver = extractVersionScore(lower);
-  if (lower.includes("sonnet")) return 500 + ver;
-  if (lower.includes("opus")) return 400 + ver;
-  if (lower.includes("haiku")) return 300 + ver;
+  if (lower === "claude-sonnet-5-6") return 1400;
+  if (lower === "claude-opus-5-6") return 1350;
+  if (lower === "claude-fable-5-2") return 1300;
+  if (lower.includes("sonnet")) return 600 + ver;
+  if (lower.includes("opus")) return 520 + ver;
+  if (lower.includes("fable")) return 480 + ver;
+  if (lower.includes("haiku")) return 350 + ver;
   return ver;
 }
 
 function scoreGroqChatModel(id: string): number {
   const lower = id.toLowerCase();
+  if (lower === "openai/gpt-oss-120b") return 1100;
+  if (lower.includes("gpt-oss-120b")) return 1080;
   if (lower === "llama-3.3-70b-versatile") return 1000;
   if (lower.startsWith("llama-3.3")) return 920;
   if (lower.startsWith("llama-3")) return 860;

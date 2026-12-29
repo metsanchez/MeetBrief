@@ -1,26 +1,88 @@
 /**
  * Pure Markdown parser, Obsidian callout detector, GFM table parser,
- * and interactive task-list checkbox mutator (zero external dependencies).
+ * frontmatter metadata extractor, URL sanitizer, and interactive task-list
+ * checkbox mutator (zero external dependencies).
  */
+
+export type MarkdownUiLanguage = "en" | "tr";
 
 export interface CalloutStyle {
   emoji: string;
   className: string;
   defaultTitle: string;
+  defaultTitleEn: string;
 }
 
 export const CALLOUT_STYLES: Record<string, CalloutStyle> = {
-  abstract: { emoji: "📝", className: "callout-abstract", defaultTitle: "Özet" },
-  summary: { emoji: "📝", className: "callout-abstract", defaultTitle: "Özet" },
-  check: { emoji: "✅", className: "callout-success", defaultTitle: "Kararlar" },
-  success: { emoji: "✅", className: "callout-success", defaultTitle: "Önemli Kararlar" },
-  todo: { emoji: "📋", className: "callout-todo", defaultTitle: "Aksiyon Maddeleri" },
-  question: { emoji: "❓", className: "callout-question", defaultTitle: "Açık Sorular" },
-  tip: { emoji: "💡", className: "callout-tip", defaultTitle: "Sonraki Adımlar" },
-  note: { emoji: "📌", className: "callout-note", defaultTitle: "Not" },
-  warning: { emoji: "⚠️", className: "callout-warning", defaultTitle: "Uyarı" },
-  danger: { emoji: "🔴", className: "callout-danger", defaultTitle: "Dikkat" },
+  abstract: {
+    emoji: "📝",
+    className: "callout-abstract",
+    defaultTitle: "Özet",
+    defaultTitleEn: "Executive Summary",
+  },
+  summary: {
+    emoji: "📝",
+    className: "callout-abstract",
+    defaultTitle: "Özet",
+    defaultTitleEn: "Summary",
+  },
+  check: {
+    emoji: "✅",
+    className: "callout-success",
+    defaultTitle: "Kararlar",
+    defaultTitleEn: "Decisions",
+  },
+  success: {
+    emoji: "✅",
+    className: "callout-success",
+    defaultTitle: "Önemli Kararlar",
+    defaultTitleEn: "Key Decisions",
+  },
+  todo: {
+    emoji: "📋",
+    className: "callout-todo",
+    defaultTitle: "Aksiyon Maddeleri",
+    defaultTitleEn: "Action Items",
+  },
+  question: {
+    emoji: "❓",
+    className: "callout-question",
+    defaultTitle: "Açık Sorular",
+    defaultTitleEn: "Open Questions",
+  },
+  tip: {
+    emoji: "💡",
+    className: "callout-tip",
+    defaultTitle: "Sonraki Adımlar",
+    defaultTitleEn: "Next Steps",
+  },
+  note: {
+    emoji: "📌",
+    className: "callout-note",
+    defaultTitle: "Not",
+    defaultTitleEn: "Note",
+  },
+  warning: {
+    emoji: "⚠️",
+    className: "callout-warning",
+    defaultTitle: "Uyarı",
+    defaultTitleEn: "Warning",
+  },
+  danger: {
+    emoji: "🔴",
+    className: "callout-danger",
+    defaultTitle: "Dikkat",
+    defaultTitleEn: "Caution",
+  },
 };
+
+export function getCalloutDefaultTitle(
+  calloutType: string,
+  lang: MarkdownUiLanguage = "tr"
+): string {
+  const style = CALLOUT_STYLES[calloutType.toLowerCase()] ?? CALLOUT_STYLES.note;
+  return lang === "en" ? style.defaultTitleEn : style.defaultTitle;
+}
 
 export type MarkdownBlock =
   | {
@@ -42,6 +104,35 @@ export type MarkdownBlock =
       content: string;
     };
 
+export interface NoteFrontmatterMeta {
+  title?: string;
+  date?: string;
+  duration?: string;
+  type?: string;
+  language?: string;
+  tags: string[];
+  participants: string[];
+  pinned: boolean;
+}
+
+export function sanitizeUrl(rawUrl: string): string | null {
+  const trimmed = rawUrl.trim();
+  if (!trimmed) return null;
+  if (
+    trimmed.startsWith("#") ||
+    trimmed.startsWith("/") ||
+    trimmed.startsWith("./") ||
+    trimmed.startsWith("../")
+  ) {
+    return trimmed;
+  }
+  const normalized = trimmed.replace(/[\u0000-\u0020]+/g, "");
+  if (/^(https?:|mailto:)/i.test(normalized)) {
+    return trimmed;
+  }
+  return null;
+}
+
 export function stripFrontmatter(raw: string): {
   frontmatter: string;
   body: string;
@@ -54,6 +145,99 @@ export function stripFrontmatter(raw: string): {
     frontmatter: match[1],
     body: raw.slice(match[1].length),
   };
+}
+
+function unquoteYaml(val: string): string {
+  const trimmed = val.trim();
+  if (
+    (trimmed.startsWith('"') && trimmed.endsWith('"')) ||
+    (trimmed.startsWith("'") && trimmed.endsWith("'"))
+  ) {
+    return trimmed.slice(1, -1).replace(/\\"/g, '"');
+  }
+  return trimmed;
+}
+
+export function parseFrontmatterMetadata(raw: string): NoteFrontmatterMeta {
+  const { frontmatter, body } = stripFrontmatter(raw);
+  const meta: NoteFrontmatterMeta = {
+    tags: [],
+    participants: [],
+    pinned: false,
+  };
+
+  if (frontmatter) {
+    const inner = frontmatter
+      .replace(/^---\r?\n/, "")
+      .replace(/\r?\n---(?:\r?\n)*$/, "");
+    for (const line of inner.split(/\r?\n/)) {
+      const m = line.match(/^([a-zA-Z0-9_-]+):\s*(.*)$/);
+      if (!m) continue;
+      const key = m[1].toLowerCase();
+      const val = m[2].trim();
+      if (key === "tags") {
+        const listMatch = val.match(/^\[(.*)\]$/);
+        if (listMatch) {
+          meta.tags = listMatch[1]
+            .split(",")
+            .map((t) => unquoteYaml(t))
+            .filter(Boolean);
+        }
+      } else if (key === "participants") {
+        const listMatch = val.match(/^\[(.*)\]$/);
+        if (listMatch) {
+          meta.participants = listMatch[1]
+            .split(",")
+            .map((p) => unquoteYaml(p))
+            .filter(Boolean);
+        }
+      } else if (key === "pinned") {
+        meta.pinned = /^true$/i.test(val);
+      } else if (key === "date" && val) {
+        meta.date = unquoteYaml(val);
+      } else if (key === "duration" && val) {
+        meta.duration = unquoteYaml(val);
+      } else if (key === "type" && val) {
+        meta.type = unquoteYaml(val);
+      } else if (key === "title" && val) {
+        meta.title = unquoteYaml(val);
+      } else if (key === "language" && val) {
+        meta.language = unquoteYaml(val);
+      }
+    }
+  }
+
+  // Fallback extraction from generated note header lines when frontmatter omits fields
+  const headerSlice = body.slice(0, 800);
+  if (!meta.duration) {
+    const durMatch = headerSlice.match(
+      /\*\*(?:Süre|Duration):\*\*\s*([^·\n]+)/i
+    );
+    if (durMatch) {
+      meta.duration = durMatch[1].trim();
+    }
+  }
+  if (!meta.date) {
+    const dateMatch = headerSlice.match(
+      /\*\*(?:Tarih|Date):\*\*\s*([^·\n]+)/i
+    );
+    if (dateMatch) {
+      meta.date = dateMatch[1].trim();
+    }
+  }
+  if (meta.participants.length === 0) {
+    const partMatch = headerSlice.match(
+      /\*\*(?:Katılımcılar|Participants):\*\*\s*([^\n]+)/i
+    );
+    if (partMatch) {
+      meta.participants = partMatch[1]
+        .split(",")
+        .map((p) => p.trim())
+        .filter(Boolean);
+    }
+  }
+
+  return meta;
 }
 
 const FENCE_RE = /^\s*(```|~~~)/;
@@ -166,7 +350,10 @@ export function toggleCheckboxInMarkdown(
   return `${frontmatter}${updated.join(eol)}`;
 }
 
-export function parseMarkdownBlocks(body: string): MarkdownBlock[] {
+export function parseMarkdownBlocks(
+  body: string,
+  lang: MarkdownUiLanguage = "tr"
+): MarkdownBlock[] {
   const lines = body.split(/\r?\n/);
   const blocks: MarkdownBlock[] = [];
   let mdBuffer: string[] = [];
@@ -204,7 +391,8 @@ export function parseMarkdownBlocks(body: string): MarkdownBlock[] {
       flushMd();
       const rawType = calloutMatch[1].toLowerCase();
       const style = CALLOUT_STYLES[rawType] ?? CALLOUT_STYLES.note;
-      const title = calloutMatch[2].trim() || style.defaultTitle;
+      const defaultTitle = lang === "en" ? style.defaultTitleEn : style.defaultTitle;
+      const title = calloutMatch[2].trim() || defaultTitle;
       const contentLines: string[] = [];
       i++;
       while (i < lines.length && /^\s*>/.test(lines[i])) {

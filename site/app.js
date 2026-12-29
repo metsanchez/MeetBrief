@@ -5,69 +5,69 @@
   var fallbackRepo = "metsanchez/meetbrief";
 
   var PROVIDERS = {
-    openrouter: { url: "https://openrouter.ai/api/v1", chatModel: "anthropic/claude-sonnet-4-5", sttModel: "", local: false },
-    openai: { url: "https://api.openai.com/v1", chatModel: "gpt-4.1", sttModel: "gpt-4o-transcribe", local: false },
-    anthropic: { url: "https://api.anthropic.com", chatModel: "claude-sonnet-4-5", sttModel: "", local: false },
-    gemini: { url: "https://generativelanguage.googleapis.com/v1beta/openai", chatModel: "gemini-2.5-flash", sttModel: "gemini-2.5-flash", local: false },
-    groq: { url: "https://api.groq.com/openai/v1", chatModel: "llama-3.3-70b-versatile", sttModel: "whisper-large-v3-turbo", local: false },
-    deepseek: { url: "https://api.deepseek.com/v1", chatModel: "deepseek-chat", sttModel: "", local: false },
+    openrouter: { url: "https://openrouter.ai/api/v1", chatModel: "anthropic/claude-sonnet-5-6", sttModel: "", local: false },
+    openai: { url: "https://api.openai.com/v1", chatModel: "gpt-6.2-sol", sttModel: "gpt-4o-transcribe", local: false },
+    anthropic: { url: "https://api.anthropic.com", chatModel: "claude-sonnet-5-6", sttModel: "", local: false },
+    gemini: { url: "https://generativelanguage.googleapis.com/v1beta/openai", chatModel: "gemini-3.8-flash", sttModel: "gemini-3.8-flash", local: false },
+    groq: { url: "https://api.groq.com/openai/v1", chatModel: "openai/gpt-oss-120b", sttModel: "whisper-large-v3-turbo", local: false },
+    deepseek: { url: "https://api.deepseek.com/v1", chatModel: "deepseek-flash", sttModel: "", local: false },
     mistral: { url: "https://api.mistral.ai/v1", chatModel: "mistral-large-latest", sttModel: "", local: false },
     together: { url: "https://api.together.xyz/v1", chatModel: "meta-llama/Llama-3.3-70B-Instruct-Turbo", sttModel: "openai/whisper-large-v3", local: false },
-    xai: { url: "https://api.x.ai/v1", chatModel: "grok-3", sttModel: "", local: false },
-    "azure-openai": { url: "https://<resource>.openai.azure.com/openai/deployments/<name>", chatModel: "gpt-4.1", sttModel: "whisper", local: false },
-    ollama: { url: "http://localhost:11434/v1", chatModel: "llama3.1", sttModel: "", local: true },
+    xai: { url: "https://api.x.ai/v1", chatModel: "grok-4.7", sttModel: "", local: false },
+    "azure-openai": { url: "https://<resource>.openai.azure.com/openai/deployments/<name>", chatModel: "gpt-6.2-sol", sttModel: "whisper", local: false },
+    ollama: { url: "http://localhost:11434/v1", chatModel: "qwen3.5:9b", sttModel: "", local: true },
     "lm-studio": { url: "http://localhost:1234/v1", chatModel: "local-model", sttModel: "", local: true },
     "llama-cpp": { url: "http://localhost:9931/v1", chatModel: "local-model", sttModel: "", local: true },
-    jan: { url: "http://localhost:1337/v1", chatModel: "llama3.1", sttModel: "", local: true },
-    "local-whisper": { url: "http://localhost:8000/v1", chatModel: "", sttModel: "whisper-1", local: true },
-    "custom-openai": { url: "https://your-gateway.example/v1", chatModel: "gpt-4.1", sttModel: "whisper-1", local: false }
+    jan: { url: "http://localhost:1337/v1", chatModel: "qwen3.5:9b", sttModel: "", local: true },
+    "local-whisper": { url: "http://localhost:8000/v1", chatModel: "", sttModel: "large-v3-turbo", local: true },
+    "custom-openai": { url: "https://your-gateway.example/v1", chatModel: "gpt-6.2-sol", sttModel: "gpt-4o-transcribe", local: false }
   };
 
   var OPTION_LABELS = {
     en: {
-      "chat.ollama": "Ollama (Local)",
+      "chat.ollama": "Ollama (Local · qwen3.5:9b)",
       "chat.lm-studio": "LM Studio (Local)",
       "chat.llama-cpp": "llama.cpp Server (Local)",
-      "chat.jan": "Jan Local AI (Local)",
-      "chat.openrouter": "OpenRouter (200+ LLMs)",
-      "chat.openai": "OpenAI (gpt-4.1)",
-      "chat.anthropic": "Anthropic (claude-sonnet-4-5)",
-      "chat.gemini": "Google Gemini (gemini-2.5-flash)",
-      "chat.groq": "Groq (llama-3.3-70b-versatile)",
-      "chat.deepseek": "DeepSeek (deepseek-chat)",
-      "chat.mistral": "Mistral AI (mistral-large)",
+      "chat.jan": "Jan Local AI (Local · qwen3.5:9b)",
+      "chat.openrouter": "OpenRouter (claude-sonnet-5-6)",
+      "chat.openai": "OpenAI (gpt-6.2-sol)",
+      "chat.anthropic": "Anthropic (claude-sonnet-5-6)",
+      "chat.gemini": "Google Gemini (gemini-3.8-flash)",
+      "chat.groq": "Groq (openai/gpt-oss-120b)",
+      "chat.deepseek": "DeepSeek (deepseek-flash)",
+      "chat.mistral": "Mistral AI (mistral-large-latest)",
       "chat.together": "Together AI (Llama 3.3)",
-      "chat.xai": "xAI (grok-3)",
-      "chat.azure-openai": "Azure OpenAI",
+      "chat.xai": "xAI (grok-4.7)",
+      "chat.azure-openai": "Azure OpenAI (gpt-6.2-sol)",
       "chat.custom-openai": "Custom (OpenAI-compatible)",
-      "stt.local-whisper": "Local Whisper / Speaches (Local)",
+      "stt.local-whisper": "Local Whisper / Speaches (large-v3-turbo)",
       "stt.groq": "Groq (whisper-large-v3-turbo)",
       "stt.openai": "OpenAI (gpt-4o-transcribe)",
-      "stt.gemini": "Google Gemini (gemini-2.5-flash)",
+      "stt.gemini": "Google Gemini (gemini-3.8-flash)",
       "stt.together": "Together AI (whisper-large-v3)",
       "stt.azure-openai": "Azure OpenAI (whisper)",
       "stt.custom-openai": "Custom STT Endpoint"
     },
     tr: {
-      "chat.ollama": "Ollama (Yerel)",
+      "chat.ollama": "Ollama (Yerel · qwen3.5:9b)",
       "chat.lm-studio": "LM Studio (Yerel)",
       "chat.llama-cpp": "llama.cpp Sunucusu (Yerel)",
-      "chat.jan": "Jan Local AI (Yerel)",
-      "chat.openrouter": "OpenRouter (200+ LLM)",
-      "chat.openai": "OpenAI (gpt-4.1)",
-      "chat.anthropic": "Anthropic (claude-sonnet-4-5)",
-      "chat.gemini": "Google Gemini (gemini-2.5-flash)",
-      "chat.groq": "Groq (llama-3.3-70b-versatile)",
-      "chat.deepseek": "DeepSeek (deepseek-chat)",
-      "chat.mistral": "Mistral AI (mistral-large)",
+      "chat.jan": "Jan Local AI (Yerel · qwen3.5:9b)",
+      "chat.openrouter": "OpenRouter (claude-sonnet-5-6)",
+      "chat.openai": "OpenAI (gpt-6.2-sol)",
+      "chat.anthropic": "Anthropic (claude-sonnet-5-6)",
+      "chat.gemini": "Google Gemini (gemini-3.8-flash)",
+      "chat.groq": "Groq (openai/gpt-oss-120b)",
+      "chat.deepseek": "DeepSeek (deepseek-flash)",
+      "chat.mistral": "Mistral AI (mistral-large-latest)",
       "chat.together": "Together AI (Llama 3.3)",
-      "chat.xai": "xAI (grok-3)",
-      "chat.azure-openai": "Azure OpenAI",
+      "chat.xai": "xAI (grok-4.7)",
+      "chat.azure-openai": "Azure OpenAI (gpt-6.2-sol)",
       "chat.custom-openai": "Özel (OpenAI uyumlu)",
-      "stt.local-whisper": "Yerel Whisper / Speaches (Yerel)",
+      "stt.local-whisper": "Yerel Whisper / Speaches (large-v3-turbo)",
       "stt.groq": "Groq (whisper-large-v3-turbo)",
       "stt.openai": "OpenAI (gpt-4o-transcribe)",
-      "stt.gemini": "Google Gemini (gemini-2.5-flash)",
+      "stt.gemini": "Google Gemini (gemini-3.8-flash)",
       "stt.together": "Together AI (whisper-large-v3)",
       "stt.azure-openai": "Azure OpenAI (whisper)",
       "stt.custom-openai": "Özel STT Adresi"
@@ -114,6 +114,141 @@
       exec: "Özet\nYeni bileşik indeksle ödeme p95 gecikmesi 420 ms seviyesinden 165 ms seviyesine düşüyor; geçiş Perşembe 07:00 bakım penceresinde yapılacak.\n\nSonraki adım\niOS 18 Safari taşmasını düzelt ve Cuma dondurması öncesi staging yük testini onayla.",
       slack: "*Q4 Ödeme ve Gecikme İncelemesi*\n• Bileşik indeks staging ortamında p95 gecikmesini 420 ms'den 165 ms'ye indirdi\n• Geçiş zamanı: Perşembe 07:00 bakım penceresi\n• Aksiyonlar: iOS 18 Safari yaması + staging yük testi onayı",
       email: "Konu: Q4 Ödeme ve Gecikme İncelemesi Özeti\n\nMerhaba,\n\nÖdeme sorgu indeksini Perşembe bakım penceresinde canlıya alma kararı aldık (staging p95: 165 ms). Cuma dondurması öncesi iOS 18 Safari düzeltmesi ve yük testi onayı tamamlanacak.\n\nSelamlar,"
+    }
+  };
+
+  var TRANSFORM_SHOWCASE = {
+    en: {
+      slack: {
+        file: "slack-update.txt",
+        body:
+          "*Q4 Checkout & Latency Review — Team Update*\n" +
+          "• *Decision:* Ship the composite checkout index during Thursday 07:00 maintenance (zero-downtime migration).\n" +
+          "• *Impact:* Staging p95 dropped from 420 ms to 165 ms under peak load.\n" +
+          "• *Tasks:*\n" +
+          "  ☑ Benchmark composite index on staging (@Mert)\n" +
+          "  ☐ Fix iOS 18 Safari address autocomplete clipping (@Selin · Tue)\n" +
+          "  ☐ Sign off staging load-test report with payments (@Elif · Wed)"
+      },
+      jira: {
+        file: "jira-linear-ticket.md",
+        body:
+          "Summary: Roll out composite checkout index & fix iOS 18 Safari clipping\n" +
+          "Priority: High  |  Owner: @Mert, @Selin  |  Target: Before Friday freeze\n\n" +
+          "Description:\n" +
+          "Peak traffic pushed checkout p95 latency to 420 ms due to a missing composite index. Staging tests verified 165 ms p95 after migration.\n\n" +
+          "Acceptance Criteria:\n" +
+          "- [x] Verify staging p95 < 180 ms under 2x load\n" +
+          "- [ ] Deploy zero-downtime index migration on Thursday 07:00\n" +
+          "- [ ] Patch iOS 18 Safari address dropdown overflow & confirm on 375px viewport\n" +
+          "- [ ] Payments team sign-off attached before Friday code freeze"
+      },
+      email: {
+        file: "follow-up-email.txt",
+        body:
+          "Subject: Follow-up: Q4 Checkout & Latency Review (Decisions & Next Steps)\n\n" +
+          "Hi everyone,\n\n" +
+          "Thanks for joining today's checkout latency review. Here is what we locked in:\n\n" +
+          "1. Database index rollout: Approved for Thursday at 07:00 (staging p95 improved from 420 ms to 165 ms).\n" +
+          "2. Mobile Safari patch: Selin will land the iOS 18 address clipping fix by Tuesday.\n" +
+          "3. Release gate: Elif will share the final staging load-test sign-off with payments before Friday's freeze.\n\n" +
+          "Reply if anything looks off before we kick off Thursday's window.\n\n" +
+          "Best,"
+      },
+      exec: {
+        file: "executive-brief.md",
+        body:
+          "Executive Brief: Q4 Checkout & Latency Review\n\n" +
+          "Bottom line: Checkout latency fix is verified (420 ms -> 165 ms p95) and cleared for Thursday 07:00 deployment with zero expected downtime.\n\n" +
+          "Key risks & owners:\n" +
+          "- iOS 18 Safari autocomplete clipping (Owner: Selin, ETA Tuesday)\n" +
+          "- Final payments load-test sign-off prior to Friday freeze (Owner: Elif)\n\n" +
+          "Decision needed: None; engineering and payments are aligned on the rollout window."
+      },
+      markdown: {
+        file: "2026-12-28_q4-checkout-review.md",
+        body:
+          "---\n" +
+          "tags: [\"planning\", \"checkout\", \"performance\"]\n" +
+          "type: planning\n" +
+          "date: 2026-12-28\n" +
+          "---\n\n" +
+          "# Q4 Checkout & Latency Review\n\n" +
+          "> [!summary] Executive Summary\n" +
+          "> Composite index cuts checkout p95 from 420 ms to 165 ms. Rollout locked for Thursday 07:00.\n\n" +
+          "> [!success] Key Decisions\n" +
+          "> - Deploy zero-downtime composite index during Thursday 07:00 maintenance.\n\n" +
+          "> [!todo] Action Items\n" +
+          "> - [x] Benchmark composite index on staging — @Mert\n" +
+          "> - [ ] Fix iOS 18 mobile Safari autocomplete clipping — @Selin *(Due: Tue)*\n" +
+          "> - [ ] Sign off staging load-test report — @Elif *(Due: Wed)*"
+      }
+    },
+    tr: {
+      slack: {
+        file: "slack-ozeti.txt",
+        body:
+          "*Q4 Ödeme ve Gecikme İncelemesi — Ekip Özeti*\n" +
+          "• *Karar:* Bileşik ödeme indeksi Perşembe 07:00 bakım penceresinde kesintisiz devreye alınacak.\n" +
+          "• *Etki:* Staging p95 gecikmesi yoğun yükte 420 ms seviyesinden 165 ms seviyesine düştü.\n" +
+          "• *Görevler:*\n" +
+          "  ☑ Staging ortamında bileşik indeksi ölç (@Mert)\n" +
+          "  ☐ iOS 18 Safari adres tamamlama taşmasını düzelt (@Selin · Salı)\n" +
+          "  ☐ Ödeme ekibiyle staging yük testi raporunu onayla (@Elif · Çarşamba)"
+      },
+      jira: {
+        file: "jira-linear-kaydi.md",
+        body:
+          "Özet: Bileşik ödeme indeksini canlıya al ve iOS 18 Safari taşmasını düzelt\n" +
+          "Öncelik: Yüksek  |  Sorumlu: @Mert, @Selin  |  Hedef: Cuma dondurması öncesi\n\n" +
+          "Açıklama:\n" +
+          "Yoğun trafikte eksik bileşik indeks yüzünden ödeme p95 gecikmesi 420 ms seviyesine çıktı. Staging testleri geçiş sonrası 165 ms p95 değerini doğruladı.\n\n" +
+          "Kabul Kriterleri:\n" +
+          "- [x] 2x yük altında staging p95 < 180 ms doğrulandı\n" +
+          "- [ ] Perşembe 07:00 penceresinde sıfır kesintiyle indeks geçişini uygula\n" +
+          "- [ ] iOS 18 Safari adres açılır menü taşmasını 375px genişlikte düzelt\n" +
+          "- [ ] Cuma kod dondurmasından önce ödeme ekibi onayını ekle"
+      },
+      email: {
+        file: "takip-epostasi.txt",
+        body:
+          "Konu: Takip: Q4 Ödeme ve Gecikme İncelemesi (Kararlar ve Sonraki Adımlar)\n\n" +
+          "Merhaba ekip,\n\n" +
+          "Bugünkü ödeme gecikme incelemesine katıldığınız için teşekkürler. Netleştirdiğimiz maddeler:\n\n" +
+          "1. Veritabanı indeksi: Perşembe 07:00 penceresi onaylandı (staging p95: 420 ms -> 165 ms).\n" +
+          "2. Mobil Safari yaması: Selin, iOS 18 adres tamamlama düzeltmesini Salı gününe kadar tamamlayacak.\n" +
+          "3. Yayın onayı: Elif, Cuma dondurmasından önce staging yük testi raporunu ödeme ekibiyle paylaşacak.\n\n" +
+          "Perşembe geçişi öncesi eksik gördüğünüz bir nokta olursa bu mesaja yanıt verebilirsiniz.\n\n" +
+          "Selamlar,"
+      },
+      exec: {
+        file: "yonetici-ozeti.md",
+        body:
+          "Yönetici Özeti: Q4 Ödeme ve Gecikme İncelemesi\n\n" +
+          "Ana sonuç: Ödeme gecikme düzeltmesi doğrulandı (420 ms -> 165 ms p95) ve Perşembe 07:00 bakım penceresinde kesintisiz yayın için onaylandı.\n\n" +
+          "Takip edilen maddeler:\n" +
+          "- iOS 18 Safari adres kutusu taşması (Sorumlu: Selin, hedef Salı)\n" +
+          "- Cuma dondurması öncesi ödeme yük testi son onayı (Sorumlu: Elif)\n\n" +
+          "Ek karar gerekmiyor; mühendislik ve ödeme ekipleri takvimde hemfikir."
+      },
+      markdown: {
+        file: "2026-12-28_q4-odeme-incelemesi.md",
+        body:
+          "---\n" +
+          "tags: [\"planlama\", \"odeme\", \"performans\"]\n" +
+          "type: planning\n" +
+          "date: 2026-12-28\n" +
+          "---\n\n" +
+          "# Q4 Ödeme ve Gecikme İncelemesi\n\n" +
+          "> [!summary] Yönetici Özeti\n" +
+          "> Bileşik indeks ödeme p95 gecikmesini 420 ms'den 165 ms'ye indirdi. Geçiş Perşembe 07:00 için planlandı.\n\n" +
+          "> [!success] Önemli Kararlar\n" +
+          "> - Perşembe 07:00 bakım penceresinde kesintisiz bileşik indeks geçişi yapılacak.\n\n" +
+          "> [!todo] Aksiyon Maddeleri\n" +
+          "> - [x] Staging ortamında bileşik indeksi ölç — @Mert\n" +
+          "> - [ ] iOS 18 mobil Safari adres taşmasını düzelt — @Selin *(Termin: Salı)*\n" +
+          "> - [ ] Staging yük testi raporunu onayla — @Elif *(Termin: Çarşamba)*"
+      }
     }
   };
 
@@ -215,12 +350,9 @@
   var I18N = {
     en: {
       pageTitle: "MeetBrief — Local-First Split-AI Meeting Recorder & Markdown Notes",
-      metaDescription: "Open-source desktop app built with Tauri 2 and Rust. Pair any local or cloud STT engine with any LLM, write plain Obsidian-ready Markdown notes, and automatically delete temporary audio after saving.",
+      metaDescription: "Open-source MIT desktop app built with Tauri 2 and Rust. No meeting bot, native Obsidian Vault auto-detection and 1-click sync, independent Split Chat/STT across 17 local and cloud providers, 6 AI transforms, 8 exports, and 0 B temporary audio retained.",
       "aria.primaryNav": "Primary navigation",
       "aria.mobileNav": "Mobile navigation",
-      "aria.openCmd": "Open command palette",
-      "aria.closeCmd": "Close command palette",
-      "aria.cmdDialog": "Command palette",
       "aria.language": "Language",
       "aria.toggleTheme": "Toggle color theme",
       "aria.toggleMenu": "Toggle navigation menu",
@@ -230,18 +362,20 @@
       "aria.bookmarks": "Live bookmarks",
       "aria.rightPane": "Right panel view",
       "aria.gallery": "Inside the desktop app",
+      "aria.transformTabs": "Output format",
       "aria.presets": "Recommended setups",
+      "aria.compareTable": "Product comparison",
       "aria.osTabs": "Operating system",
       "nav.skip": "Skip to content",
       "nav.app": "App",
+      "nav.transforms": "Transforms",
       "nav.privacy": "Privacy",
       "nav.providers": "Providers",
       "nav.downloads": "Downloads",
-      "nav.features": "Features",
-      "nav.search": "Commands",
+      "nav.compare": "Compare",
       "hero.title": "Split-AI meeting notes. Zero audio left on disk.",
-      "hero.lead": "Pair any local or cloud speech engine with any LLM, discover local Ollama and Whisper servers automatically, write plain Obsidian-ready Markdown, and wipe temporary audio as soon as the note saves. Runs 100% offline or with your own API key.",
-      "hero.ctaPrimary": "Download v0.2.0",
+      "hero.lead": "No meeting bot and no paid Pro tier. Auto-detects your Obsidian vaults for 1-click Markdown sync, pairs any local or cloud speech engine with any LLM across 17 presets (zero CORS hacks for Ollama), and wipes temporary audio to 0 B as soon as the note saves.",
+      "hero.ctaPrimary": "Download v0.2.1",
       "hero.ctaDemo": "Try workflow preview",
       "hero.ctaDemoStop": "Stop & process preview",
       "hero.specRoutingLabel": "Split routing",
@@ -250,7 +384,7 @@
       "hero.specAudioVal": "0 B after note saves",
       "hero.specCaptureLabel": "System audio",
       "hero.specCaptureVal": "Windows native · macOS/Linux loopback",
-      "hero.meta": "Windows, macOS, and Linux. MIT licensed. Built with Tauri 2 and Rust.",
+      "hero.meta": "Windows, macOS, and Linux. 100% MIT licensed. Full EN & TR desktop UI built with Tauri 2 and Rust.",
       "preview.chromeLabel": "Workflow preview",
       "preview.tabCapture": "Capture",
       "preview.tabNotes": "Notes",
@@ -284,16 +418,28 @@
       "preview.offlineOption": "Default: 100% offline on localhost",
       "preview.tryOffline": "Keep offline",
       "gallery.title": "Inside the desktop app",
-      "gallery.lead": "Actual screenshots from the Tauri 2 + Rust desktop build: local meeting detection, plain Markdown notes with callouts and tasks, and automatic localhost Ollama + Whisper discovery.",
+      "gallery.lead": "Actual screenshots from the Tauri 2 + Rust desktop app in English and Turkish: local meeting detection, structured Markdown notes with callouts and tasks, and automatic localhost Ollama + Whisper discovery.",
       "gallery.tabCapture": "Capture Studio",
       "gallery.tabNotes": "Markdown Notes",
       "gallery.tabSettings": "Local AI Discovery",
-      "gallery.altCapture": "MeetBrief desktop Capture Studio showing offline local mode ready, Google Meet detected banner, template selector, and recent notes.",
-      "gallery.altNotes": "MeetBrief desktop Note Detail view displaying structured Markdown callouts, task progress bar, pinning, split view, and export actions.",
-      "gallery.altSettings": "MeetBrief desktop Settings screen showing automatic local server discovery for Ollama and Local Whisper with running models.",
+      "gallery.altCapture": "MeetBrief desktop Capture Studio in English showing offline local mode ready, Google Meet detected banner, template selector, and recent notes.",
+      "gallery.altNotes": "MeetBrief desktop Note Detail view in English displaying structured Markdown callouts, task progress bar, pinning, split view, and export actions.",
+      "gallery.altSettings": "MeetBrief desktop Settings screen in English showing automatic local server discovery for Ollama and Local Whisper with running models.",
       "gallery.capCapture": "Capture Studio detects active calls, lets you pick a meeting template, and runs in offline local mode with zero cloud setup.",
-      "gallery.capNotes": "Structured Markdown notes render GFM callouts, interactive task checkboxes, split-view transcripts, and 7 export formats.",
-      "gallery.capSettings": "One-click local server discovery probes Ollama, LM Studio, llama.cpp, Jan, and Local Whisper directly over localhost.",
+      "gallery.capNotes": "Structured Markdown notes render Obsidian callouts, interactive task checkboxes, split-view transcripts, 6 AI transforms, and 8 export formats.",
+      "gallery.capSettings": "One-click local server discovery probes Ollama (no OLLAMA_ORIGINS=* hack), LM Studio, llama.cpp, Jan, and Local Whisper directly over localhost.",
+      "transforms.title": "One meeting, every update",
+      "transforms.lead": "Turn any saved meeting note into a ready-to-send Slack update, Jira or Linear ticket, follow-up email, executive brief, or Obsidian Markdown file in one click.",
+      "transforms.sourceTitle": "Q4 Checkout & Latency Review",
+      "transforms.sourceMeta": "38 min · 3 decisions · 3 action items",
+      "transforms.sourceDesc": "Pick a target format below to see how MeetBrief reshapes the same local note without re-recording or copying raw transcripts.",
+      "transforms.tabSlack": "Slack / Teams",
+      "transforms.tabJira": "Jira / Linear Ticket",
+      "transforms.tabEmail": "Follow-up Email",
+      "transforms.tabExec": "Executive Brief",
+      "transforms.tabMarkdown": "Obsidian Markdown",
+      "transforms.copy": "Copy output",
+      "transforms.copied": "Copied",
       "sim.start": "Start recording",
       "sim.pause": "Pause",
       "sim.resume": "Resume",
@@ -346,6 +492,45 @@
       "combo.keyNone": "No API key needed",
       "combo.keyOne": "1 API key required",
       "combo.keyTwo": "Bring your own API key(s)",
+      "compare.title": "How MeetBrief compares",
+      "compare.lead": "Built for people who want plain Markdown files on disk, zero audio left behind, and full freedom to mix local and cloud AI models with no subscription wall.",
+      "compare.colFeature": "Capability",
+      "compare.r1Label": "License & pricing",
+      "compare.r1Mb": "100% MIT · no paid Pro tier",
+      "compare.r1Granola": "Proprietary · paid plans",
+      "compare.r1Meetily": "MIT core + paid Pro tier",
+      "compare.r1Hypr": "Open source + cloud tier",
+      "compare.r2Label": "Meeting bot joins call",
+      "compare.r2Mb": "Never (local audio capture)",
+      "compare.r2Others": "No bot",
+      "compare.r3Label": "Split Chat + STT models",
+      "compare.r3Mb": "17 local & cloud presets + live model fetch",
+      "compare.r3Granola": "Managed cloud models",
+      "compare.r3Meetily": "Local Whisper + selected LLM",
+      "compare.r3Hypr": "Local or BYOK endpoints",
+      "compare.r4Label": "Temporary audio cleanup",
+      "compare.r4Mb": "Auto-wiped to 0 B after note saves",
+      "compare.r4Granola": "Cloud-processed transcript",
+      "compare.r4Meetily": "Audio files retained locally",
+      "compare.r4Hypr": "Local audio stored",
+      "compare.r5Label": "Note storage format",
+      "compare.r5Mb": "Plain Obsidian-ready Markdown files",
+      "compare.r5Granola": "Cloud workspace database",
+      "compare.r5Meetily": "Local SQLite database",
+      "compare.r5Hypr": "Local store with export",
+      "compare.rObsLabel": "Obsidian Vault sync",
+      "compare.rObsMb": "Auto-detects vaults (obsidian.json) + 1-click sync",
+      "compare.rObsGranola": "Manual copy / no vault sync",
+      "compare.rObsMeetily": "No native vault detection",
+      "compare.rObsHypr": "Manual folder export",
+      "compare.r6Label": "Transforms, tasks & exports",
+      "compare.r6Mb": "6 AI transforms · Global Tasks · 8 exports",
+      "compare.r6Granola": "Templates + share links",
+      "compare.r6Meetily": "Summary + basic export",
+      "compare.r6Hypr": "Templates + export",
+      "compare.r7Label": "Desktop UI languages",
+      "compare.r7Mb": "Full English & Turkish (EN / TR)",
+      "compare.r7Others": "English UI",
       "downloads.title": "Download MeetBrief",
       "downloads.lead": "Unsigned beta installers are built for Windows, macOS, and Linux on every release tag. Native system-audio loopback works out of the box on Windows; macOS and Linux use microphone capture or a virtual loopback device (BlackHole / PipeWire monitor).",
       "downloads.mobileTitle": "Desktop app for Windows, macOS, and Linux",
@@ -365,6 +550,7 @@
       "downloads.unsignedWinBody": "When Windows SmartScreen displays \"Windows protected your PC\", click More info and then choose Run anyway.",
       "downloads.unsignedMacHead": "macOS (Gatekeeper)",
       "downloads.unsignedMacBody": "After dragging MeetBrief into /Applications, open System Settings -> Privacy & Security -> Open Anyway, or clear the quarantine flag in Terminal:",
+      "downloads.installGuideLink": "Read the full install & first-run guide on GitHub",
       "downloads.terminalTitle": "Or install & run via terminal",
       "downloads.terminalPrereqWin": "Requires Node.js 20+, Rust, and C++ Build Tools (WebView2 is built into Windows 11).",
       "downloads.terminalPrereqMac": "Requires Xcode Command Line Tools, Node.js 20+, and Rust.",
@@ -376,50 +562,44 @@
       "checks.boxLabel": "test & build",
       "checks.note": "Need installers instead? Pick Windows, macOS, or Linux in the Downloads section above.",
       "features.title": "Built for real meetings, not demos",
-      "features.f1Title": "Live bookmarks & custom templates",
-      "features.f1Desc": "Tag highlights, decisions, questions, or tasks mid-call with Ctrl/Cmd+Shift+B and tailor summary prompts to your team.",
-      "features.f2Title": "Rich Markdown & interactive tasks",
-      "features.f2Desc": "GFM tables, callouts, speaker-labeled transcripts, split-view reading, and checkboxes written straight to disk.",
-      "features.f3Title": "Chat with notes & global task hub",
-      "features.f3Desc": "Ask follow-up questions, reformat notes in one click, and track open action items across every meeting in one screen.",
-      "features.f4Title": "Obsidian sync & 7 export formats",
-      "features.f4Desc": "Copy notes to your Obsidian vault or export as Markdown, HTML, PDF, plain text, Slack/Teams text, or SRT subtitles.",
-      "features.f5Title": "Command palette & floating pill",
-      "features.f5Desc": "Jump to any note or action with Ctrl/Cmd+K and pause, mute, or stop recording from a compact floating bar.",
+      "features.f1Title": "Zero-CORS local discovery & auto-fetch models",
+      "features.f1Desc": "Rust probes local Ollama (no OLLAMA_ORIGINS=* needed on Windows), LM Studio, llama.cpp, Jan, and Whisper directly over loopback, fetches live model lists, and strips reasoning <think> tags on DeepSeek and Qwen3.5.",
+      "features.f2Title": "Native Obsidian Vault auto-detection & 8 exports",
+      "features.f2Desc": "Auto-detects local Obsidian vaults via obsidian.json across Windows, macOS, and Linux for 1-click sync with YAML frontmatter and callouts, plus Markdown, HTML, PDF, Plain Text, Slack/Teams, Jira/Linear, and SRT exports.",
+      "features.f3Title": "Note AI chat & 6 one-click transforms",
+      "features.f3Desc": "Ask follow-up questions about any meeting or convert notes into Slack/Teams updates, Jira/Linear tickets, follow-up emails, executive briefs, or EN/TR translations.",
+      "features.f4Title": "Global Action Items Hub & interactive Markdown",
+      "features.f4Desc": "Track open tasks across every meeting in one screen, read GFM tables and callouts beside speaker-labeled transcripts, and persist checkboxes straight to disk.",
+      "features.f5Title": "Audio file import (9 formats) & crash recovery",
+      "features.f5Desc": "Import MP3, WAV, M4A, OGG, FLAC, WEBM, MP4, AAC, or OPUS files without touching originals, and recover unfinished recordings after unexpected restarts.",
+      "features.f6Title": "Live bookmarks, custom templates & vocabulary",
+      "features.f6Desc": "Tag highlights, decisions, or actions mid-call with Ctrl/Cmd+Shift+B, boost domain vocabulary, and switch Dark/Light themes or EN/TR desktop UI anytime.",
       "detect.title": "Detects 15 meeting apps",
       "detect.desc": "Get a single quiet prompt when a call opens. Notifications can be turned off in Settings.",
       "detect.desktopHeading": "Desktop apps (6)",
       "detect.browserHeading": "Browser meetings (9)",
       "detect.tech": "On Windows, detection calls Win32 ToolHelp and EnumWindows on a background thread so the interface never stalls. macOS uses ps and osascript; Linux uses ps and wmctrl.",
-      "shortcuts.title": "Keyboard shortcuts",
+      "shortcuts.title": "Desktop keyboard shortcuts",
       "shortcuts.record": "Start / stop recording",
       "shortcuts.pause": "Pause / resume",
       "shortcuts.mute": "Mute / unmute mic",
       "shortcuts.bookmark": "Add live bookmark",
-      "shortcuts.palette": "Command palette",
+      "shortcuts.palette": "In-app quick jump",
       "shortcuts.save": "Save settings / note",
       "footer.copy": "MIT License · Metehan Yanık",
       "footer.releases": "Releases",
+      "footer.readme": "README",
+      "footer.installGuide": "Install Guide",
       "footer.security": "Security",
-      "footer.changelog": "Changelog",
-      "cmd.placeholder": "Search actions...",
-      "cmd.empty": "No matching actions",
-      "cmd.sim": "Start live workflow preview",
-      "cmd.offline": "Use 100% offline preset (Ollama + Whisper)",
-      "cmd.downloads": "Jump to Downloads",
-      "cmd.privacy": "Inspect audio cleanup lifecycle",
-      "cmd.theme": "Toggle dark / light theme",
-      "cmd.lang": "Switch language to Türkçe",
-      "cmd.copyClone": "Copy build command"
+      "footer.contributing": "Contributing",
+      "footer.conduct": "Code of Conduct",
+      "footer.changelog": "Changelog"
     },
     tr: {
       pageTitle: "MeetBrief — Ayrık AI Destekli Toplantı Kaydı ve Markdown Notları",
-      metaDescription: "Tauri 2 ve Rust ile yazılmış açık kaynak masaüstü uygulaması. İstediğiniz yerel veya bulut STT motorunu dilediğiniz LLM ile eşleştirin, Obsidian uyumlu Markdown notları çıkarın ve geçici ses dosyalarını otomatik silin.",
+      metaDescription: "Tauri 2 ve Rust ile yazılmış %100 MIT açık kaynak masaüstü uygulaması. Toplantı botu yok; yerleşik Obsidian Vault otomatik algılama ve tek tıkla eşitleme, 17 sağlayıcıda ayrık Chat/STT, 6 AI dönüştürme, 8 dışa aktarma ve 0 B ses kalıntısı.",
       "aria.primaryNav": "Ana gezinme",
       "aria.mobileNav": "Mobil gezinme",
-      "aria.openCmd": "Komut paletini aç",
-      "aria.closeCmd": "Komut paletini kapat",
-      "aria.cmdDialog": "Komut paleti",
       "aria.language": "Dil seçimi",
       "aria.toggleTheme": "Renk temasını değiştir",
       "aria.toggleMenu": "Gezinme menüsünü aç veya kapat",
@@ -429,18 +609,20 @@
       "aria.bookmarks": "Canlı yer imleri",
       "aria.rightPane": "Sağ panel görünümü",
       "aria.gallery": "Masaüstü uygulamasından görüntüler",
+      "aria.transformTabs": "Çıktı biçimi",
       "aria.presets": "Önerilen kurulumlar",
+      "aria.compareTable": "Ürün karşılaştırması",
       "aria.osTabs": "İşletim sistemi",
       "nav.skip": "İçeriğe geç",
       "nav.app": "Uygulama",
+      "nav.transforms": "Dönüştür",
       "nav.privacy": "Gizlilik",
       "nav.providers": "Sağlayıcılar",
       "nav.downloads": "İndir",
-      "nav.features": "Özellikler",
-      "nav.search": "Komutlar",
+      "nav.compare": "Karşılaştır",
       "hero.title": "Ayrık AI destekli toplantı notları. Diskte 0 B ses.",
-      "hero.lead": "İstediğiniz yerel veya bulut transkripsiyon motorunu dilediğiniz LLM ile eşleştirin, yerel Ollama ve Whisper sunucularını otomatik keşfedin, Obsidian uyumlu düz Markdown notları çıkarın ve not kaydedilince geçici sesi anında silin. %100 çevrimdışı veya kendi API anahtarınızla çalışır.",
-      "hero.ctaPrimary": "v0.2.0 indir",
+      "hero.lead": "Toplantı botu ve ücretli Pro katmanı yok. Yerel Obsidian vault'larınızı otomatik algılayıp tek tıkla eşitler, 17 sağlayıcıda istediğiniz STT motorunu dilediğiniz LLM ile eşleştirir (Ollama için CORS ayarı gerekmez) ve geçici sesi 0 B'a siler.",
+      "hero.ctaPrimary": "v0.2.1 indir",
       "hero.ctaDemo": "Akış önizlemesini dene",
       "hero.ctaDemoStop": "Durdur ve işle",
       "hero.specRoutingLabel": "Ayrık yönlendirme",
@@ -449,7 +631,7 @@
       "hero.specAudioVal": "Not sonrası 0 B",
       "hero.specCaptureLabel": "Sistem sesi",
       "hero.specCaptureVal": "Windows yerleşik · macOS/Linux loopback",
-      "hero.meta": "Windows, macOS ve Linux. MIT lisanslı. Tauri 2 ve Rust ile yazıldı.",
+      "hero.meta": "Windows, macOS ve Linux. %100 MIT lisanslı. Tauri 2 ve Rust ile yazılmış tam EN ve TR masaüstü arayüzü.",
       "preview.chromeLabel": "Akış önizlemesi",
       "preview.tabCapture": "Kayıt",
       "preview.tabNotes": "Notlar",
@@ -483,16 +665,28 @@
       "preview.offlineOption": "Varsayılan: localhost üzerinde %100 çevrimdışı",
       "preview.tryOffline": "Çevrimdışı tut",
       "gallery.title": "Masaüstü uygulamasından görüntüler",
-      "gallery.lead": "Gerçek Tauri 2 + Rust masaüstü derlemesinden ekran görüntüleri: toplantı algılama, vurgu kutulu ve görevli Markdown notları, ve otomatik yerel Ollama + Whisper keşfi.",
+      "gallery.lead": "İngilizce ve Türkçe Tauri 2 + Rust masaüstü uygulamasından gerçek ekran görüntüleri: toplantı algılama, vurgu kutulu ve görevli Markdown notları ve otomatik yerel Ollama + Whisper keşfi.",
       "gallery.tabCapture": "Kayıt Stüdyosu",
       "gallery.tabNotes": "Markdown Notlar",
       "gallery.tabSettings": "Yerel AI Keşfi",
-      "gallery.altCapture": "Çevrimdışı yerel mod, Google Meet algılandı bildirimi, şablon seçici ve son notları gösteren MeetBrief Kayıt Stüdyosu.",
-      "gallery.altNotes": "Yapılandırılmış Markdown vurgu kutuları, görev ilerleme çubuğu, sabitleme ve dışa aktarma seçeneklerini gösteren MeetBrief Not Detayı.",
-      "gallery.altSettings": "Ollama ve Yerel Whisper sunucularının çalışan modelleriyle otomatik keşfini gösteren MeetBrief Ayarlar ekranı.",
+      "gallery.altCapture": "Çevrimdışı yerel mod, Google Meet algılandı bildirimi, şablon seçici ve son notları gösteren Türkçe MeetBrief Kayıt Stüdyosu.",
+      "gallery.altNotes": "Yapılandırılmış Markdown vurgu kutuları, görev ilerleme çubuğu, sabitleme ve dışa aktarma seçeneklerini gösteren Türkçe MeetBrief Not Detayı.",
+      "gallery.altSettings": "Ollama ve Yerel Whisper sunucularının çalışan modelleriyle otomatik keşfini gösteren Türkçe MeetBrief Ayarlar ekranı.",
       "gallery.capCapture": "Kayıt Stüdyosu açık görüşmeleri algılar, toplantı şablonu seçtirir ve bulut ayarı olmadan yerel modda çalışır.",
-      "gallery.capNotes": "Markdown not görünümü GFM vurgu kutuları, tıklanabilir görev kutucukları, yan yana transkript ve 7 dışa aktarma biçimi sunar.",
-      "gallery.capSettings": "Tek tıkla yerel sunucu keşfi Ollama, LM Studio, llama.cpp, Jan ve Yerel Whisper örneklerini doğrudan localhost'ta bulur.",
+      "gallery.capNotes": "Markdown not görünümü Obsidian vurgu kutuları, tıklanabilir görev kutucukları, yan yana transkript, 6 AI dönüştürme ve 8 dışa aktarma biçimi sunar.",
+      "gallery.capSettings": "Tek tıkla yerel sunucu keşfi Ollama (OLLAMA_ORIGINS=* ayarı gerekmez), LM Studio, llama.cpp, Jan ve Yerel Whisper örneklerini localhost'ta bulur.",
+      "transforms.title": "Tek toplantıdan hazır mesajlar",
+      "transforms.lead": "Kaydedilen herhangi bir toplantı notunu tek tıkla Slack güncellemesine, Jira veya Linear kaydına, takip e-postasına, yönetici özetine ya da Obsidian Markdown dosyasına dönüştürün.",
+      "transforms.sourceTitle": "Q4 Ödeme ve Gecikme İncelemesi",
+      "transforms.sourceMeta": "38 dk · 3 karar · 3 aksiyon maddesi",
+      "transforms.sourceDesc": "Aşağıdan hedef biçimi seçip aynı yerel toplantı notunun nasıl yeniden düzenlendiğini canlı görün.",
+      "transforms.tabSlack": "Slack / Teams",
+      "transforms.tabJira": "Jira / Linear Kaydı",
+      "transforms.tabEmail": "Takip E-postası",
+      "transforms.tabExec": "Yönetici Özeti",
+      "transforms.tabMarkdown": "Obsidian Markdown",
+      "transforms.copy": "Çıktıyı kopyala",
+      "transforms.copied": "Kopyalandı",
       "sim.start": "Kaydı başlat",
       "sim.pause": "Duraklat",
       "sim.resume": "Devam et",
@@ -545,6 +739,45 @@
       "combo.keyNone": "API anahtarı gerekmez",
       "combo.keyOne": "1 API anahtarı gerekir",
       "combo.keyTwo": "Kendi API anahtarınızı kullanırsınız",
+      "compare.title": "MeetBrief karşılaştırması",
+      "compare.lead": "Abonelik duvarı olmadan diskte düz Markdown dosyaları, sıfır ses kalıntısı ve yerel ile bulut AI modellerini özgürce eşleştirmek isteyenler için tasarlandı.",
+      "compare.colFeature": "Özellik",
+      "compare.r1Label": "Lisans ve fiyat",
+      "compare.r1Mb": "%100 MIT · ücretli Pro katmanı yok",
+      "compare.r1Granola": "Kapalı kaynak · ücretli planlar",
+      "compare.r1Meetily": "MIT çekirdek + ücretli Pro",
+      "compare.r1Hypr": "Açık kaynak + bulut katmanı",
+      "compare.r2Label": "Görüşmeye bot katılımı",
+      "compare.r2Mb": "Asla (yerel ses yakalama)",
+      "compare.r2Others": "Bot yok",
+      "compare.r3Label": "Ayrık Chat + STT yönlendirme",
+      "compare.r3Mb": "17 yerel ve bulut ayarı + canlı model çekme",
+      "compare.r3Granola": "Yönetilen bulut modelleri",
+      "compare.r3Meetily": "Yerel Whisper + seçili LLM",
+      "compare.r3Hypr": "Yerel veya BYOK adresleri",
+      "compare.r4Label": "Geçici ses temizliği",
+      "compare.r4Mb": "Not sonrası otomatik 0 B temizlik",
+      "compare.r4Granola": "Bulutta işlenen transkript",
+      "compare.r4Meetily": "Ses dosyaları yerelde saklanır",
+      "compare.r4Hypr": "Yerel ses saklanır",
+      "compare.r5Label": "Not depolama biçimi",
+      "compare.r5Mb": "Obsidian uyumlu düz Markdown dosyaları",
+      "compare.r5Granola": "Bulut çalışma alanı veritabanı",
+      "compare.r5Meetily": "Yerel SQLite veritabanı",
+      "compare.r5Hypr": "Yerel depo ve dışa aktarma",
+      "compare.rObsLabel": "Obsidian Vault eşitleme",
+      "compare.rObsMb": "Vault'ları otomatik bulur (obsidian.json) + tek tıkla eşitleme",
+      "compare.rObsGranola": "Elle kopyalama / vault eşitleme yok",
+      "compare.rObsMeetily": "Yerleşik vault algılama yok",
+      "compare.rObsHypr": "Elle klasör dışa aktarma",
+      "compare.r6Label": "Dönüştürme, görev ve dışa aktarma",
+      "compare.r6Mb": "6 AI dönüştürme · Görev Merkezi · 8 dışa aktarma",
+      "compare.r6Granola": "Şablonlar + paylaşım bağlantısı",
+      "compare.r6Meetily": "Özet + temel dışa aktarma",
+      "compare.r6Hypr": "Şablonlar + dışa aktarma",
+      "compare.r7Label": "Masaüstü arayüz dilleri",
+      "compare.r7Mb": "Tam İngilizce ve Türkçe (EN / TR)",
+      "compare.r7Others": "İngilizce arayüz",
       "downloads.title": "MeetBrief'i indir",
       "downloads.lead": "Her yeni sürüm etiketinde Windows, macOS ve Linux için imzasız beta paketleri derlenir. Yerleşik sistem sesi (WASAPI loopback) Windows'ta doğrudan çalışır; macOS ve Linux'ta mikrofon veya sanal loopback aygıtı (BlackHole / PipeWire monitor) kullanılır.",
       "downloads.mobileTitle": "Windows, macOS ve Linux için masaüstü uygulaması",
@@ -564,6 +797,7 @@
       "downloads.unsignedWinBody": "Windows SmartScreen \"Windows bilgisayarınızı korudu\" uyarısı verirse Ek bilgi'ye tıklayın ve Yine de çalıştır seçeneğini seçin.",
       "downloads.unsignedMacHead": "macOS (Gatekeeper)",
       "downloads.unsignedMacBody": "MeetBrief'i /Applications klasörüne taşıdıktan sonra Sistem Ayarları -> Gizlilik ve Güvenlik -> Yine de Aç adımını izleyin veya Terminal'de karantina işaretini kaldırın:",
+      "downloads.installGuideLink": "GitHub'daki tam kurulum ve ilk çalıştırma rehberini okuyun",
       "downloads.terminalTitle": "Veya terminal ile kur ve çalıştır",
       "downloads.terminalPrereqWin": "Node.js 20+, Rust ve C++ Build Tools gerekir (Windows 11'de WebView2 hazır gelir).",
       "downloads.terminalPrereqMac": "Xcode Command Line Tools, Node.js 20+ ve Rust gerekir.",
@@ -575,51 +809,58 @@
       "checks.boxLabel": "test ve derleme",
       "checks.note": "Doğrudan kurulum dosyası istiyorsanız yukarıdaki İndir bölümünden sisteminizi seçin.",
       "features.title": "Günlük toplantı akışına göre yapıldı",
-      "features.f1Title": "Canlı yer imi ve özel şablonlar",
-      "features.f1Desc": "Görüşme sırasında Ctrl/Cmd+Shift+B ile önemli anları işaretleyin, özet yönergelerini ekibinize göre düzenleyin.",
-      "features.f2Title": "Markdown okuyucu ve tıklanabilir görevler",
-      "features.f2Desc": "GFM tabloları, vurgu kutuları, konuşmacı ayrımlı transkript, yan yana görünüm ve diske yazılan görev kutucukları.",
-      "features.f3Title": "Notla sohbet ve Görevler ekranı",
-      "features.f3Desc": "Notunuzla ilgili sorular sorun, tek tıkla farklı formatta özetleyin ve tüm açık görevleri tek listeden takip edin.",
-      "features.f4Title": "Obsidian ve 7 dışa aktarma biçimi",
-      "features.f4Desc": "Obsidian vault'una kopyalayın veya Markdown, HTML, PDF, düz metin, Slack/Teams metni ve SRT altyazı olarak kaydedin.",
-      "features.f5Title": "Komut paleti ve yüzen kayıt çubuğu",
-      "features.f5Desc": "Ctrl/Cmd+K ile notlara ve komutlara hızlı ulaşın; başka ekrandayken kaydı duraklatın veya bitirin.",
+      "features.f1Title": "CORS engelini aşan yerel keşif ve canlı model seçici",
+      "features.f1Desc": "Rust arka ucu yerel Ollama (Windows'ta OLLAMA_ORIGINS=* gerekmez), LM Studio, llama.cpp, Jan ve Whisper sunucularını doğrudan tarar, canlı model çeker ve DeepSeek/Qwen3.5 <think> etiketlerini temizler.",
+      "features.f2Title": "Yerleşik Obsidian Vault algılama ve 8 dışa aktarma",
+      "features.f2Desc": "Windows, macOS ve Linux'ta obsidian.json üzerinden vault'larınızı otomatik bulup YAML başlığı ve vurgu kutularıyla eşitler; ayrıca Markdown, HTML, PDF, düz metin, Slack/Teams, Jira/Linear ve SRT dışa aktarma sunar.",
+      "features.f3Title": "Notla AI sohbet ve tek tıkla 6 dönüştürme",
+      "features.f3Desc": "Herhangi bir toplantı hakkında takip sorusu sorun veya notu tek tıkla Slack/Teams özeti, Jira/Linear kaydı, takip e-postası, yönetici özeti ya da EN/TR çeviriye dönüştürün.",
+      "features.f4Title": "Global Görev Merkezi ve etkileşimli Markdown",
+      "features.f4Desc": "Tüm toplantılardaki açık aksiyonları tek ekranda takip edin, konuşmacı ayrımlı transkript yanında GFM tabloları ve diske yazılan görev kutucuklarını kullanın.",
+      "features.f5Title": "9 biçimde ses dosyası içe aktarma ve çökme kurtarma",
+      "features.f5Desc": "MP3, WAV, M4A, OGG, FLAC, WEBM, MP4, AAC veya OPUS dosyalarını aslına dokunmadan işleyin; yarım kalan kayıtları yeniden açılışta güvenle kurtarın.",
+      "features.f6Title": "Canlı yer imi, özel şablonlar ve sözlük",
+      "features.f6Desc": "Görüşme sırasında Ctrl/Cmd+Shift+B ile karar ve aksiyonları işaretleyin, terim sözlüğünü özelleştirin, Koyu/Açık tema veya EN/TR arayüz arasında dilediğinizde geçin.",
       "detect.title": "15 toplantı uygulamasını algılar",
       "detect.desc": "Bir görüşme açıldığında tek seferlik bildirim gösterir. İsterseniz Ayarlar'dan kapatabilirsiniz.",
       "detect.desktopHeading": "Masaüstü uygulamaları (6)",
       "detect.browserHeading": "Tarayıcı toplantıları (9)",
       "detect.tech": "Windows'ta alt süreç çalıştırmadan arka planda Win32 ToolHelp ve EnumWindows çağrılır; arayüz donmaz. macOS'te ps + osascript, Linux'ta ps + wmctrl kullanılır.",
-      "shortcuts.title": "Klavye kısayolları",
+      "shortcuts.title": "Masaüstü klavye kısayolları",
       "shortcuts.record": "Kaydı başlat / durdur",
       "shortcuts.pause": "Duraklat / devam ettir",
       "shortcuts.mute": "Mikrofonu kapat / aç",
       "shortcuts.bookmark": "Canlı yer imi ekle",
-      "shortcuts.palette": "Komut paleti",
+      "shortcuts.palette": "Uygulama içi hızlı geçiş",
       "shortcuts.save": "Ayarları / notu kaydet",
       "footer.copy": "MIT Lisansı · Metehan Yanık",
       "footer.releases": "Sürümler",
+      "footer.readme": "Türkçe README",
+      "footer.installGuide": "Kurulum Rehberi",
       "footer.security": "Güvenlik",
-      "footer.changelog": "Değişiklik Günlüğü",
-      "cmd.placeholder": "Eylem ara...",
-      "cmd.empty": "Eşleşen eylem yok",
-      "cmd.sim": "Canlı akış önizlemesini başlat",
-      "cmd.offline": "%100 çevrimdışı ayarı kullan (Ollama + Whisper)",
-      "cmd.downloads": "İndirme bölümüne git",
-      "cmd.privacy": "Ses temizleme adımlarını incele",
-      "cmd.theme": "Koyu / açık tema değiştir",
-      "cmd.lang": "Switch language to English",
-      "cmd.copyClone": "Kurulum komutunu kopyala"
+      "footer.contributing": "Katkı Rehberi",
+      "footer.conduct": "Davranış Kuralları",
+      "footer.changelog": "Değişiklik Günlüğü"
     }
   };
 
   var currentLang = document.documentElement.lang === "tr" ? "tr" : "en";
   var currentLifeStep = "1";
   var currentReformat = "exec";
+  var currentTransform = "slack";
   var currentBuildOs = "windows";
   var activeRepo = detectedRepo;
+  var latestReleaseTag = "v0.2.1";
   var hasMacArmAsset = false;
   var toastTimer = null;
+
+  function syncHeroDownloadLabel() {
+    var btn = document.getElementById("hero-download-btn");
+    if (!btn) return;
+    btn.textContent = currentLang === "tr"
+      ? latestReleaseTag + " indir"
+      : "Download " + latestReleaseTag;
+  }
 
   function showToast(msg) {
     var el = document.getElementById("site-toast");
@@ -637,14 +878,41 @@
     var map = {
       repo: "https://github.com/" + repoSlug,
       releases: "https://github.com/" + repoSlug + "/releases",
-      readmeTr: "https://github.com/" + repoSlug + "/blob/main/README.tr.md",
-      security: "https://github.com/" + repoSlug + "/blob/main/SECURITY.md",
       changelog: "https://github.com/" + repoSlug + "/blob/main/CHANGELOG.md"
     };
     document.querySelectorAll("[data-repo-link]").forEach(function (a) {
       var key = a.getAttribute("data-repo-link");
       if (key && map[key] && !a.dataset.directAsset) {
         a.setAttribute("href", map[key]);
+      }
+    });
+    applyLocalizedDocLinks();
+  }
+
+  function applyLocalizedDocLinks() {
+    var base = "https://github.com/" + activeRepo + "/blob/main/";
+    var isTr = currentLang === "tr";
+    var docs = {
+      readme: base + (isTr ? "README.tr.md" : "README.md"),
+      installGuide: base + (isTr ? "docs/install-first-run.tr.md" : "docs/install-first-run.md"),
+      security: base + (isTr ? "SECURITY.tr.md" : "SECURITY.md"),
+      contributing: base + (isTr ? "CONTRIBUTING.tr.md" : "CONTRIBUTING.md"),
+      conduct: base + (isTr ? "CODE_OF_CONDUCT.tr.md" : "CODE_OF_CONDUCT.md")
+    };
+    document.querySelectorAll("[data-doc-link]").forEach(function (a) {
+      var key = a.getAttribute("data-doc-link");
+      if (key && docs[key]) {
+        a.setAttribute("href", docs[key]);
+      }
+    });
+  }
+
+  function updateGalleryScreenshots() {
+    var folder = currentLang === "tr" ? "tr" : "en";
+    document.querySelectorAll("img[data-shot-img]").forEach(function (img) {
+      var name = img.getAttribute("data-shot-img");
+      if (name) {
+        img.setAttribute("src", "./screenshots/" + folder + "/" + name + ".png");
       }
     });
   }
@@ -717,8 +985,6 @@
       if (badge) badge.hidden = false;
     }
 
-    var kbd = document.getElementById("cmd-kbd-hint");
-    if (kbd) kbd.textContent = os === "macos" ? "⌘K" : "Ctrl K";
     currentBuildOs = os === "mobile" ? "windows" : os;
     renderBuildSnippet();
   }
@@ -735,7 +1001,7 @@
   }
 
   function formatBetaTag(tag) {
-    var clean = String(tag || "v0.2.0").trim();
+    var clean = String(tag || "v0.2.1").trim();
     return /beta/i.test(clean) ? clean : clean + " beta";
   }
 
@@ -757,10 +1023,12 @@
         }
         var release = valid[0];
         applyRepoLinks(repoSlug);
-        var tag = release.tag_name || "v0.2.0";
+        var tag = release.tag_name || "v0.2.1";
+        latestReleaseTag = tag;
         var releaseUrl = release.html_url || ("https://github.com/" + repoSlug + "/releases/tag/" + tag);
         var pill = document.getElementById("release-pill-text");
         if (pill) pill.textContent = formatBetaTag(tag);
+        syncHeroDownloadLabel();
 
         var assets = Array.isArray(release.assets) ? release.assets : [];
         var winExe = assets.find(function (a) { return /setup\.exe$/i.test(a.name); });
@@ -911,7 +1179,6 @@
       if (k && optDict[k]) opt.textContent = optDict[k];
     });
 
-    // Keep Apple Silicon label synced with asset availability
     var armSpan = document.querySelector("#dl-mac-arm span");
     if (armSpan) {
       armSpan.textContent = hasMacArmAsset ? dict["downloads.macArmReady"] : dict["downloads.macArmSoon"];
@@ -921,9 +1188,10 @@
       btn.setAttribute("aria-pressed", btn.getAttribute("data-lang") === currentLang ? "true" : "false");
     });
 
-    var cmdInput = document.getElementById("cmd-input");
-    if (cmdInput) cmdInput.placeholder = dict["cmd.placeholder"];
-
+    applyLocalizedDocLinks();
+    updateGalleryScreenshots();
+    syncHeroDownloadLabel();
+    renderTransformShowcase(currentTransform);
     renderFsState(currentLifeStep);
     renderReformatSample(currentReformat);
     renderBuildSnippet();
@@ -959,6 +1227,40 @@
     });
   });
 
+  // Interactive One-Click Template Transformer Showcase
+  function renderTransformShowcase(kind) {
+    currentTransform = kind;
+    var bucket = TRANSFORM_SHOWCASE[currentLang] || TRANSFORM_SHOWCASE.en;
+    var data = bucket[kind] || bucket.slack;
+    var fileLabel = document.getElementById("transform-file-label");
+    var codeEl = document.getElementById("transform-output-code");
+    if (fileLabel) fileLabel.textContent = data.file;
+    if (codeEl) codeEl.textContent = data.body;
+    document.querySelectorAll(".transform-tab").forEach(function (t) {
+      var active = t.getAttribute("data-tf") === kind;
+      t.classList.toggle("active", active);
+      t.setAttribute("aria-selected", active ? "true" : "false");
+    });
+  }
+
+  document.querySelectorAll(".transform-tab").forEach(function (tab) {
+    tab.addEventListener("click", function () {
+      renderTransformShowcase(tab.getAttribute("data-tf"));
+    });
+  });
+
+  var copyTransformBtn = document.getElementById("copy-transform-btn");
+  if (copyTransformBtn) {
+    copyTransformBtn.addEventListener("click", function () {
+      var btn = this;
+      var text = document.getElementById("transform-output-code").textContent || "";
+      if (!navigator.clipboard) return;
+      navigator.clipboard.writeText(text).then(function () {
+        flashCopyBtn(btn, "transforms.copy", "transforms.copied");
+      });
+    });
+  }
+
   // Mobile navigation drawer
   var mobileMenuBtn = document.getElementById("mobile-menu-btn");
   var mobileNavPanel = document.getElementById("mobile-nav-panel");
@@ -979,6 +1281,12 @@
       link.addEventListener("click", closeMobileNav);
     });
   }
+
+  window.addEventListener("keydown", function (e) {
+    if (e.key === "Escape" && mobileNavPanel && !mobileNavPanel.hidden) {
+      closeMobileNav();
+    }
+  });
 
   // Theme & Language toggles
   var themeBtn = document.getElementById("theme-toggle");
@@ -1129,7 +1437,6 @@
     document.querySelectorAll(".pipe-step").forEach(function (el) { el.classList.remove("is-done"); });
     document.getElementById("notes-wiped-banner").hidden = true;
 
-    // Clear previous sample / session bookmarks on new recording
     sessionBookmarks = [];
     var bmList = document.getElementById("sim-bookmark-list");
     if (bmList) bmList.textContent = "";
@@ -1360,7 +1667,7 @@
       transcriptionProviderId: sttId,
       transcriptionApiBaseUrl: stt.url,
       transcriptionApiKey: stt.local ? "" : "YOUR_STT_API_KEY",
-      transcriptionModel: stt.sttModel || "whisper-1"
+      transcriptionModel: stt.sttModel || "large-v3-turbo"
     }, null, 2);
   }
 
@@ -1420,7 +1727,7 @@
 
     renderHighlightedJson(document.getElementById("config-preview-code"), buildConfigJson(chatId, sttId));
     document.getElementById("preview-chat-route").textContent = chatId + " · " + (chat.chatModel || "local-model");
-    document.getElementById("preview-stt-route").textContent = sttId + " · " + (stt.sttModel || "whisper-1");
+    document.getElementById("preview-stt-route").textContent = sttId + " · " + (stt.sttModel || "large-v3-turbo");
     document.getElementById("preview-chat-tag").textContent = chat.local ? dict["preview.localTag"] : dict["preview.cloudTag"];
     document.getElementById("preview-stt-tag").textContent = stt.local ? dict["preview.localTag"] : dict["preview.fastTag"];
   }
@@ -1519,147 +1826,6 @@
       });
     });
   }
-
-  // Interactive Command Palette (Ctrl+K / Cmd+K) — zero DOM rebuild on hover + Tab focus trap
-  var cmdOverlay = document.getElementById("cmd-overlay");
-  var cmdInput = document.getElementById("cmd-input");
-  var cmdList = document.getElementById("cmd-list");
-  var cmdActiveIdx = 0;
-  var currentCmdActions = [];
-
-  function getCmdActions() {
-    var dict = I18N[currentLang];
-    return [
-      { id: "sim", label: dict["cmd.sim"], hint: "Hero", run: function () { startSimRecording(); document.querySelector(".app-preview").scrollIntoView({ behavior: "smooth", block: "center" }); } },
-      { id: "offline", label: dict["cmd.offline"], hint: "Ollama + Whisper", run: function () { setPreset("offline"); document.getElementById("providers").scrollIntoView({ behavior: "smooth" }); } },
-      { id: "privacy", label: dict["cmd.privacy"], hint: "#privacy", run: function () { renderFsState("4"); document.getElementById("privacy").scrollIntoView({ behavior: "smooth" }); } },
-      { id: "downloads", label: dict["cmd.downloads"], hint: "v0.2.0 beta", run: function () { document.getElementById("downloads").scrollIntoView({ behavior: "smooth" }); } },
-      { id: "copy", label: dict["cmd.copyClone"], hint: "CLI", run: function () { if (navigator.clipboard) navigator.clipboard.writeText(BUILD_SNIPPETS[currentBuildOs].code).then(function () { showToast(dict["install.copied"]); }); } },
-      { id: "theme", label: dict["cmd.theme"], hint: "UI", run: toggleTheme },
-      { id: "lang", label: dict["cmd.lang"], hint: currentLang === "en" ? "TR" : "EN", run: function () { applyLanguage(currentLang === "en" ? "tr" : "en"); } }
-    ];
-  }
-
-  function setCmdActiveIndex(idx) {
-    var items = cmdList.querySelectorAll(".cmd-item");
-    if (items.length === 0) return;
-    cmdActiveIdx = ((idx % items.length) + items.length) % items.length;
-    items.forEach(function (item, i) {
-      var isAct = i === cmdActiveIdx;
-      item.classList.toggle("active", isAct);
-      item.setAttribute("aria-selected", isAct ? "true" : "false");
-    });
-  }
-
-  function renderCmdList() {
-    var q = (cmdInput.value || "").toLowerCase().trim();
-    currentCmdActions = getCmdActions().filter(function (a) {
-      return !q || a.label.toLowerCase().includes(q) || a.hint.toLowerCase().includes(q);
-    });
-    if (cmdActiveIdx >= currentCmdActions.length) cmdActiveIdx = 0;
-    cmdList.textContent = "";
-    if (currentCmdActions.length === 0) {
-      var empty = document.createElement("div");
-      empty.className = "cmd-empty";
-      empty.textContent = I18N[currentLang]["cmd.empty"];
-      cmdList.appendChild(empty);
-      return currentCmdActions;
-    }
-    currentCmdActions.forEach(function (action, idx) {
-      var btn = document.createElement("button");
-      btn.type = "button";
-      btn.setAttribute("role", "option");
-      btn.setAttribute("aria-selected", idx === cmdActiveIdx ? "true" : "false");
-      btn.className = "cmd-item" + (idx === cmdActiveIdx ? " active" : "");
-      var labelSpan = document.createElement("span");
-      labelSpan.textContent = action.label;
-      var hintSpan = document.createElement("span");
-      hintSpan.className = "cmd-item-hint mono";
-      hintSpan.textContent = action.hint;
-      btn.appendChild(labelSpan);
-      btn.appendChild(hintSpan);
-      btn.addEventListener("pointerenter", function () { setCmdActiveIndex(idx); });
-      btn.addEventListener("mouseenter", function () { setCmdActiveIndex(idx); });
-      btn.addEventListener("click", function () { closeCmd(); action.run(); });
-      cmdList.appendChild(btn);
-    });
-    return currentCmdActions;
-  }
-
-  var cmdOpenBtn = document.getElementById("cmd-open-btn");
-  var cmdCloseBtn = document.getElementById("cmd-close-btn");
-
-  function openCmd() {
-    closeMobileNav();
-    cmdOverlay.hidden = false;
-    cmdInput.value = "";
-    cmdActiveIdx = 0;
-    renderCmdList();
-    cmdInput.focus();
-  }
-  function closeCmd() {
-    var wasOpen = !cmdOverlay.hidden;
-    cmdOverlay.hidden = true;
-    if (wasOpen && cmdOpenBtn) {
-      cmdOpenBtn.focus();
-    }
-  }
-
-  cmdOpenBtn.addEventListener("click", openCmd);
-  if (cmdCloseBtn) cmdCloseBtn.addEventListener("click", closeCmd);
-  cmdOverlay.addEventListener("click", function (e) { if (e.target === cmdOverlay) closeCmd(); });
-  cmdInput.addEventListener("input", function () { cmdActiveIdx = 0; renderCmdList(); });
-
-  window.addEventListener("keydown", function (e) {
-    if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
-      e.preventDefault();
-      if (cmdOverlay.hidden) openCmd();
-      else closeCmd();
-      return;
-    }
-    if (e.key === "Escape" && mobileNavPanel && !mobileNavPanel.hidden) {
-      closeMobileNav();
-      return;
-    }
-    if (cmdOverlay.hidden) return;
-    if (e.key === "Escape") { closeCmd(); return; }
-
-    // Tab / Shift+Tab focus trap inside Command Palette dialog
-    if (e.key === "Tab") {
-      var focusables = Array.from(
-        cmdOverlay.querySelectorAll('input, button:not([disabled]), [tabindex]:not([tabindex="-1"])')
-      ).filter(function (el) { return !el.hidden; });
-      if (focusables.length > 0) {
-        var first = focusables[0];
-        var last = focusables[focusables.length - 1];
-        if (e.shiftKey) {
-          if (document.activeElement === first || !cmdOverlay.contains(document.activeElement)) {
-            e.preventDefault();
-            last.focus();
-          }
-        } else {
-          if (document.activeElement === last || !cmdOverlay.contains(document.activeElement)) {
-            e.preventDefault();
-            first.focus();
-          }
-        }
-      }
-      return;
-    }
-
-    if (e.key === "ArrowDown" && currentCmdActions.length) {
-      e.preventDefault();
-      setCmdActiveIndex(cmdActiveIdx + 1);
-    } else if (e.key === "ArrowUp" && currentCmdActions.length) {
-      e.preventDefault();
-      setCmdActiveIndex(cmdActiveIdx - 1);
-    } else if (e.key === "Enter" && currentCmdActions[cmdActiveIdx]) {
-      e.preventDefault();
-      var chosen = currentCmdActions[cmdActiveIdx];
-      closeCmd();
-      chosen.run();
-    }
-  });
 
   // Initialize
   applyRepoLinks(activeRepo);

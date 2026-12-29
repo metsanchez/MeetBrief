@@ -1,32 +1,37 @@
-# Katkı Davranış Kuralları
+# Contributor Covenant Code of Conduct
 
-Bu proje [Contributor Covenant](https://www.contributor-covenant.org/) 2.1 uyarlamasını kullanır.
+🌐 **English** · [Türkçe](./CODE_OF_CONDUCT.tr.md)
 
-## Taahhüdümüz
+## Our Pledge
 
-Üyeler, katkıda bulunanlar ve liderler olarak herkes için tacizden arındırılmış bir deneyim sağlamayı taahhüt ederiz; yaş, beden tipi, görünür veya görünmez engellilik, etnik köken, cinsiyet özellikleri, cinsiyet kimliği ve ifadesi, deneyim düzeyi, eğitim, sosyo-ekonomik durum, uyruk, kişisel görünüm, ırk, din veya cinsel kimlik ve yönelim fark etmeksizin.
+We as members, contributors, and leaders pledge to make participation in our community a harassment-free experience for everyone, regardless of age, body size, visible or invisible disability, ethnicity, sex characteristics, gender identity and expression, level of experience, education, socio-economic status, nationality, personal appearance, race, caste, color, religion, or sexual identity and orientation.
 
-## Standartlarımız
+We pledge to act and interact in ways that contribute to an open, welcoming, diverse, inclusive, and healthy community.
 
-Olumlu davranış örnekleri:
+## Our Standards
 
-- Empati ve nezaket göstermek
-- Farklı görüş, bakış açısı ve deneyimlere saygı duymak
-- Yapıcı geri bildirim vermek ve almak
-- Topluluk yararına odaklanmak
+Examples of behavior that contributes to a positive environment for our community include:
 
-Kabul edilemez davranış örnekleri:
+- Demonstrating empathy and kindness toward other people
+- Being respectful of differing opinions, viewpoints, and experiences
+- Giving and gracefully accepting constructive feedback
+- Accepting responsibility and apologizing to those affected by our mistakes, and learning from the experience
+- Focusing on what is best not just for us as individuals, but for the overall community
 
-- Cinsel içerikli dil veya görüntü, istenmeyen cinsel ilgi
-- Trolleme, hakaret/aşağılama, kişisel veya siyasi saldırılar
-- Açık veya özel taciz
-- Başkalarının özel bilgilerini (fiziksel veya e-posta adresi gibi) izinsiz yayınlamak
-- Profesyonel ortamda makul olmayan başka davranışlar
+Examples of unacceptable behavior include:
 
-## Uygulama
+- The use of sexualized language or imagery, and sexual attention or advances of any kind
+- Trolling, insulting or derogatory comments, and personal or political attacks
+- Public or private harassment
+- Publishing others' private information, such as a physical or email address, without their explicit permission
+- Other conduct which could reasonably be considered inappropriate in a professional setting
 
-Kabul edilemez davranış bildirimlerini proje bakımcılarına GitHub Security Advisory veya özel e-posta ile iletin. Tüm şikayetler hızla ve adil şekilde incelenir. Bakımcılar, bildirenin gizliliğini korumakla yükümlüdür.
+## Enforcement
 
-## Atıf
+Instances of abusive, harassing, or otherwise unacceptable behavior may be reported to the project maintainers via a GitHub Security Advisory or private contact listed on the repository owner's profile. All complaints will be reviewed and investigated promptly and fairly.
 
-Bu davranış kuralları [Contributor Covenant](https://www.contributor-covenant.org/version/2/1/code_of_conduct/) sürüm 2.1’den uyarlanmıştır.
+All community leaders are obligated to respect the privacy and security of the reporter of any incident.
+
+## Attribution
+
+This Code of Conduct is adapted from the [Contributor Covenant](https://www.contributor-covenant.org/), version 2.1, available at [https://www.contributor-covenant.org/version/2/1/code_of_conduct.html](https://www.contributor-covenant.org/version/2/1/code_of_conduct.html).

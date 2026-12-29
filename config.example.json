@@ -2,7 +2,7 @@
   "apiKey": "YOUR_API_KEY",
   "providerId": "openai",
   "apiBaseUrl": "https://api.openai.com/v1",
-  "chatModel": "gpt-4o",
+  "chatModel": "gpt-6.2-sol",
   "transcriptionModel": "gpt-4o-transcribe",
   "notesDir": "/absolute/path/to/notes",
   "recordingsDir": "/absolute/path/to/recordings",

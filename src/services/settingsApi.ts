@@ -22,7 +22,7 @@ import type {
   ProviderRuntimeConfig,
   ResolvedProviderEndpoints,
 } from "./providers";
-import type { AppConfig } from "../types";
+import type { AppConfig, UiLanguage } from "../types";
 
 export type {
   ConnectionTestResult,
@@ -139,15 +139,17 @@ export function applyTranscriptionProviderSelection(
 
 /** Settings kaydı / bağlantı testi öncesi alan doğrulama. */
 export function validateProviderSettings(
-  fields: ProviderSettingsFields
+  fields: ProviderSettingsFields,
+  lang: UiLanguage = "tr"
 ): SettingsValidationResult {
+  const isEn = lang === "en";
   const errors: Record<string, string> = {};
   const preset =
     getProviderPreset(normalizeProviderId(fields.providerId)) ??
     getProviderPreset(DEFAULT_PROVIDER_ID)!;
 
   if (preset.auth.style !== "none" && !fields.apiKey?.trim()) {
-    errors.apiKey = "API Key boş bırakılamaz";
+    errors.apiKey = isEn ? "API Key is required" : "API Key boş bırakılamaz";
   }
 
   const needsUrl =
@@ -157,12 +159,14 @@ export function validateProviderSettings(
     preset.id === "legacy-openai";
 
   if (needsUrl && !fields.apiBaseUrl?.trim()) {
-    errors.apiBaseUrl = "API URL boş bırakılamaz";
+    errors.apiBaseUrl = isEn ? "API URL is required" : "API URL boş bırakılamaz";
   } else if (fields.apiBaseUrl?.trim()) {
     try {
       new URL(fields.apiBaseUrl.trim());
     } catch {
-      errors.apiBaseUrl = "Geçerli bir URL girin";
+      errors.apiBaseUrl = isEn
+        ? "Enter a valid URL"
+        : "Geçerli bir URL girin";
     }
   }
 
@@ -171,7 +175,7 @@ export function validateProviderSettings(
     !fields.chatModel?.trim() &&
     !preset.defaultModels.chat
   ) {
-    errors.chatModel = "Chat modeli gerekli";
+    errors.chatModel = isEn ? "Chat model is required" : "Chat modeli gerekli";
   }
 
   return { ok: Object.keys(errors).length === 0, errors };
@@ -179,19 +183,23 @@ export function validateProviderSettings(
 
 /** Ayrık transkripsiyon sağlayıcısı doğrulaması. */
 export function validateTranscriptionSettings(
-  config: AppConfig
+  config: AppConfig,
+  lang: UiLanguage = "tr"
 ): SettingsValidationResult {
   if (!config.useSeparateTranscriptionProvider) {
     return { ok: true, errors: {} };
   }
 
+  const isEn = lang === "en";
   const errors: Record<string, string> = {};
   const preset =
     getProviderPreset(normalizeProviderId(config.transcriptionProviderId)) ??
     getProviderPreset("local-whisper")!;
 
   if (preset.auth.style !== "none" && !config.transcriptionApiKey?.trim()) {
-    errors.transcriptionApiKey = "Transkripsiyon API Key boş bırakılamaz";
+    errors.transcriptionApiKey = isEn
+      ? "Transcription API Key is required"
+      : "Transkripsiyon API Key boş bırakılamaz";
   }
 
   const needsUrl =
@@ -201,12 +209,16 @@ export function validateTranscriptionSettings(
     preset.id === "legacy-openai";
 
   if (needsUrl && !config.transcriptionApiBaseUrl?.trim()) {
-    errors.transcriptionApiBaseUrl = "Transkripsiyon API URL boş bırakılamaz";
+    errors.transcriptionApiBaseUrl = isEn
+      ? "Transcription API URL is required"
+      : "Transkripsiyon API URL boş bırakılamaz";
   } else if (config.transcriptionApiBaseUrl?.trim()) {
     try {
       new URL(config.transcriptionApiBaseUrl.trim());
     } catch {
-      errors.transcriptionApiBaseUrl = "Geçerli bir URL girin";
+      errors.transcriptionApiBaseUrl = isEn
+        ? "Enter a valid URL"
+        : "Geçerli bir URL girin";
     }
   }
 
@@ -214,20 +226,25 @@ export function validateTranscriptionSettings(
     !config.transcriptionModel?.trim() &&
     !preset.defaultModels.transcription
   ) {
-    errors.transcriptionModel = "Transkripsiyon modeli gerekli";
+    errors.transcriptionModel = isEn
+      ? "Transcription model is required"
+      : "Transkripsiyon modeli gerekli";
   }
 
   return { ok: Object.keys(errors).length === 0, errors };
 }
 
-/** Settings'ten bağlantı testi — anlaşılır Türkçe mesaj döner. */
+/** Settings'ten bağlantı testi — anlaşılır mesaj döner. */
 export async function testSettingsConnection(
   fields: ProviderSettingsFields,
-  fetchImpl?: typeof fetch
+  fetchImpl?: typeof fetch,
+  lang: UiLanguage = "tr"
 ): Promise<ConnectionTestResult> {
-  const validation = validateProviderSettings(fields);
+  const validation = validateProviderSettings(fields, lang);
   if (!validation.ok) {
-    const first = Object.values(validation.errors)[0] ?? "Ayarlar geçersiz.";
+    const first =
+      Object.values(validation.errors)[0] ??
+      (lang === "en" ? "Settings are invalid." : "Ayarlar geçersiz.");
     return { ok: false, message: first };
   }
 
@@ -240,14 +257,22 @@ export async function testSettingsConnection(
 /** Ayrık transkripsiyon sağlayıcısı bağlantı testi. */
 export async function testTranscriptionConnection(
   config: AppConfig,
-  fetchImpl?: typeof fetch
+  fetchImpl?: typeof fetch,
+  lang: UiLanguage = "tr"
 ): Promise<ConnectionTestResult> {
-  const validation = validateTranscriptionSettings({
-    ...config,
-    useSeparateTranscriptionProvider: true,
-  });
+  const validation = validateTranscriptionSettings(
+    {
+      ...config,
+      useSeparateTranscriptionProvider: true,
+    },
+    lang
+  );
   if (!validation.ok) {
-    const first = Object.values(validation.errors)[0] ?? "Transkripsiyon ayarları geçersiz.";
+    const first =
+      Object.values(validation.errors)[0] ??
+      (lang === "en"
+        ? "Transcription settings are invalid."
+        : "Transkripsiyon ayarları geçersiz.");
     return { ok: false, message: first };
   }
 

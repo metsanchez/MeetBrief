@@ -22,11 +22,16 @@ import {
   User,
   Users,
   AlertCircle,
+  Calendar,
+  Clock,
+  Tag,
+  ListChecks,
 } from "lucide-react";
 import type { SavedNote, AppConfig } from "../types";
 import { StorageService } from "../services/storage";
 import {
   exportAsHtml,
+  exportAsJiraText,
   exportAsPlainText,
   exportAsSlackText,
   exportTranscriptAsSrt,
@@ -35,6 +40,7 @@ import {
 } from "../services/export";
 import {
   countCheckboxes,
+  parseFrontmatterMetadata,
   stripFrontmatter,
   toggleCheckboxInMarkdown,
 } from "../utils/markdown";
@@ -51,6 +57,7 @@ interface Props {
   onNoteUpdated?: () => void;
 }
 
+type UiLang = "en" | "tr";
 type DetailTab = "notes" | "transcript" | "ai";
 type RightSplitPane = "transcript" | "ai";
 
@@ -59,10 +66,174 @@ type TranscriptSegment =
   | { type: "speaker"; speaker: "self" | "other"; label: string; text: string }
   | { type: "plain"; text: string };
 
-const SECTION_RE = /^---\s*(Bölüm\s+\d+[^-]*?)\s*---$/i;
-const SPEAKER_RE = /^\[(Ben|Karşı taraf)\]\s*:?\s*(.*)$/i;
+function resolveUiLanguage(config: AppConfig): UiLang {
+  const fromConfig = (config as { uiLanguage?: string }).uiLanguage;
+  if (fromConfig === "en" || fromConfig === "tr") return fromConfig;
+  if (typeof document !== "undefined" && document.documentElement?.lang === "en") {
+    return "en";
+  }
+  return "tr";
+}
 
-function parseTranscriptSegments(raw: string): TranscriptSegment[] {
+const DETAIL_COPY = {
+  tr: {
+    back: "Geri",
+    backAria: "Geri dön",
+    pin: "Sabitle",
+    pinned: "Sabitli",
+    pinAria: "Notu sabitle",
+    unpinAria: "Sabitlemeyi kaldır",
+    splitView: "Yan Yana",
+    singlePane: "Tek Panel",
+    splitAria: "Yan yana görünümü değiştir",
+    copy: "Kopyala",
+    copied: "Kopyalandı",
+    copyAria: "Panoya kopyala",
+    exportBtn: "Dışa Aktar",
+    exportAria: "Dışa aktar",
+    exportSlack: "Slack / Teams Kopyala",
+    exportJira: "Jira / Linear Kopyala",
+    exportMd: "Markdown (.md) Kaydet",
+    exportHtml: "HTML (.html) Kaydet",
+    exportPdf: "PDF Yazdır / Kaydet",
+    exportTxt: "Düz Metin (.txt) Kaydet",
+    exportSrt: "Altyazı (.srt) Kaydet",
+    filterMd: "Markdown",
+    filterHtml: "HTML",
+    filterTxt: "Düz Metin",
+    filterSrt: "SRT Altyazı",
+    obsidian: "Obsidian",
+    obsidianSent: "Gönderildi",
+    edit: "Düzenle",
+    editAria: "Notu düzenle",
+    editTextareaAria: "Not düzenle",
+    save: "Kaydet",
+    cancel: "İptal",
+    delete: "Sil",
+    confirmDelete: "Emin misin?",
+    deleteAria: "Notu sil",
+    tabNotes: "Notlar",
+    tabTranscript: "Transkript",
+    tabAi: "AI Asistan",
+    rightTranscript: "Sağ: Transkript",
+    rightAi: "Sağ: AI Asistan",
+    editorLabel: "Düzenleyici",
+    livePreviewLabel: "Canlı Önizleme",
+    loading: "Yükleniyor...",
+    emptyNote: "Not içeriği boş.",
+    tasksCompleted: (done: number, total: number) =>
+      `${done}/${total} görev tamamlandı`,
+    statusSaved: "Not kaydedildi",
+    statusPinned: "Not sabitlendi",
+    statusUnpinned: "Sabitleme kaldırıldı",
+    statusAppended: "AI çıktısı nota eklendi",
+    statusObsidian: "Obsidian vault'una gönderildi",
+    statusSlackCopied: "Slack / Teams formatında kopyalandı",
+    statusJiraCopied: "Jira / Linear formatında kopyalandı",
+    statusMdSaved: "Markdown kaydedildi",
+    statusHtmlSaved: "HTML kaydedildi",
+    statusTxtSaved: "Düz metin kaydedildi",
+    statusSrtSaved: "SRT altyazı kaydedildi",
+    errRead: (m: string) => `Not dosyası okunamadı: ${m}`,
+    errSave: (m: string) => `Kayıt başarısız: ${m}`,
+    errPin: (m: string) => `Sabitleme durumu güncellenemedi: ${m}`,
+    errPinNotify: "Sabitleme durumu güncellenemedi.",
+    errCheckbox: (m: string) => `Görev durumu kaydedilemedi: ${m}`,
+    errCheckboxNotify: "Görev durumu kaydedilemedi.",
+    errAppend: (m: string) => `Nota eklenemedi: ${m}`,
+    errObsidian: (m: string) => `Obsidian'a gönderilemedi: ${m}`,
+    errClipboard: (m: string) => `Panoya kopyalanamadı: ${m}`,
+    errPdf: "PDF yazdırma penceresi açılamadı.",
+    errExport: (m: string) => `Dışa aktarma başarısız: ${m}`,
+    speakerSelf: "Ben",
+    speakerOther: "Karşı taraf",
+    sectionPrefix: "Bölüm",
+    metaAria: "Toplantı bilgileri",
+  },
+  en: {
+    back: "Back",
+    backAria: "Go back",
+    pin: "Pin",
+    pinned: "Pinned",
+    pinAria: "Pin note",
+    unpinAria: "Unpin note",
+    splitView: "Split View",
+    singlePane: "Single Pane",
+    splitAria: "Toggle split view",
+    copy: "Copy",
+    copied: "Copied",
+    copyAria: "Copy to clipboard",
+    exportBtn: "Export",
+    exportAria: "Export",
+    exportSlack: "Copy for Slack / Teams",
+    exportJira: "Copy for Jira / Linear",
+    exportMd: "Save Markdown (.md)",
+    exportHtml: "Save HTML (.html)",
+    exportPdf: "Print / Save PDF",
+    exportTxt: "Save Plain Text (.txt)",
+    exportSrt: "Save Subtitles (.srt)",
+    filterMd: "Markdown",
+    filterHtml: "HTML",
+    filterTxt: "Plain Text",
+    filterSrt: "SRT Subtitles",
+    obsidian: "Obsidian",
+    obsidianSent: "Sent",
+    edit: "Edit",
+    editAria: "Edit note",
+    editTextareaAria: "Edit note markdown",
+    save: "Save",
+    cancel: "Cancel",
+    delete: "Delete",
+    confirmDelete: "Confirm?",
+    deleteAria: "Delete note",
+    tabNotes: "Notes",
+    tabTranscript: "Transcript",
+    tabAi: "AI Assistant",
+    rightTranscript: "Right: Transcript",
+    rightAi: "Right: AI Assistant",
+    editorLabel: "Editor",
+    livePreviewLabel: "Live Preview",
+    loading: "Loading...",
+    emptyNote: "This note has no content yet.",
+    tasksCompleted: (done: number, total: number) =>
+      `${done}/${total} tasks completed`,
+    statusSaved: "Note saved",
+    statusPinned: "Note pinned",
+    statusUnpinned: "Note unpinned",
+    statusAppended: "AI output appended to note",
+    statusObsidian: "Sent to Obsidian vault",
+    statusSlackCopied: "Copied in Slack / Teams format",
+    statusJiraCopied: "Copied in Jira / Linear format",
+    statusMdSaved: "Markdown saved",
+    statusHtmlSaved: "HTML saved",
+    statusTxtSaved: "Plain text saved",
+    statusSrtSaved: "SRT subtitles saved",
+    errRead: (m: string) => `Could not read note file: ${m}`,
+    errSave: (m: string) => `Save failed: ${m}`,
+    errPin: (m: string) => `Could not update pin state: ${m}`,
+    errPinNotify: "Could not update pin state.",
+    errCheckbox: (m: string) => `Could not save task status: ${m}`,
+    errCheckboxNotify: "Could not save task status.",
+    errAppend: (m: string) => `Could not append to note: ${m}`,
+    errObsidian: (m: string) => `Could not send to Obsidian: ${m}`,
+    errClipboard: (m: string) => `Could not copy to clipboard: ${m}`,
+    errPdf: "Could not open PDF print dialog.",
+    errExport: (m: string) => `Export failed: ${m}`,
+    speakerSelf: "You",
+    speakerOther: "Other",
+    sectionPrefix: "Section",
+    metaAria: "Meeting metadata",
+  },
+} as const;
+
+const SECTION_RE = /^---\s*(?:Bölüm|Section)\s+(\d+)([^-]*?)\s*---$/i;
+const SPEAKER_RE = /^\[(Ben|Karşı taraf|Self|You|Other)\]\s*:?\s*(.*)$/i;
+
+function parseTranscriptSegments(
+  raw: string,
+  lang: UiLang
+): TranscriptSegment[] {
+  const copy = DETAIL_COPY[lang];
   const lines = raw.split(/\r?\n/);
   const hasMarkers = lines.some(
     (line) => SECTION_RE.test(line.trim()) || SPEAKER_RE.test(line.trim())
@@ -88,7 +259,9 @@ function parseTranscriptSegments(raw: string): TranscriptSegment[] {
     const sectionMatch = trimmed.match(SECTION_RE);
     if (sectionMatch) {
       flushPlain();
-      segments.push({ type: "section", label: sectionMatch[1].trim() });
+      const suffix = sectionMatch[2]?.trim();
+      const label = `${copy.sectionPrefix} ${sectionMatch[1]}${suffix ? ` ${suffix}` : ""}`;
+      segments.push({ type: "section", label });
       continue;
     }
 
@@ -96,11 +269,12 @@ function parseTranscriptSegments(raw: string): TranscriptSegment[] {
     if (speakerMatch) {
       flushPlain();
       const rawSpeaker = speakerMatch[1].toLowerCase();
-      const isSelf = rawSpeaker === "ben";
+      const isSelf =
+        rawSpeaker === "ben" || rawSpeaker === "self" || rawSpeaker === "you";
       segments.push({
         type: "speaker",
         speaker: isSelf ? "self" : "other",
-        label: isSelf ? "Ben" : "Karşı taraf",
+        label: isSelf ? copy.speakerSelf : copy.speakerOther,
         text: speakerMatch[2].trim(),
       });
       continue;
@@ -111,7 +285,6 @@ function parseTranscriptSegments(raw: string): TranscriptSegment[] {
       if (trimmed !== "") {
         last.text = last.text ? `${last.text}\n${line}` : line;
       } else if (last.text !== "") {
-        // Keep paragraph separation inside speaker turn if next line continues it
         last.text = `${last.text}\n`;
       }
     } else {
@@ -126,10 +299,16 @@ function parseTranscriptSegments(raw: string): TranscriptSegment[] {
   );
 }
 
-function TranscriptView({ transcript }: { transcript: string }) {
+function TranscriptView({
+  transcript,
+  lang,
+}: {
+  transcript: string;
+  lang: UiLang;
+}) {
   const segments = useMemo(
-    () => parseTranscriptSegments(transcript),
-    [transcript]
+    () => parseTranscriptSegments(transcript, lang),
+    [transcript, lang]
   );
 
   return (
@@ -197,24 +376,44 @@ export function NoteDetailScreen({
 
   const exportedTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const copiedTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const confirmDeleteTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const confirmDeleteTimerRef = useRef<ReturnType<typeof setTimeout> | null>(
+    null
+  );
   const statusTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const exportMenuRef = useRef<HTMLDivElement | null>(null);
 
+  const lang = resolveUiLanguage(config);
+  const t = DETAIL_COPY[lang];
+
   const taskStats = useMemo(() => countCheckboxes(content), [content]);
+  const noteMeta = useMemo(() => parseFrontmatterMetadata(content), [content]);
+  const displayDate = noteMeta.date || note.date;
+  const displayDuration =
+    noteMeta.duration &&
+    !/^(belirtilmedi|not specified|-)$/i.test(noteMeta.duration.trim())
+      ? noteMeta.duration
+      : undefined;
+  const displayTags =
+    noteMeta.tags.length > 0 ? noteMeta.tags : (note.tags ?? []);
+  const showMetaStrip =
+    Boolean(displayDate || displayDuration || displayTags.length > 0) &&
+    !loading &&
+    !editing;
+
   const taskPercent =
     taskStats.total > 0
       ? Math.round((taskStats.checked / taskStats.total) * 100)
       : 0;
   const tasksComplete =
     taskStats.total > 0 && taskStats.checked === taskStats.total;
-  const baseFilename = note.filename.replace(/\.md$/, "") || "meetbrief-not";
+  const baseFilename = note.filename.replace(/\.md$/, "") || "meetbrief-note";
 
   useEffect(() => {
     return () => {
       if (exportedTimerRef.current) clearTimeout(exportedTimerRef.current);
       if (copiedTimerRef.current) clearTimeout(copiedTimerRef.current);
-      if (confirmDeleteTimerRef.current) clearTimeout(confirmDeleteTimerRef.current);
+      if (confirmDeleteTimerRef.current)
+        clearTimeout(confirmDeleteTimerRef.current);
       if (statusTimerRef.current) clearTimeout(statusTimerRef.current);
     };
   }, []);
@@ -293,7 +492,7 @@ export function NoteDetailScreen({
       }
     } catch (e) {
       const msg = e instanceof Error ? e.message : String(e);
-      setError(`Not dosyası okunamadı: ${msg}`);
+      setError(t.errRead(msg));
     } finally {
       setLoading(false);
     }
@@ -317,13 +516,13 @@ export function NoteDetailScreen({
       await writeTextFile(note.path, editContent);
       setContent(editContent);
       setEditing(false);
-      flashStatus("Not kaydedildi");
-      onNotify?.("Not kaydedildi", "success");
+      flashStatus(t.statusSaved);
+      onNotify?.(t.statusSaved, "success");
       onNoteUpdated?.();
     } catch (e) {
       const msg = e instanceof Error ? e.message : String(e);
-      setError(`Kayıt başarısız: ${msg}`);
-      onNotify?.(`Kayıt başarısız: ${msg}`, "error");
+      setError(t.errSave(msg));
+      onNotify?.(t.errSave(msg), "error");
     }
   }
 
@@ -331,13 +530,14 @@ export function NoteDetailScreen({
     try {
       const next = await StorageService.toggleNotePinned(note.path);
       setIsPinned(next);
-      flashStatus(next ? "Not sabitlendi" : "Sabitleme kaldırıldı");
-      onNotify?.(next ? "Not sabitlendi" : "Sabitleme kaldırıldı", "success");
+      const msg = next ? t.statusPinned : t.statusUnpinned;
+      flashStatus(msg);
+      onNotify?.(msg, "success");
       onNoteUpdated?.();
     } catch (e) {
       const msg = e instanceof Error ? e.message : String(e);
-      setError(`Sabitleme durumu güncellenemedi: ${msg}`);
-      onNotify?.("Sabitleme durumu güncellenemedi.", "error");
+      setError(t.errPin(msg));
+      onNotify?.(t.errPinNotify, "error");
     }
   }
 
@@ -352,8 +552,8 @@ export function NoteDetailScreen({
       onNoteUpdated?.();
     } catch (e) {
       const msg = e instanceof Error ? e.message : String(e);
-      setError(`Görev durumu kaydedilemedi: ${msg}`);
-      onNotify?.("Görev durumu kaydedilemedi.", "error");
+      setError(t.errCheckbox(msg));
+      onNotify?.(t.errCheckboxNotify, "error");
     }
   }
 
@@ -364,13 +564,13 @@ export function NoteDetailScreen({
       await writeTextFile(note.path, next);
       setContent(next);
       setEditContent(next);
-      flashStatus("AI çıktısı nota eklendi");
-      onNotify?.("AI çıktısı nota eklendi", "success");
+      flashStatus(t.statusAppended);
+      onNotify?.(t.statusAppended, "success");
       onNoteUpdated?.();
     } catch (e) {
       const msg = e instanceof Error ? e.message : String(e);
-      setError(`Nota eklenemedi: ${msg}`);
-      onNotify?.(`Nota eklenemedi: ${msg}`, "error");
+      setError(t.errAppend(msg));
+      onNotify?.(t.errAppend(msg), "error");
     }
   }
 
@@ -379,7 +579,8 @@ export function NoteDetailScreen({
     try {
       await StorageService.copyToObsidian(note.path, config.obsidianVaultPath);
       setExported(true);
-      onNotify?.("Obsidian vault'una gönderildi", "success");
+      flashStatus(t.statusObsidian);
+      onNotify?.(t.statusObsidian, "success");
       if (exportedTimerRef.current) clearTimeout(exportedTimerRef.current);
       exportedTimerRef.current = setTimeout(() => {
         exportedTimerRef.current = null;
@@ -387,8 +588,8 @@ export function NoteDetailScreen({
       }, 2500);
     } catch (e) {
       const msg = e instanceof Error ? e.message : String(e);
-      setError(`Obsidian'a gönderilemedi: ${msg}`);
-      onNotify?.(`Obsidian'a gönderilemedi: ${msg}`, "error");
+      setError(t.errObsidian(msg));
+      onNotify?.(t.errObsidian(msg), "error");
     }
   }
 
@@ -407,24 +608,36 @@ export function NoteDetailScreen({
       }, 2000);
     } catch (e) {
       const msg = e instanceof Error ? e.message : String(e);
-      setError(`Panoya kopyalanamadı: ${msg}`);
+      setError(t.errClipboard(msg));
     }
   }
 
   async function handleExportAction(
-    action: "md" | "html" | "pdf" | "txt" | "slack" | "srt"
+    action: "md" | "html" | "pdf" | "txt" | "slack" | "jira" | "srt"
   ) {
     setExportMenuOpen(false);
     setError(null);
+    const exportOpts = { language: lang };
     try {
       if (action === "slack") {
-        await navigator.clipboard.writeText(exportAsSlackText(content));
-        flashStatus("Slack / Teams formatında kopyalandı");
+        await navigator.clipboard.writeText(
+          exportAsSlackText(content, exportOpts)
+        );
+        flashStatus(t.statusSlackCopied);
+        onNotify?.(t.statusSlackCopied, "success");
+        return;
+      }
+      if (action === "jira") {
+        await navigator.clipboard.writeText(
+          exportAsJiraText(content, note.title, exportOpts)
+        );
+        flashStatus(t.statusJiraCopied);
+        onNotify?.(t.statusJiraCopied, "success");
         return;
       }
       if (action === "pdf") {
-        const ok = printNoteAsPdf(content, note.title);
-        if (!ok) setError("PDF yazdırma penceresi açılamadı.");
+        const ok = printNoteAsPdf(content, note.title, exportOpts);
+        if (!ok) setError(t.errPdf);
         return;
       }
       if (action === "md") {
@@ -432,29 +645,32 @@ export function NoteDetailScreen({
           content,
           `${baseFilename}.md`,
           "md",
-          "Markdown"
+          t.filterMd,
+          exportOpts
         );
-        if (saved) flashStatus("Markdown kaydedildi");
+        if (saved) flashStatus(t.statusMdSaved);
         return;
       }
       if (action === "html") {
         const saved = await saveExportedFile(
-          exportAsHtml(content, note.title),
+          exportAsHtml(content, note.title, exportOpts),
           `${baseFilename}.html`,
           "html",
-          "HTML"
+          t.filterHtml,
+          exportOpts
         );
-        if (saved) flashStatus("HTML kaydedildi");
+        if (saved) flashStatus(t.statusHtmlSaved);
         return;
       }
       if (action === "txt") {
         const saved = await saveExportedFile(
-          exportAsPlainText(content),
+          exportAsPlainText(content, exportOpts),
           `${baseFilename}.txt`,
           "txt",
-          "Düz Metin"
+          t.filterTxt,
+          exportOpts
         );
-        if (saved) flashStatus("Düz metin kaydedildi");
+        if (saved) flashStatus(t.statusTxtSaved);
         return;
       }
       if (action === "srt" && transcript) {
@@ -462,13 +678,14 @@ export function NoteDetailScreen({
           exportTranscriptAsSrt(transcript),
           `${baseFilename}.srt`,
           "srt",
-          "SRT Altyazı"
+          t.filterSrt,
+          exportOpts
         );
-        if (saved) flashStatus("SRT altyazı kaydedildi");
+        if (saved) flashStatus(t.statusSrtSaved);
       }
     } catch (e) {
       const msg = e instanceof Error ? e.message : String(e);
-      setError(`Dışa aktarma başarısız: ${msg}`);
+      setError(t.errExport(msg));
     }
   }
 
@@ -481,7 +698,8 @@ export function NoteDetailScreen({
       onDelete(note);
     } else {
       setConfirmDelete(true);
-      if (confirmDeleteTimerRef.current) clearTimeout(confirmDeleteTimerRef.current);
+      if (confirmDeleteTimerRef.current)
+        clearTimeout(confirmDeleteTimerRef.current);
       confirmDeleteTimerRef.current = setTimeout(() => {
         confirmDeleteTimerRef.current = null;
         setConfirmDelete(false);
@@ -506,10 +724,10 @@ export function NoteDetailScreen({
           type="button"
           onClick={onBack}
           className="btn-back"
-          aria-label="Geri dön"
+          aria-label={t.backAria}
         >
           <ArrowLeft size={15} strokeWidth={1.75} aria-hidden="true" />
-          <span>Geri</span>
+          <span>{t.back}</span>
         </button>
 
         <div className="detail-actions">
@@ -517,9 +735,9 @@ export function NoteDetailScreen({
             type="button"
             onClick={handleTogglePin}
             className={`btn-action btn-pin ${isPinned ? "pinned" : ""}`}
-            aria-label={isPinned ? "Sabitlemeyi kaldır" : "Notu sabitle"}
+            aria-label={isPinned ? t.unpinAria : t.pinAria}
             aria-pressed={isPinned}
-            title={isPinned ? "Sabitlemeyi kaldır" : "Notu sabitle"}
+            title={isPinned ? t.unpinAria : t.pinAria}
           >
             <Star
               size={14}
@@ -527,32 +745,32 @@ export function NoteDetailScreen({
               fill={isPinned ? "currentColor" : "none"}
               aria-hidden="true"
             />
-            <span>{isPinned ? "Sabitli" : "Sabitle"}</span>
+            <span>{isPinned ? t.pinned : t.pin}</span>
           </button>
 
           <button
             type="button"
             onClick={() => setSplitView((v) => !v)}
             className={`btn-action ${splitView ? "btn-action-active" : ""}`}
-            aria-label="Yan yana görünümü değiştir"
+            aria-label={t.splitAria}
             aria-pressed={splitView}
           >
             <Columns2 size={14} strokeWidth={1.75} aria-hidden="true" />
-            <span>{splitView ? "Tek Panel" : "Yan Yana"}</span>
+            <span>{splitView ? t.singlePane : t.splitView}</span>
           </button>
 
           <button
             type="button"
             onClick={handleCopyToClipboard}
-            className="btn-action"
-            aria-label="Panoya kopyala"
+            className={`btn-action ${copied ? "btn-action-success" : ""}`}
+            aria-label={t.copyAria}
           >
             {copied ? (
-              <Check size={14} strokeWidth={1.75} aria-hidden="true" />
+              <Check size={14} strokeWidth={2} aria-hidden="true" />
             ) : (
               <Copy size={14} strokeWidth={1.75} aria-hidden="true" />
             )}
-            <span>{copied ? "Kopyalandı" : "Kopyala"}</span>
+            <span>{copied ? t.copied : t.copy}</span>
           </button>
 
           <div className="export-menu-wrapper" ref={exportMenuRef}>
@@ -560,11 +778,11 @@ export function NoteDetailScreen({
               type="button"
               onClick={() => setExportMenuOpen((v) => !v)}
               className="btn-action"
-              aria-label="Dışa aktar"
+              aria-label={t.exportAria}
               aria-expanded={exportMenuOpen}
             >
               <Download size={14} strokeWidth={1.75} aria-hidden="true" />
-              <span>Dışa Aktar</span>
+              <span>{t.exportBtn}</span>
               <ChevronDown size={13} strokeWidth={1.75} aria-hidden="true" />
             </button>
             {exportMenuOpen && (
@@ -577,7 +795,17 @@ export function NoteDetailScreen({
                   <span className="export-dropdown-icon" aria-hidden="true">
                     <MessageSquare size={14} strokeWidth={1.75} />
                   </span>
-                  <span>Slack / Teams Kopyala</span>
+                  <span>{t.exportSlack}</span>
+                </button>
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => handleExportAction("jira")}
+                >
+                  <span className="export-dropdown-icon" aria-hidden="true">
+                    <ListChecks size={14} strokeWidth={1.75} />
+                  </span>
+                  <span>{t.exportJira}</span>
                 </button>
                 <div className="export-dropdown-sep" role="separator" />
                 <button
@@ -588,7 +816,7 @@ export function NoteDetailScreen({
                   <span className="export-dropdown-icon" aria-hidden="true">
                     <FileText size={14} strokeWidth={1.75} />
                   </span>
-                  <span>Markdown (.md) Kaydet</span>
+                  <span>{t.exportMd}</span>
                 </button>
                 <button
                   type="button"
@@ -598,7 +826,7 @@ export function NoteDetailScreen({
                   <span className="export-dropdown-icon" aria-hidden="true">
                     <FileCode size={14} strokeWidth={1.75} />
                   </span>
-                  <span>HTML (.html) Kaydet</span>
+                  <span>{t.exportHtml}</span>
                 </button>
                 <button
                   type="button"
@@ -608,7 +836,7 @@ export function NoteDetailScreen({
                   <span className="export-dropdown-icon" aria-hidden="true">
                     <Printer size={14} strokeWidth={1.75} />
                   </span>
-                  <span>PDF Yazdır / Kaydet</span>
+                  <span>{t.exportPdf}</span>
                 </button>
                 <button
                   type="button"
@@ -618,7 +846,7 @@ export function NoteDetailScreen({
                   <span className="export-dropdown-icon" aria-hidden="true">
                     <FileType size={14} strokeWidth={1.75} />
                   </span>
-                  <span>Düz Metin (.txt) Kaydet</span>
+                  <span>{t.exportTxt}</span>
                 </button>
                 {transcript && (
                   <button
@@ -629,7 +857,7 @@ export function NoteDetailScreen({
                     <span className="export-dropdown-icon" aria-hidden="true">
                       <Subtitles size={14} strokeWidth={1.75} />
                     </span>
-                    <span>Altyazı (.srt) Kaydet</span>
+                    <span>{t.exportSrt}</span>
                   </button>
                 )}
               </div>
@@ -640,15 +868,15 @@ export function NoteDetailScreen({
             <button
               type="button"
               onClick={handleExportObsidian}
-              className="btn-action"
+              className={`btn-action ${exported ? "btn-action-success" : ""}`}
               disabled={exported}
             >
               {exported ? (
-                <Check size={14} strokeWidth={1.75} aria-hidden="true" />
+                <Check size={14} strokeWidth={2} aria-hidden="true" />
               ) : (
                 <ExternalLink size={14} strokeWidth={1.75} aria-hidden="true" />
               )}
-              <span>{exported ? "Gönderildi" : "Obsidian"}</span>
+              <span>{exported ? t.obsidianSent : t.obsidian}</span>
             </button>
           )}
 
@@ -663,10 +891,10 @@ export function NoteDetailScreen({
                 setEditContent(content);
               }}
               className="btn-action"
-              aria-label="Notu düzenle"
+              aria-label={t.editAria}
             >
               <Pencil size={14} strokeWidth={1.75} aria-hidden="true" />
-              <span>Düzenle</span>
+              <span>{t.edit}</span>
             </button>
           ) : (
             <>
@@ -676,7 +904,7 @@ export function NoteDetailScreen({
                 className="btn-action btn-action-primary"
               >
                 <Check size={14} strokeWidth={2} aria-hidden="true" />
-                <span>Kaydet</span>
+                <span>{t.save}</span>
               </button>
               <button
                 type="button"
@@ -684,7 +912,7 @@ export function NoteDetailScreen({
                 className="btn-action"
               >
                 <X size={14} strokeWidth={1.75} aria-hidden="true" />
-                <span>İptal</span>
+                <span>{t.cancel}</span>
               </button>
             </>
           )}
@@ -695,10 +923,10 @@ export function NoteDetailScreen({
             className={`btn-action btn-action-danger ${
               confirmDelete ? "confirming" : ""
             }`}
-            aria-label="Notu sil"
+            aria-label={t.deleteAria}
           >
             <Trash2 size={14} strokeWidth={1.75} aria-hidden="true" />
-            <span>{confirmDelete ? "Emin misin?" : "Sil"}</span>
+            <span>{confirmDelete ? t.confirmDelete : t.delete}</span>
           </button>
         </div>
       </header>
@@ -726,7 +954,7 @@ export function NoteDetailScreen({
               onClick={() => setActiveTab("notes")}
             >
               <BookOpen size={13} strokeWidth={1.75} aria-hidden="true" />
-              <span>Notlar</span>
+              <span>{t.tabNotes}</span>
             </button>
             {transcript && (
               <button
@@ -737,7 +965,7 @@ export function NoteDetailScreen({
                 onClick={() => setActiveTab("transcript")}
               >
                 <MessageSquare size={13} strokeWidth={1.75} aria-hidden="true" />
-                <span>Transkript</span>
+                <span>{t.tabTranscript}</span>
               </button>
             )}
             <button
@@ -746,7 +974,7 @@ export function NoteDetailScreen({
               onClick={() => setActiveTab("ai")}
             >
               <Sparkles size={13} strokeWidth={1.75} aria-hidden="true" />
-              <span>AI Asistan</span>
+              <span>{t.tabAi}</span>
             </button>
           </div>
         ) : (
@@ -765,7 +993,7 @@ export function NoteDetailScreen({
                     strokeWidth={1.75}
                     aria-hidden="true"
                   />
-                  <span>Sağ: Transkript</span>
+                  <span>{t.rightTranscript}</span>
                 </button>
               )}
               <button
@@ -774,7 +1002,7 @@ export function NoteDetailScreen({
                 onClick={() => setRightPane("ai")}
               >
                 <Sparkles size={13} strokeWidth={1.75} aria-hidden="true" />
-                <span>Sağ: AI Asistan</span>
+                <span>{t.rightAi}</span>
               </button>
             </div>
           )
@@ -785,9 +1013,7 @@ export function NoteDetailScreen({
             className={`task-progress-pill ${tasksComplete ? "complete" : ""}`}
             role="status"
           >
-            <span>
-              {taskStats.checked}/{taskStats.total} görev tamamlandı
-            </span>
+            <span>{t.tasksCompleted(taskStats.checked, taskStats.total)}</span>
             <span className="task-progress-bar" aria-hidden="true">
               <span
                 className="task-progress-fill"
@@ -798,10 +1024,37 @@ export function NoteDetailScreen({
         )}
       </div>
 
+      {showMetaStrip && (
+        <div className="detail-meta-strip" aria-label={t.metaAria}>
+          {displayDate && (
+            <span className="detail-meta-item">
+              <Calendar size={12} strokeWidth={1.75} aria-hidden="true" />
+              <span>{displayDate}</span>
+            </span>
+          )}
+          {displayDuration && (
+            <span className="detail-meta-item">
+              <Clock size={12} strokeWidth={1.75} aria-hidden="true" />
+              <span>{displayDuration}</span>
+            </span>
+          )}
+          {displayTags.length > 0 && (
+            <div className="detail-meta-tags">
+              {displayTags.map((tag) => (
+                <span key={tag} className="detail-meta-tag">
+                  <Tag size={10} strokeWidth={1.75} aria-hidden="true" />
+                  <span>{tag}</span>
+                </span>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+
       {loading ? (
         <div className="detail-reader-wrap">
           <div className="notes-loading-skeleton" role="status" aria-busy="true">
-            <span className="notes-sr-only">Yükleniyor...</span>
+            <span className="notes-sr-only">{t.loading}</span>
             <div className="notes-skeleton-row">
               <div className="notes-skeleton-bar long" />
               <div className="notes-skeleton-bar medium" />
@@ -814,12 +1067,12 @@ export function NoteDetailScreen({
           <div className="detail-split-pane">
             {editing ? (
               <>
-                <span className="detail-split-pane-label">Düzenleyici</span>
+                <span className="detail-split-pane-label">{t.editorLabel}</span>
                 <textarea
                   className="edit-textarea"
                   value={editContent}
                   onChange={(e) => setEditContent(e.target.value)}
-                  aria-label="Not düzenle"
+                  aria-label={t.editTextareaAria}
                 />
               </>
             ) : (
@@ -828,11 +1081,12 @@ export function NoteDetailScreen({
                   <MarkdownRenderer
                     markdown={content}
                     interactive
+                    uiLanguage={lang}
                     onToggleCheckbox={handleToggleCheckbox}
                   />
                 ) : (
                   <div className="notes-empty-state" role="status">
-                    <p className="notes-empty-desc">Not içeriği boş.</p>
+                    <p className="notes-empty-desc">{t.emptyNote}</p>
                   </div>
                 )}
               </div>
@@ -842,13 +1096,19 @@ export function NoteDetailScreen({
           <div className="detail-split-pane">
             {editing ? (
               <>
-                <span className="detail-split-pane-label">Canlı Önizleme</span>
+                <span className="detail-split-pane-label">
+                  {t.livePreviewLabel}
+                </span>
                 <div className="markdown-preview">
-                  <MarkdownRenderer markdown={editContent} interactive={false} />
+                  <MarkdownRenderer
+                    markdown={editContent}
+                    interactive={false}
+                    uiLanguage={lang}
+                  />
                 </div>
               </>
             ) : rightPane === "transcript" && transcript ? (
-              <TranscriptView transcript={transcript} />
+              <TranscriptView transcript={transcript} lang={lang} />
             ) : (
               aiPanelNode
             )}
@@ -857,7 +1117,7 @@ export function NoteDetailScreen({
       ) : (
         <div className="detail-reader-wrap">
           {activeTab === "transcript" && transcript ? (
-            <TranscriptView transcript={transcript} />
+            <TranscriptView transcript={transcript} lang={lang} />
           ) : activeTab === "ai" ? (
             aiPanelNode
           ) : editing ? (
@@ -865,7 +1125,7 @@ export function NoteDetailScreen({
               className="edit-textarea"
               value={editContent}
               onChange={(e) => setEditContent(e.target.value)}
-              aria-label="Not düzenle"
+              aria-label={t.editTextareaAria}
             />
           ) : (
             <div className="markdown-preview">
@@ -873,11 +1133,12 @@ export function NoteDetailScreen({
                 <MarkdownRenderer
                   markdown={content}
                   interactive
+                  uiLanguage={lang}
                   onToggleCheckbox={handleToggleCheckbox}
                 />
               ) : !error ? (
                 <div className="notes-empty-state" role="status">
-                  <p className="notes-empty-desc">Not içeriği boş.</p>
+                  <p className="notes-empty-desc">{t.emptyNote}</p>
                 </div>
               ) : null}
             </div>

@@ -117,13 +117,21 @@ function withResolvedDirs(
       ? parsed.recordingsDir.trim()
       : paths.defaultRecordingsDir;
 
+  const uiLanguage =
+    parsed.uiLanguage === "en" || parsed.uiLanguage === "tr"
+      ? parsed.uiLanguage
+      : baseConfig.uiLanguage;
+
+  const { uiLanguage: _rawUiLanguage, ...restParsed } = parsed;
+
   return {
     ...baseConfig,
-    ...parsed,
+    ...restParsed,
     providerId,
     ...(transcriptionProviderId !== undefined
       ? { transcriptionProviderId }
       : {}),
+    ...(uiLanguage !== undefined ? { uiLanguage } : {}),
     apiKey: typeof parsed.apiKey === "string" ? parsed.apiKey : baseConfig.apiKey,
     apiBaseUrl:
       typeof parsed.apiBaseUrl === "string"

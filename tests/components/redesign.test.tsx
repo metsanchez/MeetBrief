@@ -1,8 +1,9 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import { exists, readDir, readTextFile, writeTextFile } from "@tauri-apps/plugin-fs";
 import { invoke } from "@tauri-apps/api/core";
 import App from "../../src/App";
+import { I18nProvider } from "../../src/i18n";
 import { NoteDetailScreen } from "../../src/components/NoteDetailScreen";
 import { NotesListScreen } from "../../src/components/NotesListScreen";
 import { SettingsScreen } from "../../src/components/SettingsScreen";
@@ -46,11 +47,18 @@ describe("MeetBrief redesign integration", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     document.documentElement.dataset.theme = "dark";
+    document.documentElement.lang = "";
+    window.history.replaceState({}, "", "/");
     vi.mocked(invoke).mockResolvedValue([]);
     vi.mocked(exists).mockResolvedValue(false);
     vi.mocked(readDir).mockResolvedValue([]);
     vi.mocked(readTextFile).mockResolvedValue("");
     vi.mocked(writeTextFile).mockResolvedValue(undefined);
+  });
+
+  afterEach(() => {
+    document.documentElement.lang = "";
+    window.history.replaceState({}, "", "/");
   });
 
   it("renders left sidebar rail, toggles dark/light theme, and opens/closes CommandPalette with Ctrl+K / Escape", async () => {
@@ -230,6 +238,71 @@ describe("MeetBrief redesign integration", () => {
         "/notes/2026-12-28_pinned-test.md",
         expect.stringContaining("pinned: true")
       );
+    });
+  });
+
+  it("switches App UI to English via sidebar EN toggle, supports ?lang=en override, and renders Notes, Tasks & Onboarding in English", async () => {
+    render(<App />);
+
+    // Default TR sidebar
+    expect(screen.getByRole("tab", { name: /Kayıt/i })).toBeInTheDocument();
+
+    // Click EN language toggle in sidebar footer
+    fireEvent.click(screen.getByRole("button", { name: "EN" }));
+
+    await waitFor(() => {
+      expect(document.documentElement.lang).toBe("en");
+      expect(screen.getByRole("tab", { name: /Capture/i })).toBeInTheDocument();
+      expect(screen.getByRole("tab", { name: /Notes/i })).toBeInTheDocument();
+      expect(screen.getByRole("tab", { name: /Tasks/i })).toBeInTheDocument();
+      expect(screen.getByRole("tab", { name: /Settings/i })).toBeInTheDocument();
+    });
+
+    // Open CommandPalette in EN mode
+    fireEvent.keyDown(window, { key: "k", ctrlKey: true });
+    expect(screen.getByRole("dialog", { name: "Command palette" })).toBeInTheDocument();
+    fireEvent.keyDown(screen.getByRole("dialog", { name: "Command palette" }), {
+      key: "Escape",
+    });
+
+    // Navigate to Notes & Tasks tabs in EN mode
+    fireEvent.click(screen.getByRole("tab", { name: /Notes/i }));
+    await waitFor(() => {
+      expect(screen.getByRole("heading", { name: "Meeting Notes" })).toBeInTheDocument();
+    });
+
+    fireEvent.click(screen.getByRole("tab", { name: /Tasks/i }));
+    await waitFor(() => {
+      expect(screen.getByRole("heading", { name: "Tasks" })).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: /Copy Open Tasks/i })).toBeInTheDocument();
+    });
+
+    // Verify OnboardingModal in EN mode
+    render(
+      <I18nProvider lang="en">
+        <OnboardingModal
+          open={true}
+          config={{ ...baseConfig, uiLanguage: "en" }}
+          onSave={vi.fn()}
+          onClose={vi.fn()}
+        />
+      </I18nProvider>
+    );
+    expect(
+      screen.getByRole("dialog", { name: "Quick setup wizard" })
+    ).toBeInTheDocument();
+    expect(screen.getByText("Quick Setup Wizard")).toBeInTheDocument();
+    expect(screen.getByText(/100% Local & Offline/i)).toBeInTheDocument();
+  });
+
+  it("honors ?lang=en query parameter override on initial load", async () => {
+    window.history.replaceState({}, "", "/?lang=en");
+    render(<App />);
+
+    await waitFor(() => {
+      expect(document.documentElement.lang).toBe("en");
+      expect(screen.getByRole("tab", { name: /Capture/i })).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: /Start recording/i })).toBeInTheDocument();
     });
   });
 });

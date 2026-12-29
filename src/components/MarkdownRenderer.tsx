@@ -2,6 +2,9 @@ import {
   Children,
   isValidElement,
   cloneElement,
+  useState,
+  useRef,
+  useEffect,
   type ComponentType,
   type ReactNode,
 } from "react";
@@ -15,14 +18,22 @@ import {
   Pin,
   AlertTriangle,
   AlertOctagon,
+  Copy,
+  Check,
   type LucideProps,
 } from "lucide-react";
-import { parseMarkdownBlocks, stripFrontmatter } from "../utils/markdown";
+import {
+  parseMarkdownBlocks,
+  sanitizeUrl,
+  stripFrontmatter,
+  type MarkdownUiLanguage,
+} from "../utils/markdown";
 import "../styles/notes.css";
 
 interface Props {
   markdown: string;
   interactive?: boolean;
+  uiLanguage?: MarkdownUiLanguage;
   onToggleCheckbox?: (index: number) => void;
 }
 
@@ -40,6 +51,14 @@ const CALLOUT_ICONS: Record<string, ComponentType<LucideProps>> = {
   warning: AlertTriangle,
   danger: AlertOctagon,
 };
+
+function resolveRendererLanguage(propLang?: MarkdownUiLanguage): MarkdownUiLanguage {
+  if (propLang === "en" || propLang === "tr") return propLang;
+  if (typeof document !== "undefined" && document.documentElement?.lang === "en") {
+    return "en";
+  }
+  return "tr";
+}
 
 function applyStrikethrough(node: ReactNode): ReactNode {
   if (typeof node === "string") {
@@ -100,9 +119,96 @@ function extractLeadingCheckbox(children: ReactNode): {
   return { found: false, checked: false, rest: children };
 }
 
+function extractTextContent(node: ReactNode): string {
+  if (typeof node === "string" || typeof node === "number") {
+    return String(node);
+  }
+  if (Array.isArray(node)) {
+    return node.map(extractTextContent).join("");
+  }
+  if (isValidElement<{ children?: ReactNode }>(node)) {
+    return extractTextContent(node.props.children);
+  }
+  return "";
+}
+
+function CodeBlock({
+  children,
+  lang,
+}: {
+  children: ReactNode;
+  lang: MarkdownUiLanguage;
+}) {
+  const [copied, setCopied] = useState(false);
+  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (timerRef.current) clearTimeout(timerRef.current);
+    };
+  }, []);
+
+  let codeLang = "";
+  const arr = Children.toArray(children);
+  const first = arr[0];
+  if (isValidElement<{ className?: string }>(first) && first.props.className) {
+    const match = first.props.className.match(/language-([\w-]+)/);
+    if (match) codeLang = match[1];
+  }
+
+  const rawCode = extractTextContent(children).replace(/\n$/, "");
+  const isEn = lang === "en";
+
+  async function handleCopy() {
+    if (!rawCode) return;
+    try {
+      await navigator.clipboard.writeText(rawCode);
+      setCopied(true);
+      if (timerRef.current) clearTimeout(timerRef.current);
+      timerRef.current = setTimeout(() => {
+        timerRef.current = null;
+        setCopied(false);
+      }, 1800);
+    } catch {
+      /* clipboard non-critical */
+    }
+  }
+
+  return (
+    <div className="md-code-block">
+      <div className="md-code-header">
+        <span className="md-code-lang">{codeLang || (isEn ? "code" : "kod")}</span>
+        <button
+          type="button"
+          className={`md-code-copy ${copied ? "copied" : ""}`}
+          onClick={handleCopy}
+          aria-label={isEn ? "Copy code" : "Kodu kopyala"}
+        >
+          {copied ? (
+            <Check size={12} strokeWidth={2} aria-hidden="true" />
+          ) : (
+            <Copy size={12} strokeWidth={1.75} aria-hidden="true" />
+          )}
+          <span>
+            {copied
+              ? isEn
+                ? "Copied"
+                : "Kopyalandı"
+              : isEn
+                ? "Copy"
+                : "Kopyala"}
+          </span>
+        </button>
+      </div>
+      <pre>{children}</pre>
+    </div>
+  );
+}
+
 function createComponents(
   counter: { current: number },
   interactive: boolean,
+  lang: MarkdownUiLanguage,
   onToggleCheckbox?: (index: number) => void
 ): Components {
   return {
@@ -134,6 +240,23 @@ function createComponents(
       );
       return <p>{transformed}</p>;
     },
+    a: ({ href, children }) => {
+      const safe = href ? sanitizeUrl(href) : null;
+      if (!safe) {
+        return <span>{children}</span>;
+      }
+      const isExternal = /^https?:/i.test(safe);
+      return (
+        <a
+          href={safe}
+          target={isExternal ? "_blank" : undefined}
+          rel={isExternal ? "noopener noreferrer" : undefined}
+        >
+          {children}
+        </a>
+      );
+    },
+    pre: ({ children }) => <CodeBlock lang={lang}>{children}</CodeBlock>,
   };
 }
 
@@ -148,6 +271,20 @@ function InlineMarkdown({ text }: { text: string }) {
             )}
           </>
         ),
+        a: ({ href, children }) => {
+          const safe = href ? sanitizeUrl(href) : null;
+          if (!safe) return <span>{children}</span>;
+          const isExternal = /^https?:/i.test(safe);
+          return (
+            <a
+              href={safe}
+              target={isExternal ? "_blank" : undefined}
+              rel={isExternal ? "noopener noreferrer" : undefined}
+            >
+              {children}
+            </a>
+          );
+        },
       }}
     >
       {text}
@@ -158,12 +295,19 @@ function InlineMarkdown({ text }: { text: string }) {
 export function MarkdownRenderer({
   markdown,
   interactive = false,
+  uiLanguage,
   onToggleCheckbox,
 }: Props) {
+  const lang = resolveRendererLanguage(uiLanguage);
   const { body } = stripFrontmatter(markdown);
-  const blocks = parseMarkdownBlocks(body);
+  const blocks = parseMarkdownBlocks(body, lang);
   const counter = { current: 0 };
-  const components = createComponents(counter, interactive, onToggleCheckbox);
+  const components = createComponents(
+    counter,
+    interactive,
+    lang,
+    onToggleCheckbox
+  );
 
   if (blocks.length === 0) {
     return null;

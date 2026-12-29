@@ -1,10 +1,10 @@
 [package]
 name = "meetbrief"
-version = "0.2.0"
+version = "0.2.1"
 description = "MeetBrief — Toplantı sesi yakalama ve yapılandırılmış AI not asistanı"
 authors = ["Metehan Yanık"]
 license = "MIT"
-repository = "https://github.com/metsanchez/meetbrief"
+repository = "https://github.com/metsanchez/MeetBrief"
 edition = "2021"
 
 # See more keys and their definitions at https://doc.rust-lang.org/cargo/reference/manifest.html

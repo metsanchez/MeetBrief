@@ -7,6 +7,7 @@ import {
   ArrowLeft,
   FileText,
 } from "lucide-react";
+import { useI18n, type I18nDictionary } from "../i18n";
 import { MLPlatformClient } from "../services/api";
 import { TranscriptionService } from "../services/transcription";
 import { NoteGeneratorService } from "../services/noteGenerator";
@@ -20,7 +21,10 @@ import type {
   RecordingBookmark,
 } from "../types";
 
-function formatStreamPreview(raw: string): string {
+function formatStreamPreview(
+  raw: string,
+  labels: I18nDictionary["processing"]
+): string {
   try {
     const trimmed = raw.trim();
     const firstBrace = trimmed.indexOf("{");
@@ -52,19 +56,19 @@ function formatStreamPreview(raw: string): string {
     const lines: string[] = [];
 
     if (obj.meeting_title) lines.push(`${obj.meeting_title}`);
-    if (obj.duration) lines.push(`Süre: ${obj.duration}`);
+    if (obj.duration) lines.push(`${labels.previewDuration}: ${obj.duration}`);
     if (Array.isArray(obj.participants) && obj.participants.length > 0)
-      lines.push(`Katılımcılar: ${obj.participants.join(", ")}`);
-    if (obj.summary) lines.push(`\nÖzet\n${obj.summary}`);
+      lines.push(`${labels.previewParticipants}: ${obj.participants.join(", ")}`);
+    if (obj.summary) lines.push(`\n${labels.previewSummary}\n${obj.summary}`);
     if (Array.isArray(obj.topics)) {
       for (const t of obj.topics) {
         const topic = t as Record<string, unknown>;
         lines.push(
-          `\n— ${topic.title ?? "Konu"}${topic.timestamp ? ` (${topic.timestamp})` : ""}`
+          `\n— ${topic.title ?? labels.previewTopicFallback}${topic.timestamp ? ` (${topic.timestamp})` : ""}`
         );
         if (topic.discussion) lines.push(`  ${topic.discussion}`);
         if (Array.isArray(topic.decisions) && topic.decisions.length > 0)
-          lines.push(`  Kararlar: ${topic.decisions.join("; ")}`);
+          lines.push(`  ${labels.previewDecisions}: ${topic.decisions.join("; ")}`);
         if (Array.isArray(topic.action_items)) {
           for (const ai of topic.action_items) {
             const item = ai as Record<string, unknown>;
@@ -76,15 +80,15 @@ function formatStreamPreview(raw: string): string {
       }
     }
     if (Array.isArray(obj.key_decisions) && obj.key_decisions.length > 0) {
-      lines.push(`\nÖnemli Kararlar`);
+      lines.push(`\n${labels.previewKeyDecisions}`);
       for (const d of obj.key_decisions) lines.push(`  • ${d}`);
     }
     if (Array.isArray(obj.open_questions) && obj.open_questions.length > 0) {
-      lines.push(`\nAçık Sorular`);
+      lines.push(`\n${labels.previewOpenQuestions}`);
       for (const q of obj.open_questions) lines.push(`  • ${q}`);
     }
     if (Array.isArray(obj.next_steps) && obj.next_steps.length > 0) {
-      lines.push(`\nSonraki Adımlar`);
+      lines.push(`\n${labels.previewNextSteps}`);
       for (const s of obj.next_steps) lines.push(`  • ${s}`);
     }
 
@@ -108,24 +112,6 @@ interface Props {
   onViewNote?: (notePath: string) => void;
 }
 
-const STEP_META: Record<
-  keyof ProcessingState["steps"],
-  { label: string; hint: string }
-> = {
-  transcribing: {
-    label: "Transkripsiyon",
-    hint: "Ses kayıtları metne dönüştürülüyor",
-  },
-  generating_notes: {
-    label: "Not Üretimi",
-    hint: "Yapay zeka özet ve aksiyonları çıkarıyor",
-  },
-  saving: {
-    label: "Kayıt",
-    hint: "Markdown not kaydediliyor ve geçici ses dosyaları temizleniyor",
-  },
-};
-
 export function ProcessingScreen({
   chunks,
   meetingTitle,
@@ -139,6 +125,7 @@ export function ProcessingScreen({
   onBack,
   onViewNote,
 }: Props) {
+  const { t } = useI18n(config.uiLanguage);
   const [state, setState] = useState<ProcessingState>({
     currentStep: "transcribing",
     steps: {
@@ -160,8 +147,8 @@ export function ProcessingScreen({
   const abortRef = useRef<AbortController | null>(null);
 
   const formattedPreview = useMemo(
-    () => formatStreamPreview(streamPreview),
-    [streamPreview]
+    () => formatStreamPreview(streamPreview, t.processing),
+    [streamPreview, t.processing]
   );
 
   useEffect(() => {
@@ -196,16 +183,16 @@ export function ProcessingScreen({
           },
           errorMessage: undefined,
         }));
-        setProgress(`0/${chunks.length} chunk işleniyor...`);
+        setProgress(t.processing.chunksProcessing(chunks.length));
 
         const transcriptionService = new TranscriptionService(txClient);
         const preCount = preTranscribed?.size ?? 0;
         if (preCount > 0) {
-          setProgress(`${preCount} chunk zaten hazır, kalanlar işleniyor...`);
+          setProgress(t.processing.chunksPreDone(preCount));
         }
         transcript = await transcriptionService.transcribeChunks(
           chunks,
-          (done, total) => setProgress(`${done}/${total} chunk işlendi`),
+          (done, total) => setProgress(t.processing.chunksProgress(done, total)),
           preTranscribed,
           controller.signal
         );
@@ -225,7 +212,7 @@ export function ProcessingScreen({
           },
           errorMessage: undefined,
         }));
-        setProgress("Yapay zeka notları oluşturuyor...");
+        setProgress(t.processing.generatingProgress);
         setStreamPreview("");
 
         const noteService = new NoteGeneratorService(chatClient);
@@ -268,7 +255,7 @@ export function ProcessingScreen({
         },
         errorMessage: undefined,
       }));
-      setProgress("Not kaydediliyor...");
+      setProgress(t.processing.savingProgress);
 
       const note = noteRef.current!;
       const filePath = await StorageService.saveNote(
@@ -315,7 +302,10 @@ export function ProcessingScreen({
                 }
                 break;
               } catch (e) {
-                console.warn(`[Cleanup] Attempt ${attempt + 1}/${maxRetries} failed for ${chunkPath}:`, e);
+                console.warn(
+                  `[Cleanup] Attempt ${attempt + 1}/${maxRetries} failed for ${chunkPath}:`,
+                  e
+                );
                 if (attempt < maxRetries - 1) {
                   await new Promise((r) => setTimeout(r, 500 * (attempt + 1)));
                 }
@@ -334,15 +324,21 @@ export function ProcessingScreen({
                 await remove(dir, { recursive: true });
               }
             } catch (e) {
-              console.warn(`[Cleanup] Recording directory could not be removed (${dir}):`, e);
+              console.warn(
+                `[Cleanup] Recording directory could not be removed (${dir}):`,
+                e
+              );
             }
           }
 
           if (failedFiles.length > 0) {
-            console.error(`[Cleanup] ${failedFiles.length} dosya silinemedi:`, failedFiles);
+            console.error(
+              `[Cleanup] ${failedFiles.length} file(s) could not be deleted:`,
+              failedFiles
+            );
           }
         } catch (e) {
-          console.error("[Cleanup] Ses dosyası temizleme başarısız:", e);
+          console.error("[Cleanup] Audio cleanup failed:", e);
         }
       }
 
@@ -407,17 +403,21 @@ export function ProcessingScreen({
   return (
     <div className="screen processing-screen" role="status" aria-live="polite">
       <header className="capture-header">
-        <h1>{completedPath ? "Notlar Hazır" : "İşleniyor"}</h1>
+        <h1>
+          {completedPath
+            ? t.processing.readyTitle
+            : t.processing.processingTitle}
+        </h1>
         {meetingTitle.trim() && (
           <p className="capture-subtitle">{meetingTitle.trim()}</p>
         )}
       </header>
 
       <div className="processing-card">
-        <div className="timeline" aria-label="İşlem adımları">
+        <div className="timeline" aria-label={t.processing.stepsAria}>
           {stepKeys.map((step, i) => {
             const status = state.steps[step];
-            const meta = STEP_META[step];
+            const meta = t.processing.steps[step];
             return (
               <div key={step} className={`timeline-step step-${status}`}>
                 <div className="timeline-marker">
@@ -446,10 +446,10 @@ export function ProcessingScreen({
             type="button"
             onClick={handleCancelProcessing}
             className="btn-cancel-processing"
-            aria-label="İşlemi iptal et"
+            aria-label={t.processing.cancelAria}
           >
             <X size={14} strokeWidth={1.75} aria-hidden={true} />
-            <span>İptal Et</span>
+            <span>{t.common.cancel}</span>
           </button>
         )}
 
@@ -459,8 +459,8 @@ export function ProcessingScreen({
               <Check size={15} strokeWidth={2} aria-hidden={true} />
               <span>
                 {cleanedAudio
-                  ? "Notlar hazır · Geçici ses dosyaları cihazdan silindi"
-                  : "Notlar hazır!"}
+                  ? t.processing.readyWithCleanup
+                  : t.processing.readySimple}
               </span>
             </span>
             {onViewNote && (
@@ -470,7 +470,7 @@ export function ProcessingScreen({
                 className="capture-btn-action capture-btn-action-primary"
               >
                 <FileText size={14} strokeWidth={1.75} aria-hidden={true} />
-                <span>Notu Görüntüle</span>
+                <span>{t.processing.viewNote}</span>
               </button>
             )}
           </div>
@@ -481,7 +481,7 @@ export function ProcessingScreen({
         <div className="stream-preview" ref={previewRef}>
           <div className="stream-preview-header">
             <span className="stream-preview-dot" aria-hidden="true" />
-            <span>Canlı Önizleme</span>
+            <span>{t.processing.livePreview}</span>
           </div>
           <pre className="stream-preview-content">{formattedPreview}</pre>
         </div>
@@ -496,7 +496,7 @@ export function ProcessingScreen({
               className="capture-alert-icon"
               aria-hidden={true}
             />
-            <p>Hata: {state.errorMessage}</p>
+            <p>{t.processing.errorPrefix(state.errorMessage)}</p>
           </div>
           <div className="capture-alert-actions">
             <button
@@ -504,19 +504,21 @@ export function ProcessingScreen({
               onClick={handleRetry}
               disabled={retrying}
               className="capture-btn-action capture-btn-action-primary"
-              aria-label="Başarısız adımdan yeniden dene"
+              aria-label={t.processing.retryAria}
             >
               <RotateCcw size={14} strokeWidth={1.75} aria-hidden={true} />
-              <span>{retrying ? "Deneniyor..." : "Yeniden Dene"}</span>
+              <span>
+                {retrying ? t.processing.retrying : t.processing.retry}
+              </span>
             </button>
             <button
               type="button"
               onClick={onBack}
               className="capture-btn-action"
-              aria-label="Kayıt ekranına geri dön"
+              aria-label={t.processing.backAria}
             >
               <ArrowLeft size={14} strokeWidth={1.75} aria-hidden={true} />
-              <span>Geri Dön</span>
+              <span>{t.processing.backBtn}</span>
             </button>
           </div>
         </div>

@@ -1,13 +1,17 @@
 import type {
+  ActionItem,
   CustomTemplate,
   MeetingNote,
   MeetingType,
+  OutputLanguage,
   RecordingBookmark,
   SavedNote,
 } from "../types";
 import { getBasename, joinPath } from "../utils/path";
 
-const MEETING_TYPE_LABELS: Record<string, string> = {
+type EffectiveLanguage = "en" | "tr";
+
+const MEETING_TYPE_LABELS_TR: Record<string, string> = {
   general: "Genel",
   standup: "Standup",
   retrospective: "Retrospektif",
@@ -15,7 +19,15 @@ const MEETING_TYPE_LABELS: Record<string, string> = {
   planning: "Planlama",
 };
 
-const BOOKMARK_KIND_LABELS: Record<string, string> = {
+const MEETING_TYPE_LABELS_EN: Record<string, string> = {
+  general: "General",
+  standup: "Standup",
+  retrospective: "Retrospective",
+  "one-on-one": "1:1",
+  planning: "Planning",
+};
+
+const BOOKMARK_KIND_LABELS_TR: Record<string, string> = {
   highlight: "Önemli",
   decision: "Karar",
   action: "Aksiyon",
@@ -23,128 +35,307 @@ const BOOKMARK_KIND_LABELS: Record<string, string> = {
   note: "Not",
 };
 
+const BOOKMARK_KIND_LABELS_EN: Record<string, string> = {
+  highlight: "Highlight",
+  decision: "Decision",
+  action: "Action",
+  question: "Question",
+  note: "Note",
+};
+
+const UNSPECIFIED_VALUES = new Set([
+  "",
+  "belirtilmedi",
+  "not specified",
+  "unspecified",
+  "none",
+  "n/a",
+  "-",
+  "yok",
+]);
+
 export interface NoteSaveOptions {
   customTemplates?: CustomTemplate[];
   bookmarks?: RecordingBookmark[];
+  outputLanguage?: OutputLanguage;
+}
+
+function isSpecified(value?: string): boolean {
+  if (!value) return false;
+  return !UNSPECIFIED_VALUES.has(value.trim().toLowerCase());
+}
+
+function escapeYamlString(value: string): string {
+  return value.replace(/\\/g, "\\\\").replace(/"/g, '\\"').replace(/\r?\n/g, " ");
+}
+
+function detectEffectiveLanguage(
+  note: MeetingNote,
+  outputLanguage?: OutputLanguage
+): EffectiveLanguage {
+  if (outputLanguage === "en") return "en";
+  if (outputLanguage === "tr") return "tr";
+  if (outputLanguage === "auto") {
+    const sample = [
+      note.meeting_title,
+      note.summary,
+      ...note.key_decisions,
+      ...note.topics.map((t) => `${t.title} ${t.discussion}`),
+    ].join(" ");
+    if (/[ğüşıöçĞÜŞİÖÇ]/.test(sample)) return "tr";
+    const enHits =
+      sample.match(
+        /\b(the|and|with|for|will|from|sprint|meeting|launch|review|action|team|plan)\b/gi
+      )?.length ?? 0;
+    const trHits =
+      sample.match(
+        /\b(ve|ile|bir|icin|olarak|karar|toplanti|gorev|ekip|haftalik)\b/gi
+      )?.length ?? 0;
+    return enHits > trHits ? "en" : "tr";
+  }
+  return "tr";
+}
+
+function formatActionItemLine(
+  item: ActionItem,
+  lang: EffectiveLanguage
+): string {
+  const task = item.task.trim();
+  const hasAssignee = isSpecified(item.assignee);
+  const hasDeadline = isSpecified(item.deadline);
+  const dueLabel = lang === "en" ? "Due" : "Vade";
+
+  const formattedAssignee = hasAssignee
+    ? item.assignee.trim().startsWith("@")
+      ? item.assignee.trim()
+      : `@${item.assignee.trim()}`
+    : "";
+
+  if (hasAssignee && hasDeadline) {
+    return `> - [ ] **${task}** — ${formattedAssignee} *(${dueLabel}: ${item.deadline.trim()})*`;
+  }
+  if (hasAssignee) {
+    return `> - [ ] **${task}** — ${formattedAssignee}`;
+  }
+  if (hasDeadline) {
+    return `> - [ ] **${task}** *(${dueLabel}: ${item.deadline.trim()})*`;
+  }
+  return `> - [ ] **${task}**`;
+}
+
+export function sanitizeVaultFilename(rawName: string): string {
+  const base = rawName
+    .replace(/[<>:"/\\|?*\x00-\x1f]/g, "-")
+    .replace(/\.\.+/g, ".")
+    .replace(/-+/g, "-")
+    .replace(/^[-.\s]+|[-.\s]+$/g, "");
+
+  if (!base) return "meetbrief-note.md";
+  return base.toLowerCase().endsWith(".md") ? base : `${base}.md`;
+}
+
+export function formatNoteAsMarkdown(
+  note: MeetingNote,
+  meetingType?: MeetingType,
+  tags?: string[],
+  options?: NoteSaveOptions
+): string {
+  const lang = detectEffectiveLanguage(note, options?.outputLanguage);
+  const isEn = lang === "en";
+  const lines: string[] = [];
+  const type = meetingType ?? "general";
+  const typeLabels = isEn ? MEETING_TYPE_LABELS_EN : MEETING_TYPE_LABELS_TR;
+  const bookmarkLabels = isEn
+    ? BOOKMARK_KIND_LABELS_EN
+    : BOOKMARK_KIND_LABELS_TR;
+
+  const customLabel = options?.customTemplates?.find(
+    (t) => t.id === type
+  )?.name;
+  const typeLabel = typeLabels[type] ?? customLabel ?? type;
+
+  const defaultTag = isEn ? "meeting" : "toplantı";
+  const seenTags = new Set<string>();
+  const allTags: string[] = [];
+  const pushTag = (tag: string) => {
+    const trimmed = tag.trim();
+    if (!trimmed) return;
+    const key = trimmed.toLowerCase();
+    if (seenTags.has(key)) return;
+    seenTags.add(key);
+    allTags.push(trimmed);
+  };
+
+  if (type !== "general") {
+    pushTag(typeLabel);
+  }
+  for (const t of tags ?? []) {
+    pushTag(t);
+  }
+  pushTag(defaultTag);
+
+  const durationText = isSpecified(note.duration)
+    ? note.duration.trim()
+    : isEn
+      ? "Not specified"
+      : "Belirtilmedi";
+
+  lines.push("---");
+  lines.push(`title: "${escapeYamlString(note.meeting_title)}"`);
+  lines.push(`date: ${note.date}`);
+  lines.push(`duration: "${escapeYamlString(durationText)}"`);
+  lines.push(`type: ${type}`);
+  lines.push(`language: ${lang}`);
+  lines.push(
+    `tags: [${allTags.map((t) => `"${escapeYamlString(t)}"`).join(", ")}]`
+  );
+  if (note.participants.length > 0) {
+    lines.push(
+      `participants: [${note.participants
+        .map((p) => `"${escapeYamlString(p)}"`)
+        .join(", ")}]`
+    );
+  }
+  lines.push("---");
+  lines.push("");
+
+  lines.push(`# ${note.meeting_title}`);
+  lines.push("");
+  if (note.participants.length > 0) {
+    lines.push(
+      isEn
+        ? `**Participants:** ${note.participants.join(", ")}`
+        : `**Katılımcılar:** ${note.participants.join(", ")}`
+    );
+    lines.push("");
+  }
+  lines.push(
+    isEn
+      ? `**Duration:** ${durationText}  ·  **Date:** ${note.date}  ·  **Type:** ${typeLabel}`
+      : `**Süre:** ${durationText}  ·  **Tarih:** ${note.date}  ·  **Tür:** ${typeLabel}`
+  );
+  lines.push("");
+  lines.push("---");
+  lines.push("");
+
+  // --- Executive Summary callout ---
+  lines.push(
+    isEn ? "> [!abstract] Executive Summary" : "> [!abstract] Özet"
+  );
+  (note.summary || (isEn ? "No summary provided." : "Özet belirtilmedi."))
+    .split("\n")
+    .forEach((line) => {
+      lines.push(`> ${line}`);
+    });
+  lines.push("");
+
+  // --- Key Decisions callout ---
+  if (note.key_decisions.length > 0) {
+    lines.push(
+      isEn ? "> [!success] Key Decisions" : "> [!success] Önemli Kararlar"
+    );
+    note.key_decisions.forEach((d) => lines.push(`> - ${d}`));
+    lines.push("");
+  }
+
+  // --- Topics ---
+  if (note.topics.length > 0) {
+    lines.push(isEn ? "## Topics" : "## Konular");
+    lines.push("");
+    note.topics.forEach((topic, i) => {
+      lines.push(`### ${i + 1}. ${topic.title}`);
+      if (isSpecified(topic.timestamp)) {
+        lines.push(`*⏱ ${topic.timestamp.trim()}*`);
+      }
+      lines.push("");
+      if (topic.discussion.trim()) {
+        lines.push(topic.discussion.trim());
+        lines.push("");
+      }
+
+      if (topic.decisions.length > 0) {
+        lines.push(isEn ? "> [!check] Decisions" : "> [!check] Kararlar");
+        topic.decisions.forEach((d) => {
+          lines.push(`> - ${d}`);
+        });
+        lines.push("");
+      }
+
+      if (topic.action_items.length > 0) {
+        lines.push(
+          isEn ? "> [!todo] Action Items" : "> [!todo] Aksiyon Maddeleri"
+        );
+        topic.action_items.forEach((a) => {
+          lines.push(formatActionItemLine(a, lang));
+        });
+        lines.push("");
+      }
+    });
+  }
+
+  // --- Open Questions callout ---
+  if (note.open_questions.length > 0) {
+    lines.push(
+      isEn ? "> [!question] Open Questions" : "> [!question] Açık Sorular"
+    );
+    note.open_questions.forEach((q) => lines.push(`> - ${q}`));
+    lines.push("");
+  }
+
+  // --- Next Steps with checkboxes ---
+  if (note.next_steps.length > 0) {
+    lines.push(isEn ? "> [!tip] Next Steps" : "> [!tip] Sonraki Adımlar");
+    note.next_steps.forEach((s) => lines.push(`> - [ ] ${s}`));
+    lines.push("");
+  }
+
+  // --- Live Recording Bookmarks ---
+  if (options?.bookmarks && options.bookmarks.length > 0) {
+    lines.push(
+      isEn ? "> [!note] Live Bookmarks" : "> [!note] Canlı Yer İmleri"
+    );
+    options.bookmarks.forEach((b) => {
+      const label = bookmarkLabels[b.kind] ?? (isEn ? "Note" : "Not");
+      const body =
+        b.text.trim() || (isEn ? "Flagged moment" : "İşaretlenen an");
+      lines.push(`> - **${b.formattedTime}** (${label}): ${body}`);
+    });
+    lines.push("");
+  }
+
+  return lines.join("\n");
 }
 
 export class StorageService {
+  static formatNoteAsMarkdown = formatNoteAsMarkdown;
+
   static noteToMarkdown(
     note: MeetingNote,
     meetingType?: MeetingType,
     tags?: string[],
     options?: NoteSaveOptions
   ): string {
-    const lines: string[] = [];
-    const type = meetingType ?? "general";
-    const customLabel = options?.customTemplates?.find((t) => t.id === type)?.name;
-    const typeLabel = MEETING_TYPE_LABELS[type] ?? customLabel ?? type;
-
-    const allTags = [...(tags ?? [])];
-    if (type !== "general") {
-      allTags.unshift(typeLabel);
-    }
-    allTags.push("toplantı");
-
-    lines.push("---");
-    lines.push(`tags: [${allTags.map((t) => `"${t}"`).join(", ")}]`);
-    lines.push(`type: ${type}`);
-    lines.push("---");
-    lines.push("");
-
-    lines.push(`# ${note.meeting_title}`);
-    lines.push("");
-    if (note.participants.length > 0) {
-      lines.push(`**Katılımcılar:** ${note.participants.join(", ")}`);
-    }
-    lines.push(`**Süre:** ${note.duration}  ·  **Tarih:** ${note.date}  ·  **Tür:** ${typeLabel}`);
-    lines.push("");
-    lines.push("---");
-    lines.push("");
-
-    // --- Summary callout ---
-    lines.push("> [!abstract] Özet");
-    note.summary.split("\n").forEach((line) => {
-      lines.push(`> ${line}`);
-    });
-    lines.push("");
-
-    // --- Topics ---
-    if (note.topics.length > 0) {
-      lines.push("## 📋 Konular");
-      lines.push("");
-      note.topics.forEach((topic, i) => {
-        lines.push(`### ${i + 1}. ${topic.title}`);
-        if (topic.timestamp) {
-          lines.push(`*⏱ ${topic.timestamp}*`);
-        }
-        lines.push("");
-        lines.push(topic.discussion);
-        lines.push("");
-
-        if (topic.decisions.length > 0) {
-          lines.push("> [!check] Kararlar");
-          topic.decisions.forEach((d) => {
-            lines.push(`> - ${d}`);
-          });
-          lines.push("");
-        }
-
-        if (topic.action_items.length > 0) {
-          lines.push("> [!todo] Aksiyon Maddeleri");
-          topic.action_items.forEach((a) => {
-            lines.push(`> - [ ] **${a.task}** — ${a.assignee} *(${a.deadline})*`);
-          });
-          lines.push("");
-        }
-      });
-    }
-
-    // --- Key decisions callout ---
-    if (note.key_decisions.length > 0) {
-      lines.push("> [!success] Önemli Kararlar");
-      note.key_decisions.forEach((d) => lines.push(`> - ${d}`));
-      lines.push("");
-    }
-
-    // --- Open questions callout ---
-    if (note.open_questions.length > 0) {
-      lines.push("> [!question] Açık Sorular");
-      note.open_questions.forEach((q) => lines.push(`> - ${q}`));
-      lines.push("");
-    }
-
-    // --- Next steps with checkboxes ---
-    if (note.next_steps.length > 0) {
-      lines.push("> [!tip] Sonraki Adımlar");
-      note.next_steps.forEach((s) => lines.push(`> - [ ] ${s}`));
-      lines.push("");
-    }
-
-    // --- Live recording bookmarks ---
-    if (options?.bookmarks && options.bookmarks.length > 0) {
-      lines.push("> [!note] Canlı Yer İmleri");
-      options.bookmarks.forEach((b) => {
-        const label = BOOKMARK_KIND_LABELS[b.kind] ?? "Not";
-        const body = b.text.trim() || "İşaretlenen an";
-        lines.push(`> - **${b.formattedTime}** (${label}): ${body}`);
-      });
-      lines.push("");
-    }
-
-    return lines.join("\n");
+    return formatNoteAsMarkdown(note, meetingType, tags, options);
   }
 
-  static generateFilename(note: MeetingNote): string {
+  static generateFilename(
+    note: MeetingNote,
+    outputLanguage?: OutputLanguage
+  ): string {
     const slug = note.meeting_title
       .toLowerCase()
       .replace(/[^a-z0-9\sğüşıöçĞÜŞİÖÇ-]/g, "")
       .replace(/\s+/g, "-")
       .replace(/-+/g, "-")
-      .replace(/^-|-$/g, "");
+      .replace(/^-|-$/g, "")
+      .slice(0, 80)
+      .replace(/-$/, "");
 
-    const safeSlug = slug || "toplanti";
-    return `${note.date}_${safeSlug}.md`;
+    const safeSlug = slug || (outputLanguage === "en" ? "meeting" : "toplanti");
+    const safeDate = /^\d{4}-\d{2}-\d{2}$/.test(note.date)
+      ? note.date
+      : new Date().toISOString().slice(0, 10);
+    return `${safeDate}_${safeSlug}.md`;
   }
 
   static async saveNote(
@@ -154,10 +345,15 @@ export class StorageService {
     tags?: string[],
     options?: NoteSaveOptions
   ): Promise<string> {
-    const { mkdir, writeTextFile, exists } = await import("@tauri-apps/plugin-fs");
+    const { mkdir, writeTextFile, exists } = await import(
+      "@tauri-apps/plugin-fs"
+    );
 
     await mkdir(notesDir, { recursive: true });
-    const baseFilename = StorageService.generateFilename(note);
+    const baseFilename = StorageService.generateFilename(
+      note,
+      options?.outputLanguage
+    );
     let filePath = joinPath(notesDir, baseFilename);
 
     if (typeof exists === "function") {
@@ -169,7 +365,12 @@ export class StorageService {
       }
     }
 
-    const markdown = StorageService.noteToMarkdown(note, meetingType, tags, options);
+    const markdown = StorageService.formatNoteAsMarkdown(
+      note,
+      meetingType,
+      tags,
+      options
+    );
 
     await writeTextFile(filePath, markdown);
     return filePath;
@@ -178,14 +379,16 @@ export class StorageService {
   static async copyToObsidian(
     filePath: string,
     vaultPath: string
-  ): Promise<void> {
+  ): Promise<string> {
     const { copyFile, mkdir } = await import("@tauri-apps/plugin-fs");
 
     const cleanVault = vaultPath.replace(/[\\/]+$/, "");
     const targetDir = joinPath(cleanVault, "MeetBrief");
     await mkdir(targetDir, { recursive: true });
-    const filename = getBasename(filePath);
-    await copyFile(filePath, joinPath(targetDir, filename));
+    const filename = sanitizeVaultFilename(getBasename(filePath));
+    const destPath = joinPath(targetDir, filename);
+    await copyFile(filePath, destPath);
+    return destPath;
   }
 
   static async listNotes(notesDir: string): Promise<SavedNote[]> {
@@ -217,7 +420,9 @@ export class StorageService {
             }
             pinned = /^pinned:\s*true\s*$/im.test(fm);
           }
-        } catch { /* non-critical */ }
+        } catch {
+          /* non-critical */
+        }
 
         notes.push({
           filename: e.name!,
@@ -237,7 +442,9 @@ export class StorageService {
         if (Boolean(a.pinned) !== Boolean(b.pinned)) {
           return a.pinned ? -1 : 1;
         }
-        return b.date.localeCompare(a.date) || b.filename.localeCompare(a.filename);
+        return (
+          b.date.localeCompare(a.date) || b.filename.localeCompare(a.filename)
+        );
       });
     } catch {
       return [];
@@ -245,7 +452,9 @@ export class StorageService {
   }
 
   static async toggleNotePinned(notePath: string): Promise<boolean> {
-    const { readTextFile, writeTextFile } = await import("@tauri-apps/plugin-fs");
+    const { readTextFile, writeTextFile } = await import(
+      "@tauri-apps/plugin-fs"
+    );
     const raw = await readTextFile(notePath);
     const frontmatterMatch = raw.match(/^---\r?\n([\s\S]*?)\r?\n---/);
 
@@ -274,7 +483,9 @@ export class StorageService {
       } else {
         nextPinned = true;
         const lines = fm.split(/\r?\n/);
-        const existingIdx = lines.findIndex((line) => /^pinned:\s*.*$/i.test(line));
+        const existingIdx = lines.findIndex((line) =>
+          /^pinned:\s*.*$/i.test(line)
+        );
         if (existingIdx !== -1) {
           lines[existingIdx] = "pinned: true";
         } else {

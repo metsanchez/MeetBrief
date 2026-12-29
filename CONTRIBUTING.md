@@ -1,53 +1,63 @@
-# Katkıda Bulunma
+# Contributing to MeetBrief
 
-MeetBrief’e katkı için teşekkürler. Bu belge, geliştirme ortamı ve pull request sürecini özetler.
+🌐 **English** · [Türkçe](./CONTRIBUTING.tr.md)
 
-## Geliştirme ortamı
+Thank you for contributing to MeetBrief. This guide covers local setup, coding conventions, bilingual i18n rules, and the pull request workflow.
 
-### Gereksinimler
+## Development Setup
 
-- Node.js 20+
-- Rust (stable) + platforma uygun C toolchain
-- [Tauri 2 önkoşulları](https://v2.tauri.app/start/prerequisites/)
-  - **Windows:** Visual Studio Build Tools (C++), WebView2
+### Prerequisites
+
+- **Node.js 20+**
+- **Rust (stable)** and platform C/C++ build tools
+- [Tauri v2 Prerequisites](https://v2.tauri.app/start/prerequisites/)
+  - **Windows:** Visual Studio Build Tools (C++) or MinGW-w64 GNU toolchain, WebView2
   - **macOS:** Xcode Command Line Tools
+  - **Linux:** WebKitGTK 4.1 (`libwebkit2gtk-4.1-dev`), `libasound2-dev`, `libxdo-dev`
 
-### Kurulum
+### Clone and Install
 
 ```bash
-git clone https://github.com/metsanchez/meetbrief.git
-cd meetbrief
+git clone https://github.com/metsanchez/MeetBrief.git
+cd MeetBrief
 npm install
 ```
 
-Yerel yapılandırma için `config.example.json` dosyasını kendi `~/.meetbrief/config.json` dosyanıza kopyalayın ve API anahtarınızı ekleyin. Anahtarları asla commit etmeyin.
-
-### Çalıştırma
+Run the desktop app in development mode:
 
 ```bash
 npm run tauri dev
 ```
 
-### Test
+Never commit personal API keys, meeting recordings, or `config.json` files.
+
+### Running Tests
 
 ```bash
+# TypeScript type-check and production frontend build
+npm run build
+
+# Frontend unit, component, and site tests
 npx vitest run
+
+# Rust core unit tests
+cargo test --manifest-path src-tauri/Cargo.toml --lib
 ```
 
-## Dal ve PR
+## Branches and Pull Requests
 
-1. `main` üzerinden özellik dalı açın (`feat/…`, `fix/…`, `docs/…`).
-2. Değişiklikleri odaklı tutun; alakasız refaktörleri ayrı PR’lara ayırın.
-3. UI veya API davranışı değişiyorsa kısa bir test veya manuel doğrulama notu ekleyin.
-4. PR açıklamasında **ne** değiştiğini ve **neden**ini yazın.
-5. `CODE_OF_CONDUCT.md` kurallarına uyun.
+1. Branch off `main` with a descriptive prefix (`feat/...`, `fix/...`, `docs/...`).
+2. Keep changes focused; split unrelated refactors into separate pull requests.
+3. Add or update unit/component tests whenever UI behavior, providers, exports, or Rust commands change.
+4. Explain **what** changed and **why** in the PR description.
+5. Follow the [Code of Conduct](./CODE_OF_CONDUCT.md).
 
-## Kod stili
+## Coding and Localization Standards
 
-- TypeScript / React: mevcut proje kalıplarını izleyin.
-- Rust: `cargo fmt` / `cargo clippy` ile hizalı kalın (CI Faz 2’de sıkılaşacak).
-- Türkçe kullanıcı metinlerinde UTF-8 kullanın; karakterleri ASCII’ye düşürmeyin.
+- **TypeScript / React:** Match existing design tokens in `src/styles/tokens.css` (no hardcoded hex values in module CSS) and keep layouts responsive across narrow and wide windows.
+- **Rust:** Keep code clean with `cargo fmt` and `cargo clippy`; run blocking OS/IO calls off the UI thread (`spawn_blocking`).
+- **Bilingual EN / TR support:** Keep English and Turkish UI strings, docs, and site copy in sync. Always write natural UTF-8 Turkish without circumflex characters.
 
-## Güvenlik
+## Security
 
-Güvenlik açığı bildirimleri için `SECURITY.md` dosyasına bakın. Genel issue’larda exploit veya ham anahtar paylaşmayın.
+Please report vulnerabilities privately following [SECURITY.md](./SECURITY.md). Do not post exploits or raw credentials in public issues.
