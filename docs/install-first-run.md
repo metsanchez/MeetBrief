@@ -2,7 +2,7 @@
 
 🌐 **English** · [Türkçe](./install-first-run.tr.md)
 
-This checklist covers unsigned GitHub Release installers for Windows, macOS (Apple Silicon & Intel), and Linux. This source tree is **v0.3.0**. The newest published release at the time of writing is **v0.2.2**, which already ships Apple Silicon, Intel, Windows, and Linux installers.
+This checklist covers unsigned GitHub Release installers for Windows, macOS (Apple Silicon & Intel), and Linux. This source tree is **v0.4.0**. The newest published release at the time of writing is **v0.2.2**, which already ships Apple Silicon, Intel, Windows, and Linux installers.
 
 ## 1. Download
 
@@ -15,7 +15,7 @@ This checklist covers unsigned GitHub Release installers for Windows, macOS (App
 
 ## 2. First-Launch Security Prompt (Unsigned Beta)
 
-Published beta installers and local v0.3.0 builds are unsigned, so your operating system may ask for confirmation on first launch:
+Published beta installers and local v0.4.0 builds are unsigned, so your operating system may ask for confirmation on first launch:
 
 ### Windows (SmartScreen)
 
@@ -52,7 +52,8 @@ Under **Settings -> AI & Providers (API)**:
 
 | Step | What to do |
 | :--- | :--- |
-| Cloud provider (BYOK) | Pick OpenAI, Anthropic, Google Gemini, OpenRouter, Groq, DeepSeek, Mistral, Together, xAI, Azure OpenAI, or Custom. Then fetch models and choose any model available on your account. |
+| Cloud provider (BYOK) | Pick from **21 built-in providers** including OpenAI, Anthropic, Google Gemini, OpenRouter, Groq, DeepSeek, Mistral (with Voxtral STT), ElevenLabs (Scribe), Deepgram (Nova-3), AssemblyAI (Universal), Fireworks AI (Whisper + LLM), Together, xAI, Azure OpenAI, or Custom. Then fetch models and choose any model available on your account. |
+| 1-Click Local Whisper | Use the **One-Click Local Whisper Setup** card inside Settings to scan your CPU, RAM, GPU/VRAM, disk, and Python, get a recommended offline Whisper model (`tiny` through `large-v3`), and install, download, launch, and auto-save it with zero terminal commands. |
 | Local / offline servers | Click **Scan Local Servers** to auto-discover running Ollama, LM Studio, llama.cpp, Jan, or Local Whisper instances with zero CORS friction. Local providers start with an empty model field; pick any model that is installed on that server. |
 | Split Chat & STT | Optionally pair separate providers for note generation and transcription (for example Ollama + Local Whisper, or OpenRouter + Groq). |
 | Live model picker | Click **Fetch Models** to populate the live model dropdown from the selected provider. The list is whatever that provider currently offers, not a fixed set of names. |
@@ -74,8 +75,8 @@ Under **Settings -> AI & Providers (API)**:
 ## 7. Triggering a Release (Maintainers)
 
 ```bash
-git tag v0.3.0
-git push origin v0.3.0
+git tag v0.4.0
+git push origin v0.4.0
 ```
 
 Or run **Actions -> release -> Run workflow** (`workflow_dispatch`). Matrix targets: `windows-latest`, `macos-latest` (sequential `aarch64-apple-darwin` and `x86_64-apple-darwin`), and `ubuntu-22.04`.
