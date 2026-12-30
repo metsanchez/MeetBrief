@@ -1,6 +1,6 @@
 [package]
 name = "meetbrief"
-version = "0.3.0"
+version = "0.4.0"
 description = "MeetBrief — Split-AI meeting notes studio with Obsidian Markdown and automatic temporary audio cleanup"
 authors = ["Metehan Yanık"]
 license = "MIT"
@@ -34,6 +34,7 @@ base64 = "0.22"
 url = "2.5"
 tauri-plugin-global-shortcut = "2"
 tauri-plugin-notification = "2"
+sysinfo = "0.33"
 
 [target.'cfg(windows)'.dependencies]
 windows-sys = { version = "0.59", features = [

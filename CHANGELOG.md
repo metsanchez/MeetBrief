@@ -5,6 +5,19 @@ This project follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) an
 
 ## [Unreleased]
 
+## [0.4.0] — 2026-12-31
+
+### Added
+
+- **4 new dedicated cloud STT & AI presets (`21 built-in presets` total):** **ElevenLabs (Scribe v2/v1)**, **Deepgram (Nova-3)**, **AssemblyAI (Universal)**, and **Fireworks AI (Whisper v3 Turbo + LLM)**, plus **Mistral AI Voxtral STT** support (`capabilities.transcription: true`)
+- Native provider adapters for ElevenLabs (`/v1/speech-to-text`, `xi-api-key`, `/v1/user` probe), Deepgram (`/v1/listen`, `Authorization: Token`, raw audio + MIME, `/v1/projects` probe), and AssemblyAI (`/v2/upload` → `/v2/transcript` polling with `AbortSignal`)
+- **Hardware-Aware One-Click Local Whisper Setup** in Settings: scans CPU, RAM, and NVIDIA/Apple GPU, recommends the ideal Whisper model for your machine, installs and starts the local server in one click, and wires it into MeetBrief automatically (zero terminal commands)
+
+### Changed
+
+- Updated GitHub Pages site (`site/`), `README.md`, and `README.tr.md` to showcase all **21 built-in presets** and the 1-click Hardware-Aware Local Whisper Installer
+- Bumped app version to `0.4.0` across `package.json`, `src-tauri/tauri.conf.json`, and `src-tauri/Cargo.toml`
+
 ## [0.3.0] — 2026-12-30
 
 ### Added
@@ -86,7 +99,8 @@ This project follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) an
 - Local Markdown notes and optional Obsidian vault sync
 - Global shortcuts and system tray integration
 
-[Unreleased]: https://github.com/metsanchez/MeetBrief/compare/v0.3.0...HEAD
+[Unreleased]: https://github.com/metsanchez/MeetBrief/compare/v0.4.0...HEAD
+[0.4.0]: https://github.com/metsanchez/MeetBrief/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/metsanchez/MeetBrief/compare/v0.2.2...v0.3.0
 [0.2.2]: https://github.com/metsanchez/MeetBrief/compare/v0.2.1...v0.2.2
 [0.2.1]: https://github.com/metsanchez/MeetBrief/compare/v0.2.0...v0.2.1

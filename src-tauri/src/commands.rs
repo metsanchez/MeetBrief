@@ -1,6 +1,8 @@
 use crate::audio::{self, AudioRecorder};
+use crate::hardware::HardwareProfile;
 use crate::local_ai::{self, DiscoveredLocalServer, LocalHttpRequest, LocalHttpResponse};
 use crate::tray::{self, TrayStateHolder};
+use crate::whisper_setup::{self, LocalWhisperStatus, WhisperServerState};
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
@@ -595,6 +597,43 @@ pub async fn discover_local_ai_servers(
 #[tauri::command]
 pub async fn local_http_request(request: LocalHttpRequest) -> Result<LocalHttpResponse, String> {
     local_ai::execute_local_http_request(request).await
+}
+
+#[tauri::command]
+pub async fn inspect_local_hardware() -> Result<HardwareProfile, String> {
+    whisper_setup::inspect_local_hardware().await
+}
+
+#[tauri::command]
+pub async fn get_local_whisper_status(
+    state: State<'_, WhisperServerState>,
+) -> Result<LocalWhisperStatus, String> {
+    whisper_setup::get_local_whisper_status(&state).await
+}
+
+#[tauri::command]
+pub async fn install_local_whisper_model(
+    app: AppHandle,
+    state: State<'_, WhisperServerState>,
+    model_id: String,
+) -> Result<LocalWhisperStatus, String> {
+    whisper_setup::install_local_whisper_model(app, &state, model_id).await
+}
+
+#[tauri::command]
+pub async fn start_local_whisper(
+    app: AppHandle,
+    state: State<'_, WhisperServerState>,
+    model_id: String,
+) -> Result<LocalWhisperStatus, String> {
+    whisper_setup::start_local_whisper(app, &state, model_id).await
+}
+
+#[tauri::command]
+pub async fn stop_local_whisper(
+    state: State<'_, WhisperServerState>,
+) -> Result<LocalWhisperStatus, String> {
+    whisper_setup::stop_local_whisper(&state).await
 }
 
 #[tauri::command]

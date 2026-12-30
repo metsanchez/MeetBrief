@@ -37,7 +37,10 @@ const AUDIO_MIME_BY_EXT: Record<string, string> = {
   ".wav": "audio/wav",
   ".mp3": "audio/mpeg",
   ".m4a": "audio/mp4",
+  ".mp4": "audio/mp4",
+  ".aac": "audio/aac",
   ".ogg": "audio/ogg",
+  ".opus": "audio/opus",
   ".webm": "audio/webm",
   ".flac": "audio/flac",
 };
@@ -46,12 +49,15 @@ const AUDIO_FORMAT_BY_EXT: Record<string, string> = {
   ".wav": "wav",
   ".mp3": "mp3",
   ".m4a": "m4a",
+  ".mp4": "mp4",
+  ".aac": "aac",
   ".ogg": "ogg",
+  ".opus": "opus",
   ".webm": "webm",
   ".flac": "flac",
 };
 
-function inferAudioMimeType(filename: string): string {
+export function inferAudioMimeType(filename: string): string {
   const lower = filename.toLowerCase();
   const dotIdx = lower.lastIndexOf(".");
   if (dotIdx === -1) return "audio/wav";
@@ -101,7 +107,7 @@ function extractChatMessageText(payload: unknown): string {
   return "";
 }
 
-function parseTranscriptionResponseText(raw: string): string {
+export function parseTranscriptionResponseText(raw: string): string {
   const trimmed = raw.trim();
   if (!trimmed) return "";
   if (trimmed.startsWith("{")) {

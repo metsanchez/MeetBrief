@@ -25,12 +25,14 @@ import type {
   AudioDevice,
   CustomTemplate,
   DiscoveredLocalServer,
+  LocalWhisperStatus,
   MeetingType,
   OutputLanguage,
   ThemeMode,
   TranscriptionLanguage,
   UiLanguage,
 } from "../types";
+import { LocalWhisperSetupCard } from "./LocalWhisperSetupCard";
 import {
   getLocalizedProviderDisplayName,
   getLocalizedProviderNote,
@@ -436,6 +438,65 @@ export function SettingsScreen({
     });
     setTxConnectionMsg("");
     setTxConnectionOk(null);
+  }
+
+  async function handleLocalWhisperConfigured(payload: {
+    baseUrl: string;
+    model: string;
+    status: LocalWhisperStatus;
+    action: "installed" | "started";
+  }) {
+    const nextDraft: AppConfig = {
+      ...draftRef.current,
+      useSeparateTranscriptionProvider: true,
+      transcriptionProviderId: "local-whisper",
+      transcriptionApiBaseUrl: payload.baseUrl,
+      transcriptionModel: payload.model,
+    };
+    draftRef.current = nextDraft;
+    setDraft(nextDraft);
+    setTxModels((prev) =>
+      prev.includes(payload.model) ? prev : [payload.model, ...prev]
+    );
+    setErrors((p) => {
+      const next = { ...p };
+      delete next.transcriptionApiKey;
+      delete next.transcriptionApiBaseUrl;
+      delete next.transcriptionModel;
+      return next;
+    });
+    setTxConnectionOk(true);
+    setTxConnectionMsg(t.settings.localWhisper.configuredNotice(payload.model));
+
+    const toastMessage =
+      payload.action === "installed"
+        ? t.settings.localWhisper.configuredToast(payload.model)
+        : t.settings.localWhisper.startedToast(payload.model);
+
+    setSaveError(null);
+    setSaving(true);
+    try {
+      const result = await onSave(nextDraft);
+      if (result === false) {
+        setSaved(false);
+        setSaveError(t.settings.saveFailedGeneric);
+      } else {
+        setSaved(true);
+        if (savedTimerRef.current) clearTimeout(savedTimerRef.current);
+        savedTimerRef.current = setTimeout(() => {
+          savedTimerRef.current = null;
+          setSaved(false);
+        }, 3000);
+        onNotify?.(toastMessage, "success");
+      }
+    } catch (e) {
+      const msg = e instanceof Error ? e.message : String(e);
+      setSaved(false);
+      setSaveError(t.settings.saveFailedWithMsg(msg));
+      onNotify?.(t.settings.saveFailedWithMsg(msg), "error");
+    } finally {
+      setSaving(false);
+    }
   }
 
   async function handleScanLocalServers() {
@@ -1710,6 +1771,14 @@ export function SettingsScreen({
                 />
                 <span>{t.settings.separateTxToggle}</span>
               </label>
+
+              <LocalWhisperSetupCard
+                lang={lang}
+                activeTranscriptionProviderId={draft.transcriptionProviderId}
+                activeTranscriptionModel={draft.transcriptionModel}
+                onConfigured={handleLocalWhisperConfigured}
+                onNotify={onNotify}
+              />
 
               {draft.useSeparateTranscriptionProvider && (
                 <div className="settings-split-fields">

@@ -3,6 +3,11 @@ import {
   openaiCompatibleChat,
   openaiCompatibleTranscribe,
 } from "./providers/openaiCompatible";
+import {
+  assemblyaiTranscribe,
+  deepgramTranscribe,
+  elevenlabsTranscribe,
+} from "./providers/sttAdapters";
 import { resolveDefaultFetch } from "./localDiscovery";
 import {
   formatProviderError,
@@ -256,9 +261,16 @@ export class MLPlatformClient {
     }
 
     let lastError: Error | null = null;
-    const endpoints = this.resolved;
+    const baseEndpoints = this.resolved;
     const resolvedModel =
-      model?.trim() || endpoints.transcriptionModel || null;
+      model?.trim() || baseEndpoints.transcriptionModel || null;
+    const endpoints =
+      model?.trim() && baseEndpoints.preset.id === "fireworks"
+        ? resolveProviderEndpoints({
+            ...this.runtime,
+            transcriptionModel: model.trim(),
+          })
+        : baseEndpoints;
 
     if (!endpoints.transcriptionUrl || !resolvedModel) {
       throw new Error(
@@ -282,14 +294,30 @@ export class MLPlatformClient {
           `[Transcribe] ${endpoints.preset.id} attempt ${attempt + 1}/${this.maxRetries}, file size: ${sizeMB}MB`
         );
 
-        const text = await openaiCompatibleTranscribe(endpoints, audioBytes, {
+        const txOptions = {
           signal: controller.signal,
           model: resolvedModel,
           language: this.transcriptionLanguage,
           filename,
           prompt: this.customVocabulary,
           fetchImpl: this.fetchImpl,
-        });
+        };
+
+        let text: string;
+        switch (endpoints.adapter) {
+          case "elevenlabs-stt":
+            text = await elevenlabsTranscribe(endpoints, audioBytes, txOptions);
+            break;
+          case "deepgram-stt":
+            text = await deepgramTranscribe(endpoints, audioBytes, txOptions);
+            break;
+          case "assemblyai-stt":
+            text = await assemblyaiTranscribe(endpoints, audioBytes, txOptions);
+            break;
+          default:
+            text = await openaiCompatibleTranscribe(endpoints, audioBytes, txOptions);
+            break;
+        }
 
         return text;
       } catch (error) {

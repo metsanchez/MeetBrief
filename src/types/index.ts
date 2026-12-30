@@ -100,6 +100,68 @@ export interface DiscoveredLocalServer {
   runningModels?: string[];
 }
 
+export interface LocalModelRecommendation {
+  id: string;
+  name: string;
+  downloadSizeMb: number;
+  minRamGb: number;
+  minVramGb: number;
+  speedTier: "ultra-fast" | "fast" | "balanced" | "accurate" | (string & {});
+  turkishQuality: "basic" | "good" | "great" | "best" | (string & {});
+  tier: "recommended" | "compatible" | "heavy" | "unsupported" | (string & {});
+  estimatedDevice: string;
+  installed: boolean;
+  reasonCode: string;
+}
+
+export interface HardwareProfile {
+  os: string;
+  arch: string;
+  cpuName: string;
+  cpuCores: number;
+  totalRamGb: number;
+  availableRamGb: number;
+  gpuName?: string;
+  gpuVendor: string;
+  gpuVramGb?: number;
+  hasCuda: boolean;
+  hasMetal: boolean;
+  freeDiskGb: number;
+  pythonAvailable: boolean;
+  pythonVersion?: string;
+  recommendedDevice: string;
+  recommendedComputeType: string;
+  recommendations: LocalModelRecommendation[];
+}
+
+export interface LocalWhisperStatus {
+  venvReady: boolean;
+  running: boolean;
+  managedByApp: boolean;
+  activeModel?: string;
+  baseUrl: string;
+  device?: string;
+  computeType?: string;
+  installedModels: string[];
+  pythonAvailable: boolean;
+  error?: string;
+}
+
+export interface LocalWhisperProgress {
+  modelId: string;
+  stage:
+    | "checking"
+    | "creating_venv"
+    | "installing_runtime"
+    | "downloading_model"
+    | "starting_server"
+    | "ready"
+    | "error"
+    | (string & {});
+  percent: number;
+  detail?: string;
+}
+
 export interface GlobalActionItem {
   id: string;
   notePath: string;

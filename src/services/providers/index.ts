@@ -28,3 +28,11 @@ export {
   runtimeConfigFromApp,
   testProviderConnection,
 } from "./registry";
+
+export { inferAudioMimeType } from "./openaiCompatible";
+export {
+  assemblyaiTranscribe,
+  deepgramTranscribe,
+  elevenlabsTranscribe,
+  type SttTranscribeOptions,
+} from "./sttAdapters";

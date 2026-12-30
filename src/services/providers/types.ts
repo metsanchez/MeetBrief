@@ -11,6 +11,10 @@ export type ProviderId =
   | "mistral"
   | "together"
   | "xai"
+  | "elevenlabs"
+  | "deepgram"
+  | "assemblyai"
+  | "fireworks"
   | "ollama"
   | "lm-studio"
   | "llama-cpp"
@@ -19,7 +23,7 @@ export type ProviderId =
   | "custom-openai"
   | "legacy-openai";
 
-export type AuthStyle = "bearer" | "api-key" | "azure-api-key" | "none";
+export type AuthStyle = "bearer" | "api-key" | "azure-api-key" | "token" | "raw" | "none";
 
 export interface ProviderCapabilities {
   chat: boolean;
@@ -37,7 +41,12 @@ export interface ProviderDefaultModels {
   transcription?: string;
 }
 
-export type ProviderAdapterKind = "openai-compatible" | "anthropic-messages";
+export type ProviderAdapterKind =
+  | "openai-compatible"
+  | "anthropic-messages"
+  | "elevenlabs-stt"
+  | "deepgram-stt"
+  | "assemblyai-stt";
 
 /**
  * Provider Registry preset sözleşmesi.

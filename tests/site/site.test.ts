@@ -808,4 +808,49 @@ describe("MeetBrief GitHub Pages site", () => {
     (document.getElementById("sc-cancel-btn") as HTMLButtonElement).click();
     expect((document.getElementById("sc-capture-idle") as HTMLElement).hidden).toBe(false);
   });
+
+  it("includes ElevenLabs, Deepgram, AssemblyAI, Mistral Voxtral, and Fireworks in v0.4.0 Split AI combinator and highlights 1-click Local Whisper setup", () => {
+    mountSite();
+
+    const chatSelect = document.getElementById("chat-provider-select") as HTMLSelectElement;
+    const sttSelect = document.getElementById("stt-provider-select") as HTMLSelectElement;
+    const codeEl = document.getElementById("config-preview-code") as HTMLElement;
+
+    expect(Array.from(chatSelect.options).some((o) => o.value === "fireworks")).toBe(true);
+
+    const expectedStt = [
+      { id: "elevenlabs", label: /ElevenLabs Scribe/i },
+      { id: "deepgram", label: /Deepgram Nova-3/i },
+      { id: "assemblyai", label: /AssemblyAI Universal/i },
+      { id: "mistral", label: /Mistral Voxtral/i },
+      { id: "fireworks", label: /Fireworks Whisper/i },
+    ];
+
+    expectedStt.forEach(({ id, label }) => {
+      const opt = Array.from(sttSelect.options).find((o) => o.value === id);
+      expect(opt).toBeTruthy();
+      expect(opt?.textContent || "").toMatch(label);
+
+      sttSelect.value = id;
+      sttSelect.dispatchEvent(new Event("change"));
+      const parsed = JSON.parse(codeEl.textContent || "{}");
+      expect(parsed.transcriptionProviderId).toBe(id);
+      expect(parsed.transcriptionModel).toBe("auto-fetched-from-provider");
+    });
+
+    chatSelect.value = "fireworks";
+    chatSelect.dispatchEvent(new Event("change"));
+    const fwParsed = JSON.parse(codeEl.textContent || "{}");
+    expect(fwParsed.providerId).toBe("fireworks");
+    expect(fwParsed.chatModel).toBe("auto-fetched-from-provider");
+
+    expect(document.body.textContent).toContain("21 built-in local and cloud presets");
+    expect(document.getElementById("sc-whisper-setup")?.textContent).toMatch(/Hardware-Aware One-Click Local Whisper/i);
+
+    // Switch to TR and verify zero circumflexes + localized v0.4.0 spotlight
+    (document.querySelector('[data-lang="tr"]') as HTMLButtonElement).click();
+    expect(document.body.textContent).toContain("21 yerel ve bulut sağlayıcı");
+    expect(document.getElementById("sc-whisper-setup")?.textContent).toMatch(/Donanım Algılayan Tek Tıkla Yerel Whisper/i);
+    expect(document.body.textContent).not.toMatch(/[\u00e2\u00c2\u00ee\u00ce\u00fb\u00db]/);
+  });
 });

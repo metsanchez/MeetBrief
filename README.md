@@ -7,7 +7,7 @@
   <br />
 
   <p>
-    <strong>Open-source desktop meeting studio (100% free MIT, no meeting bot, no $10–$18/mo Pro paywall) with native Obsidian Vault auto-detection &amp; 1-click sync, independent Split Chat/STT routing across 17 cloud &amp; local AI providers, zero-CORS Ollama/Whisper discovery, live model auto-fetch, one-click transforms, 8 exports, and automatic temporary audio deletion (0 B left on disk).</strong>
+    <strong>Open-source desktop meeting studio (100% free MIT, no meeting bot, no $10–$18/mo Pro paywall) with native Obsidian Vault auto-detection &amp; 1-click sync, independent Split Chat/STT routing across 21 cloud &amp; local AI providers, hardware-aware 1-click Local Whisper setup, zero-CORS Ollama/Whisper discovery, live model auto-fetch, one-click transforms, 8 exports, and automatic temporary audio deletion (0 B left on disk).</strong>
   </p>
 
   <p>
@@ -69,7 +69,7 @@
 ## Why MeetBrief?
 
 - **Native Obsidian Vault auto-detection & 1-click sync:** Automatically detects your local Obsidian vaults (`obsidian.json` on Windows, macOS, and Linux) and writes clean YAML frontmatter, Obsidian callouts (`> [!abstract]`, `> [!todo]`, `> [!success]`), and clickable `- [ ]` tasks straight to `.md` files — while deleting temporary WAV chunks automatically (`0 B` left on disk).
-- **Zero-CORS local discovery & live model picker:** Pair any speech engine (Local Whisper, Groq, OpenAI, Gemini, Together, Azure) with any LLM across **17 presets**. Works out of the box with local Ollama (no `OLLAMA_ORIGINS=*` hack needed on Windows), LM Studio, llama.cpp, Jan, and Local Whisper. Settings fetches the live model list from the selected provider; local servers work with whatever is installed. Reasoning `<think>` tags are stripped from model output.
+- **Hardware-aware 1-click Local Whisper setup & zero-CORS discovery:** Pair any speech engine (Local Whisper, ElevenLabs Scribe, Deepgram Nova-3, AssemblyAI Universal, Mistral Voxtral, Fireworks Whisper, Groq, OpenAI, Gemini, Together, Azure) with any LLM across **21 presets**. Settings scans your CPU, RAM, and NVIDIA/Apple GPU, recommends the ideal Whisper model, and installs & starts it locally in one click — zero terminal commands. Works out of the box with local Ollama (no `OLLAMA_ORIGINS=*` hack needed on Windows), LM Studio, llama.cpp, Jan, and Local Whisper. Settings fetches the live model list from the selected provider; local servers work with whatever is installed. Reasoning `<think>` tags are stripped from model output.
 - **9 note analysis templates + 9 ready-to-paste transforms + 8 exports:** Choose from **9 built-in analysis profiles** (`General`, `Detailed Notes`, `Key Points`, `Standup`, `Planning`, `Retrospective`, `1:1`, `Client Call`, `Tech Review`) plus your own custom templates. Transform any finished note with **9 one-click transforms** (`Slack / Teams` mrkdwn, `Jira / Linear`, `Follow-up Email`, `Executive Brief`, `Key Takeaways`, `Detailed Breakdown`, `Client Recap`, `Translate to EN`, `Translate to TR`). Each result starts with the deliverable itself. A cleaner strips chatty lead-ins and model sign-offs from every transform, including **Translate to EN** and **Translate to TR**, and leaves the note's Markdown in place. Export in **8 formats**.
 - **100% free MIT, full EN / TR desktop UI:** Includes a cross-meeting **Global Action Items Hub**, **9-format Audio File Import**, **Crash Recovery**, and live English/Turkish UI switching — with zero Pro paywall and no meeting bot joining your calls.
 
@@ -82,7 +82,7 @@
 | **License & Pricing** | **100% Free MIT (no Pro paywall)** | Closed-source ($18/mo+) | Open-source + paid Pro | Open-source (AGPL/Pro) |
 | **No Meeting Bot** | ✅ Native desktop | ✅ Native desktop | ✅ Native desktop | ✅ Native desktop |
 | **Native Obsidian Vault Auto-Detection & 1-Click Sync** | ✅ Auto-detects `obsidian.json` + YAML + callouts | ❌ Closed cloud | ❌ Manual copy only | ⚠️ App-managed notes |
-| **Independent Split Chat/STT (17 Presets) + Zero-CORS Discovery** | ✅ Any STT + any LLM + live model fetch | ❌ Managed cloud | ⚠️ Fixed local Whisper + LLM | ⚠️ Limited presets |
+| **Independent Split Chat/STT (21 Presets) + 1-Click Local Whisper** | ✅ Any STT + any LLM + hardware-aware installer | ❌ Managed cloud | ⚠️ Fixed local Whisper + LLM | ⚠️ Limited presets |
 | **0 B Temporary Audio Retained** | ✅ Auto-deleted on save | ❌ Cloud processed | ❌ Keeps recordings | ⚠️ Configurable |
 | **Global Action Items Hub + 9-Format Import + Crash Recovery** | ✅ All built in | ❌ No import / local hub | ❌ Basic notes list | ⚠️ Partial |
 | **9 Ready-to-Paste Transforms & 8 Exports (incl. Jira / Linear & SRT)** | ✅ 9 transforms + 8 exports | ⚠️ Templates only | ❌ Basic export | ⚠️ Limited exports |
@@ -99,7 +99,7 @@ MeetBrief is built so you do not have to trust a third-party meeting cloud or ke
 - **Imported files are never touched:** Audio files you drag in or import from outside `~/.meetbrief/recordings/` are kept where they are.
 - **No MeetBrief backend or accounts:** There is no cloud storage, login, or telemetry. Notes live as plain Markdown files in `~/.meetbrief/notes/`.
 - **Bring Your Own Key (BYOK):** Use your own cloud API keys directly — requests go only to the provider you choose.
-- **100% offline option:** Pair Ollama, LM Studio, llama.cpp, or Jan with Local Whisper (`faster-whisper` / Speaches) so audio and text never leave your machine.
+- **100% offline option (1-click setup):** Use the **Hardware-Aware One-Click Local Whisper Installer** in Settings — it scans your CPU, RAM, and NVIDIA/Apple GPU, picks the best Whisper model for your machine, installs and starts it locally with zero terminal commands, and wires it into MeetBrief automatically. Pair with Ollama, LM Studio, llama.cpp, or Jan so audio and text never leave your machine.
 - **Recording consent:** Recording laws vary by jurisdiction (including KVKK, GDPR, and two-party/all-party consent rules). Always inform meeting participants and obtain consent before starting a recording.
 
 ---
@@ -134,7 +134,7 @@ MeetBrief is built so you do not have to trust a third-party meeting cloud or ke
 
 ## Installation
 
-This source tree is **v0.3.0**. Download the latest published installers from [GitHub Releases](https://github.com/metsanchez/MeetBrief/releases) — **Apple Silicon (`aarch64.dmg`)**, **Intel (`x64.dmg`)**, **Windows (`.exe` / `.msi`)**, and **Linux (`.AppImage` / `.deb` / `.rpm`)** — or build from source. The newest published release at the time of writing is **v0.2.2**, which already ships all of those installers:
+This source tree is **v0.4.0**. Download the latest published installers from [GitHub Releases](https://github.com/metsanchez/MeetBrief/releases) — **Apple Silicon (`aarch64.dmg`)**, **Intel (`x64.dmg`)**, **Windows (`.exe` / `.msi`)**, and **Linux (`.AppImage` / `.deb` / `.rpm`)** — or build from source. The newest published release at the time of writing is **v0.2.2**, which already ships all of those installers:
 
 ```bash
 git clone https://github.com/metsanchez/MeetBrief.git
@@ -148,7 +148,7 @@ Run in development mode:
 npm run tauri dev
 ```
 
-Build the desktop installer (unsigned v0.3.0):
+Build the desktop installer (unsigned v0.4.0):
 
 ```bash
 npm run tauri build
@@ -158,7 +158,7 @@ Installers are generated under `src-tauri/target/release/bundle/`.
 
 ### First-Launch Note (Unsigned Beta)
 
-Because published beta builds and local v0.3.0 builds are unsigned, your OS may show a security prompt on first launch:
+Because published beta builds and local v0.4.0 builds are unsigned, your OS may show a security prompt on first launch:
 
 - **Windows (SmartScreen):** Click **More info** -> **Run anyway**.
 - **macOS (Gatekeeper — Apple Silicon & Intel):** After moving MeetBrief to `/Applications`, clear the quarantine attribute in Terminal:
@@ -198,7 +198,7 @@ cargo test --manifest-path src-tauri/Cargo.toml --lib
 
 ## AI Providers
 
-MeetBrief includes **17 built-in presets** and is **model-agnostic**: Settings fetches the live model list from every selected provider, so you pick from whatever is available on your account or machine. Local providers start with an empty model field until that list loads. From **Settings -> AI & Providers (API)** you can also auto-discover running local servers (`Ollama`, `LM Studio`, `llama.cpp`, `Jan`, `Local Whisper`) via native Rust loopback probing (no `OLLAMA_ORIGINS=*` CORS hack required on Windows).
+MeetBrief includes **21 built-in presets** and is **model-agnostic**: Settings fetches the live model list from every selected provider, so you pick from whatever is available on your account or machine. Local providers start with an empty model field until that list loads. From **Settings -> AI & Providers (API)** you can also use the **Hardware-Aware One-Click Local Whisper Setup** (scans CPU, RAM, and NVIDIA/Apple GPU, recommends the ideal model, installs & starts it locally with zero terminal commands) and auto-discover running local servers (`Ollama`, `LM Studio`, `llama.cpp`, `Jan`, `Local Whisper`) via native Rust loopback probing (no `OLLAMA_ORIGINS=*` CORS hack required on Windows).
 
 ### Cloud Providers
 
@@ -210,7 +210,11 @@ MeetBrief includes **17 built-in presets** and is **model-agnostic**: Settings f
 | **OpenRouter** | ✅ | ✅* | Any model on your OpenRouter account (auto-fetched live) |
 | **Groq** | ✅ | ✅ | Any available chat & Whisper model (auto-fetched live) |
 | **DeepSeek** | ✅ | — | Any available model (auto-fetched live, `<think>` stripped) |
-| **Mistral AI** | ✅ | — | Any available model (auto-fetched live) |
+| **ElevenLabs** | — | ✅ | Scribe v2/v1 (auto-fetched live) |
+| **Deepgram** | — | ✅ | Nova-3 / any available model (auto-fetched live) |
+| **AssemblyAI** | — | ✅ | Universal / async polling STT (auto-fetched live) |
+| **Fireworks AI** | ✅ | ✅ | Any available LLM & Whisper v3 Turbo model (auto-fetched live) |
+| **Mistral AI** | ✅ | ✅ | Any available chat & Voxtral STT model (auto-fetched live) |
 | **Together AI** | ✅ | ✅ | Any available chat & Whisper model (auto-fetched live) |
 | **xAI (Grok)** | ✅ | — | Any available Grok model (auto-fetched live) |
 | **Azure OpenAI** | ✅ | ✅ | Any deployment URL & `api-version` |
@@ -252,7 +256,7 @@ On Windows, detection uses native Win32 `ToolHelp` + `EnumWindows` + `GetWindowT
 flowchart LR
     A["Audio Capture (Rust / cpal)"] --> B["Temp WAV Chunks (~/.meetbrief/recordings)"]
     B --> C["STT Client (Cloud or Local Whisper)"]
-    C --> D["Chat Client (17 Cloud & Local LLMs)"]
+    C --> D["Chat Client (21 Cloud & Local LLMs)"]
     D --> E["Markdown Notes (~/.meetbrief/notes)"]
     E --> F["Auto-Delete Temp Audio (0 B Left)"]
     E --> G["Reader, Transforms & AI Chat"]

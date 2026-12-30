@@ -303,7 +303,7 @@ const NON_CHAT_MODEL_RE =
   /(?:^|[-_/:.])(embedding|text-embedding|imagen|veo|aqa|tts|whisper|transcribe|moderation|omni-moderation|dall-e|rerank|babbage|davinci)(?:$|[-_/:.])|realtime/i;
 
 const TRANSCRIPTION_MODEL_RE =
-  /(transcribe|whisper|large-v3-turbo|large-v3|distil-whisper)/i;
+  /(transcribe|whisper|voxtral|large-v3-turbo|large-v3|distil-whisper)/i;
 
 const LOCAL_STT_FALLBACK_RE = /(medium|small|base|tiny)/i;
 
@@ -411,13 +411,55 @@ export function filterAndRankModelsForRole(
       return [...base].sort((a, b) => scoreGeminiModel(b) - scoreGeminiModel(a) || a.localeCompare(b));
     }
 
+    if (pid === "elevenlabs") {
+      const rankEleven = (x: string) => {
+        const l = x.toLowerCase();
+        if (l === "scribe_v2") return 100;
+        if (l === "scribe_v1") return 90;
+        if (l.startsWith("scribe")) return 80;
+        return 10;
+      };
+      const scribes = cleaned.filter((id) => id.toLowerCase().includes("scribe"));
+      const base = scribes.length > 0 ? scribes : cleaned;
+      return [...base].sort((a, b) => rankEleven(b) - rankEleven(a) || a.localeCompare(b));
+    }
+
+    if (pid === "deepgram") {
+      const rankDg = (x: string) => {
+        const l = x.toLowerCase();
+        if (l === "nova-3") return 100;
+        if (l.startsWith("nova-3")) return 95;
+        if (l === "nova-2") return 85;
+        if (l.startsWith("nova-2")) return 80;
+        if (l.includes("whisper")) return 60;
+        return 40;
+      };
+      return [...cleaned].sort((a, b) => rankDg(b) - rankDg(a) || a.localeCompare(b));
+    }
+
+    if (pid === "assemblyai") {
+      const order = ["universal", "slam-1", "best", "nano"];
+      const rankAai = (x: string) => {
+        const idx = order.indexOf(x.toLowerCase());
+        return idx === -1 ? 0 : 100 - idx;
+      };
+      return [...cleaned].sort((a, b) => rankAai(b) - rankAai(a) || a.localeCompare(b));
+    }
+
     const sttMatches = cleaned.filter((id) => TRANSCRIPTION_MODEL_RE.test(id));
     if (sttMatches.length > 0) {
       return [...sttMatches].sort((a, b) => {
         const rank = (x: string) => {
           const l = x.toLowerCase();
+          if (l === "voxtral-mini-latest") return 110;
+          if (l === "voxtral-small-latest") return 106;
+          if (l.startsWith("voxtral-mini")) return 103;
+          if (l.startsWith("voxtral-small")) return 101;
+          if (l.includes("voxtral")) return 99;
+          if (l.includes("whisper-v3-turbo")) return 100;
           if (l.includes("large-v3-turbo")) return 100;
           if (l.includes("gpt-4o-transcribe")) return 95;
+          if (l.includes("whisper-v3")) return 90;
           if (l.includes("large-v3")) return 90;
           if (l.includes("whisper-1")) return 85;
           if (l.includes("distil-whisper")) return 80;
@@ -906,12 +948,53 @@ export interface FetchProviderModelsResult {
   error?: string;
 }
 
+const CURATED_ELEVENLABS_STT_MODELS = ["scribe_v2", "scribe_v1"];
+const CURATED_DEEPGRAM_STT_MODELS = [
+  "nova-3",
+  "nova-3-general",
+  "nova-2",
+  "nova-2-meeting",
+  "whisper-large",
+];
+const CURATED_ASSEMBLYAI_STT_MODELS = ["universal", "slam-1", "best", "nano"];
+const CURATED_FIREWORKS_STT_MODELS = ["whisper-v3-turbo", "whisper-v3"];
+
+function extractElevenLabsScribeIds(payload: unknown): string[] {
+  const rawList = Array.isArray(payload)
+    ? payload
+    : payload && typeof payload === "object" && Array.isArray((payload as { data?: unknown }).data)
+      ? (payload as { data: unknown[] }).data
+      : payload && typeof payload === "object" && Array.isArray((payload as { models?: unknown }).models)
+        ? (payload as { models: unknown[] }).models
+        : [];
+
+  const extracted: string[] = [];
+  for (const item of rawList) {
+    if (typeof item === "string") {
+      if (item.toLowerCase().includes("scribe")) extracted.push(item.trim());
+    } else if (item && typeof item === "object") {
+      const obj = item as { model_id?: unknown; id?: unknown };
+      const id =
+        typeof obj.model_id === "string"
+          ? obj.model_id.trim()
+          : typeof obj.id === "string"
+            ? obj.id.trim()
+            : "";
+      if (id && id.toLowerCase().includes("scribe")) {
+        extracted.push(id);
+      }
+    }
+  }
+  return extracted;
+}
+
 export async function fetchProviderModelsDetailed(
   config: FetchProviderModelsConfig,
   fetchImpl?: typeof fetch
 ): Promise<FetchProviderModelsResult> {
   const resolvedFetch = resolveDefaultFetch(fetchImpl);
   const pid = config.providerId ?? "openai";
+  const normalizedPid = pid.toLowerCase();
   const applyRole = (raw: string[]): string[] =>
     config.role ? filterAndRankModelsForRole(raw, pid, config.role) : raw;
 
@@ -988,6 +1071,135 @@ export async function fetchProviderModelsDetailed(
       azureApiVersion: config.azureApiVersion,
     });
 
+    if (normalizedPid === "elevenlabs") {
+      if (!config.apiKey.trim()) {
+        return { models: [...CURATED_ELEVENLABS_STT_MODELS] };
+      }
+      const base = (resolved.transcriptionUrl ?? resolved.chatUrl).replace(
+        /\/speech-to-text\/?$/,
+        ""
+      );
+      const response = await fetchWithTimeout(
+        `${stripTrailingSlash(base || "https://api.elevenlabs.io/v1")}/models`,
+        {
+          method: "GET",
+          headers: {
+            ...resolved.headers,
+            Accept: "application/json",
+          },
+        },
+        resolvedFetch,
+        MODEL_FETCH_TIMEOUT_MS
+      );
+      if (!response) {
+        return {
+          models: [],
+          error: "Sağlayıcıdan yanıt alınamadı (zaman aşımı veya ağ hatası).",
+        };
+      }
+      if (response.status === 401 || response.status === 403) {
+        return {
+          models: [],
+          error: `Kimlik doğrulama başarısız (${response.status}). API anahtarını kontrol edin.`,
+        };
+      }
+      if (response.ok) {
+        try {
+          const json = await response.json();
+          const discovered = extractElevenLabsScribeIds(json);
+          const merged = Array.from(
+            new Set([...CURATED_ELEVENLABS_STT_MODELS, ...discovered])
+          );
+          return {
+            models: filterAndRankModelsForRole(merged, "elevenlabs", "transcription"),
+          };
+        } catch {
+          return { models: [...CURATED_ELEVENLABS_STT_MODELS] };
+        }
+      }
+      return { models: [...CURATED_ELEVENLABS_STT_MODELS] };
+    }
+
+    if (normalizedPid === "deepgram") {
+      if (config.apiKey.trim()) {
+        const base = (resolved.transcriptionUrl ?? resolved.chatUrl).replace(
+          /\/listen\/?$/,
+          ""
+        );
+        const response = await fetchWithTimeout(
+          `${stripTrailingSlash(base || "https://api.deepgram.com/v1")}/projects`,
+          {
+            method: "GET",
+            headers: {
+              ...resolved.headers,
+              Accept: "application/json",
+            },
+          },
+          resolvedFetch,
+          MODEL_FETCH_TIMEOUT_MS
+        );
+        if (!response) {
+          return {
+            models: [],
+            error: "Sağlayıcıdan yanıt alınamadı (zaman aşımı veya ağ hatası).",
+          };
+        }
+        if (!response.ok) {
+          if (response.status === 401 || response.status === 403) {
+            return {
+              models: [],
+              error: `Kimlik doğrulama başarısız (${response.status}). API anahtarını kontrol edin.`,
+            };
+          }
+          return {
+            models: [],
+            error: `Model listesi alınamadı (HTTP ${response.status}).`,
+          };
+        }
+      }
+      return { models: [...CURATED_DEEPGRAM_STT_MODELS] };
+    }
+
+    if (normalizedPid === "assemblyai") {
+      if (config.apiKey.trim()) {
+        const base = (resolved.transcriptionUrl ?? resolved.chatUrl).replace(
+          /\/transcript\/?$/,
+          ""
+        );
+        const response = await fetchWithTimeout(
+          `${stripTrailingSlash(base || "https://api.assemblyai.com/v2")}/transcript?limit=1`,
+          {
+            method: "GET",
+            headers: {
+              ...resolved.headers,
+              Accept: "application/json",
+            },
+          },
+          resolvedFetch,
+          MODEL_FETCH_TIMEOUT_MS
+        );
+        if (!response) {
+          return {
+            models: [],
+            error: "Sağlayıcıdan yanıt alınamadı (zaman aşımı veya ağ hatası).",
+          };
+        }
+        if (!response.ok) {
+          if (response.status === 401 || response.status === 403) {
+            return {
+              models: [],
+              error: `Kimlik doğrulama başarısız (${response.status}). API anahtarını kontrol edin.`,
+            };
+          }
+          return {
+            models: [],
+            error: `Model listesi alınamadı (HTTP ${response.status}).`,
+          };
+        }
+      }
+      return { models: [...CURATED_ASSEMBLYAI_STT_MODELS] };
+    }
+
     const modelsUrl = deriveModelsUrl(resolved.chatUrl, resolved.adapter);
     const response = await fetchWithTimeout(
       modelsUrl,
@@ -1019,6 +1231,14 @@ export async function fetchProviderModelsDetailed(
 
     const json = await response.json();
     const ids = extractOpenAIModelIds(json, pid);
+    if (normalizedPid === "fireworks" && config.role === "transcription") {
+      const hasWhisper = ids.some((id) => TRANSCRIPTION_MODEL_RE.test(id));
+      return {
+        models: hasWhisper
+          ? applyRole(ids)
+          : [...CURATED_FIREWORKS_STT_MODELS],
+      };
+    }
     if (ids.length > 0) return { models: applyRole(ids) };
     const ollamaNames = extractOllamaModelNames(json);
     return { models: applyRole(ollamaNames) };

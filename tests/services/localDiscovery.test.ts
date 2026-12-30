@@ -466,4 +466,106 @@ describe("localDiscovery service", () => {
     expect(netErrRes.models).toEqual([]);
     expect(netErrRes.error).toContain("yanıt alınamadı");
   });
+
+  it("discovers models for ElevenLabs, Deepgram, AssemblyAI, Fireworks STT, and ranks Mistral Voxtral for transcription", async () => {
+    // ElevenLabs: probes /v1/models with xi-api-key and merges scribe* models
+    const elFetch = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      expect(String(input)).toBe("https://api.elevenlabs.io/v1/models");
+      expect((init?.headers as Record<string, string>)["xi-api-key"]).toBe("xi-key");
+      return jsonResponse([
+        { model_id: "eleven_multilingual_v2" },
+        { model_id: "scribe_v1" },
+        { model_id: "scribe_v2" },
+        { model_id: "scribe_v2_realtime" },
+      ]);
+    }) as unknown as typeof fetch;
+    const elRes = await fetchProviderModelsDetailed(
+      { providerId: "elevenlabs", apiKey: "xi-key", role: "transcription" },
+      elFetch
+    );
+    expect(elRes.error).toBeUndefined();
+    expect(elRes.models).toEqual(["scribe_v2", "scribe_v1", "scribe_v2_realtime"]);
+
+    // Deepgram: validates via /v1/projects with Token auth and handles 401
+    const dgOkFetch = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      expect(String(input)).toBe("https://api.deepgram.com/v1/projects");
+      expect((init?.headers as Record<string, string>).Authorization).toBe("Token dg-key");
+      return jsonResponse({ projects: [{ project_id: "p1" }] });
+    }) as unknown as typeof fetch;
+    const dgOk = await fetchProviderModelsDetailed(
+      { providerId: "deepgram", apiKey: "dg-key", role: "transcription" },
+      dgOkFetch
+    );
+    expect(dgOk.models).toEqual([
+      "nova-3",
+      "nova-3-general",
+      "nova-2",
+      "nova-2-meeting",
+      "whisper-large",
+    ]);
+
+    const dgBadFetch = vi.fn(async () => jsonResponse({}, 401)) as unknown as typeof fetch;
+    const dgBad = await fetchProviderModelsDetailed(
+      { providerId: "deepgram", apiKey: "bad", role: "transcription" },
+      dgBadFetch
+    );
+    expect(dgBad.models).toEqual([]);
+    expect(dgBad.error).toContain("401");
+
+    // AssemblyAI: validates via /v2/transcript?limit=1 with raw Authorization and handles 401
+    const aaiOkFetch = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      expect(String(input)).toBe("https://api.assemblyai.com/v2/transcript?limit=1");
+      expect((init?.headers as Record<string, string>).Authorization).toBe("aai-key");
+      return jsonResponse({ transcripts: [] });
+    }) as unknown as typeof fetch;
+    const aaiOk = await fetchProviderModelsDetailed(
+      { providerId: "assemblyai", apiKey: "aai-key", role: "transcription" },
+      aaiOkFetch
+    );
+    expect(aaiOk.models).toEqual(["universal", "slam-1", "best", "nano"]);
+
+    const aaiBadFetch = vi.fn(async () => jsonResponse({}, 401)) as unknown as typeof fetch;
+    const aaiBad = await fetchProviderModelsDetailed(
+      { providerId: "assemblyai", apiKey: "bad", role: "transcription" },
+      aaiBadFetch
+    );
+    expect(aaiBad.models).toEqual([]);
+    expect(aaiBad.error).toContain("401");
+
+    // Fireworks transcription role: prioritizes whisper-v3-turbo, whisper-v3 (even if /models omits them)
+    const fwLlmOnlyFetch = vi.fn(async () =>
+      jsonResponse({ data: [{ id: "accounts/fireworks/models/llama-v3p3-70b-instruct" }] })
+    ) as unknown as typeof fetch;
+    const fwRes = await fetchProviderModelsDetailed(
+      { providerId: "fireworks", apiKey: "fw-key", role: "transcription" },
+      fwLlmOnlyFetch
+    );
+    expect(fwRes.models).toEqual(["whisper-v3-turbo", "whisper-v3"]);
+
+    expect(
+      filterAndRankModelsForRole(
+        ["whisper-v3", "accounts/fireworks/models/llama-v3p3-70b-instruct", "whisper-v3-turbo"],
+        "fireworks",
+        "transcription"
+      )
+    ).toEqual(["whisper-v3-turbo", "whisper-v3"]);
+
+    // Mistral transcription role: prioritizes voxtral* models
+    expect(
+      filterAndRankModelsForRole(
+        [
+          "mistral-large-latest",
+          "voxtral-small-2507",
+          "voxtral-mini-2507",
+          "voxtral-mini-latest",
+        ],
+        "mistral",
+        "transcription"
+      )
+    ).toEqual([
+      "voxtral-mini-latest",
+      "voxtral-mini-2507",
+      "voxtral-small-2507",
+    ]);
+  });
 });

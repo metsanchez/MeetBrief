@@ -1,11 +1,14 @@
 mod audio;
 mod commands;
+mod hardware;
 mod local_ai;
 mod tray;
+mod whisper_setup;
 
 use commands::RecorderState;
 use std::sync::{Arc, Mutex};
 use tray::TrayStateHolder;
+use whisper_setup::WhisperServerState;
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
@@ -19,6 +22,7 @@ pub fn run() {
         .plugin(tauri_plugin_notification::init())
         .manage(RecorderState(Arc::new(Mutex::new(None))))
         .manage(TrayStateHolder(Mutex::new(tray::TrayState::default())))
+        .manage(WhisperServerState::default())
         .setup(|app| {
             tray::create_tray(&app.handle())?;
             Ok(())
@@ -39,6 +43,11 @@ pub fn run() {
             commands::detect_active_meetings,
             commands::discover_local_ai_servers,
             commands::local_http_request,
+            commands::inspect_local_hardware,
+            commands::get_local_whisper_status,
+            commands::install_local_whisper_model,
+            commands::start_local_whisper,
+            commands::stop_local_whisper,
             commands::update_tray_state,
         ])
         .run(tauri::generate_context!())

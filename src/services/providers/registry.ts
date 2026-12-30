@@ -81,6 +81,14 @@ function buildAuthHeaders(
       const header = preset.auth.headerName ?? "api-key";
       return { [header]: key, ...extraHeaders };
     }
+    case "token": {
+      const header = preset.auth.headerName ?? "Authorization";
+      return { [header]: `Token ${key}`, ...extraHeaders };
+    }
+    case "raw": {
+      const header = preset.auth.headerName ?? "Authorization";
+      return { [header]: key, ...extraHeaders };
+    }
     case "none":
       return key ? { Authorization: `Bearer ${key}`, ...extraHeaders } : extraHeaders;
     default:
@@ -113,6 +121,13 @@ export function resolveProviderEndpoints(
     );
   }
 
+  const chatModel =
+    config.chatModel?.trim() || preset.defaultModels.chat;
+  const transcriptionModel =
+    config.transcriptionModel?.trim() ||
+    preset.defaultModels.transcription ||
+    null;
+
   let chatUrl: string;
   let transcriptionUrl: string | null = null;
 
@@ -121,6 +136,21 @@ export function resolveProviderEndpoints(
       ? stripTrailingSlash(base)
       : joinUrl(base, "/v1/messages");
     transcriptionUrl = null;
+  } else if (preset.adapter === "elevenlabs-stt") {
+    transcriptionUrl = base.includes("/speech-to-text")
+      ? stripTrailingSlash(base)
+      : joinUrl(base, "/speech-to-text");
+    chatUrl = transcriptionUrl;
+  } else if (preset.adapter === "deepgram-stt") {
+    transcriptionUrl = base.includes("/listen")
+      ? stripTrailingSlash(base)
+      : joinUrl(base, "/listen");
+    chatUrl = transcriptionUrl;
+  } else if (preset.adapter === "assemblyai-stt") {
+    transcriptionUrl = base.includes("/transcript")
+      ? stripTrailingSlash(base)
+      : joinUrl(base, "/transcript");
+    chatUrl = transcriptionUrl;
   } else if (preset.urlMode === "chat-completions") {
     chatUrl = stripTrailingSlash(base);
     transcriptionUrl = preset.capabilities.transcription
@@ -137,11 +167,22 @@ export function resolveProviderEndpoints(
         : null;
     } else {
       chatUrl = joinUrl(base, "chat/completions");
-      transcriptionUrl = preset.capabilities.transcription
-        ? preset.id === "gemini"
-          ? chatUrl
-          : joinUrl(base, "audio/transcriptions")
-        : null;
+      if (preset.id === "fireworks") {
+        if (stripTrailingSlash(base) === stripTrailingSlash(preset.baseUrl)) {
+          const isTurbo = (transcriptionModel ?? "").toLowerCase().includes("turbo");
+          transcriptionUrl = isTurbo
+            ? "https://audio-turbo.us-virginia-1.direct.fireworks.ai/v1/audio/transcriptions"
+            : "https://audio-prod.us-virginia-1.direct.fireworks.ai/v1/audio/transcriptions";
+        } else {
+          transcriptionUrl = joinUrl(base, "audio/transcriptions");
+        }
+      } else {
+        transcriptionUrl = preset.capabilities.transcription
+          ? preset.id === "gemini"
+            ? chatUrl
+            : joinUrl(base, "audio/transcriptions")
+          : null;
+      }
     }
   }
 
@@ -152,13 +193,6 @@ export function resolveProviderEndpoints(
       transcriptionUrl = withApiVersion(transcriptionUrl, version);
     }
   }
-
-  const chatModel =
-    config.chatModel?.trim() || preset.defaultModels.chat;
-  const transcriptionModel =
-    config.transcriptionModel?.trim() ||
-    preset.defaultModels.transcription ||
-    null;
 
   return {
     preset,
@@ -352,6 +386,27 @@ function deriveProbeUrl(resolved: ResolvedProviderEndpoints): string {
   if (resolved.adapter === "anthropic-messages") {
     const base = resolved.chatUrl.replace(/\/v1\/messages\/?$/, "");
     return joinUrl(base || "https://api.anthropic.com", "/v1/models");
+  }
+  if (resolved.adapter === "elevenlabs-stt") {
+    const base = (resolved.transcriptionUrl ?? resolved.chatUrl).replace(
+      /\/speech-to-text\/?$/,
+      ""
+    );
+    return joinUrl(base || "https://api.elevenlabs.io/v1", "/user");
+  }
+  if (resolved.adapter === "deepgram-stt") {
+    const base = (resolved.transcriptionUrl ?? resolved.chatUrl).replace(
+      /\/listen\/?$/,
+      ""
+    );
+    return joinUrl(base || "https://api.deepgram.com/v1", "/projects");
+  }
+  if (resolved.adapter === "assemblyai-stt") {
+    const base = (resolved.transcriptionUrl ?? resolved.chatUrl).replace(
+      /\/transcript\/?$/,
+      ""
+    );
+    return joinUrl(base || "https://api.assemblyai.com/v2", "/transcript?limit=1");
   }
 
   // chatUrl .../chat/completions(?api-version=...) → .../models(?api-version=...)

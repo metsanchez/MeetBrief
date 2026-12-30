@@ -569,6 +569,10 @@
                           <p class="sc-meeting-sub" data-i18n="showcase.setSub">Automatically find Ollama, LM Studio, llama.cpp, Jan, or Local Whisper / Speaches servers and connect in one click.</p>
                           <button type="button" class="sc-ghost-btn sc-scan-btn" id="sc-scan-btn" data-i18n="showcase.scanBtn">Scan Local Servers</button>
                         </div>
+                        <div class="sc-discovery sc-whisper-setup" id="sc-whisper-setup">
+                          <div class="sc-meeting-name" data-i18n="showcase.whisperSetupTitle">Hardware-Aware One-Click Local Whisper</div>
+                          <p class="sc-meeting-sub" data-i18n="showcase.whisperSetupSub">Scans your CPU, RAM, and NVIDIA/Apple GPU, recommends the ideal Whisper model for your machine, installs and starts it locally in one click, and wires it into MeetBrief automatically — zero terminal commands.</p>
+                        </div>
                         <div class="sc-set-field">
                           <label class="sc-label" for="sc-provider" data-i18n="showcase.providerLabel">Provider</label>
                           <select id="sc-provider">
@@ -771,7 +775,7 @@
           <div class="section-intro">
             <h2 data-i18n="providers.title">Use separate models for notes and transcription</h2>
             <p data-i18n="providers.lead">
-              17 built-in local and cloud presets let you pair any speech engine with any note-writing LLM, with live model lists fetched directly from your active provider. Default below is 100% offline.
+              21 built-in local and cloud presets let you pair any speech engine with any note-writing LLM, with live model lists fetched directly from your active provider. Default below is 100% offline.
             </p>
           </div>
 
@@ -803,6 +807,7 @@
                   <option value="groq" data-opt-key="chat.groq">Groq (any model · auto-fetched)</option>
                   <option value="deepseek" data-opt-key="chat.deepseek">DeepSeek (any model · auto-fetched)</option>
                   <option value="mistral" data-opt-key="chat.mistral">Mistral AI (any model · auto-fetched)</option>
+                  <option value="fireworks" data-opt-key="chat.fireworks">Fireworks AI (any model · auto-fetched)</option>
                   <option value="together" data-opt-key="chat.together">Together AI (any model · auto-fetched)</option>
                   <option value="xai" data-opt-key="chat.xai">xAI (any Grok model · auto-fetched)</option>
                   <option value="azure-openai" data-opt-key="chat.azure-openai">Azure OpenAI (any deployment)</option>
@@ -814,6 +819,11 @@
                 <label for="stt-provider-select" data-i18n="providers.sttLabel">Transcription (STT)</label>
                 <select id="stt-provider-select">
                   <option value="local-whisper" selected data-opt-key="stt.local-whisper">Local Whisper / Speaches (any Whisper model)</option>
+                  <option value="elevenlabs" data-opt-key="stt.elevenlabs">ElevenLabs Scribe (auto-fetched)</option>
+                  <option value="deepgram" data-opt-key="stt.deepgram">Deepgram Nova-3 (auto-fetched)</option>
+                  <option value="assemblyai" data-opt-key="stt.assemblyai">AssemblyAI Universal (auto-fetched)</option>
+                  <option value="mistral" data-opt-key="stt.mistral">Mistral Voxtral (auto-fetched)</option>
+                  <option value="fireworks" data-opt-key="stt.fireworks">Fireworks Whisper (auto-fetched)</option>
                   <option value="groq" data-opt-key="stt.groq">Groq (Whisper · auto-fetched)</option>
                   <option value="openai" data-opt-key="stt.openai">OpenAI (STT · auto-fetched)</option>
                   <option value="gemini" data-opt-key="stt.gemini">Google Gemini (Audio · auto-fetched)</option>
@@ -885,7 +895,7 @@
                 </tr>
                 <tr>
                   <th scope="row" data-i18n="compare.r3Label">Split Chat + STT models</th>
-                  <td class="col-meetbrief" data-i18n="compare.r3Mb">17 local &amp; cloud presets + live model fetch</td>
+                  <td class="col-meetbrief" data-i18n="compare.r3Mb">21 local &amp; cloud presets + 1-click Local Whisper</td>
                   <td data-i18n="compare.r3Granola">Managed cloud models</td>
                   <td data-i18n="compare.r3Meetily">Local Whisper + selected LLM</td>
                   <td data-i18n="compare.r3Hypr">Local or BYOK endpoints</td>
@@ -1077,8 +1087,8 @@
             <h2 data-i18n="features.title">Built for real meetings, not demos</h2>
             <dl class="feature-list">
               <div>
-                <dt data-i18n="features.f1Title">Zero-CORS local discovery &amp; auto-fetch models</dt>
-                <dd data-i18n="features.f1Desc">Rust probes local Ollama (no OLLAMA_ORIGINS=* needed on Windows), LM Studio, llama.cpp, Jan, and Whisper directly over loopback, fetches live model lists, and strips reasoning &lt;think&gt; tags from reasoning models.</dd>
+                <dt data-i18n="features.f1Title">Hardware-aware 1-click Local Whisper &amp; zero-CORS discovery</dt>
+                <dd data-i18n="features.f1Desc">Scans CPU, RAM, and NVIDIA/Apple GPU to recommend and install Local Whisper in one click with zero terminal commands. Rust also probes Ollama (no OLLAMA_ORIGINS=* needed on Windows), LM Studio, llama.cpp, and Jan over loopback, fetches live model lists, and strips &lt;think&gt; tags.</dd>
               </div>
               <div>
                 <dt data-i18n="features.f2Title">Native Obsidian Vault auto-detection &amp; 8 exports</dt>

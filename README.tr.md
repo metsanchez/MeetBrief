@@ -7,7 +7,7 @@
   <br />
 
   <p>
-    <strong>Doğrudan Obsidian Vault otomatik algılama ve tek tıkla eşitleme, 17 bulut ve yerel AI sağlayıcısında bağımsız ayrık Chat/STT yönlendirmesi, CORS ayarı gerektirmeyen Ollama/Whisper keşfi, canlı model seçici, tek tıkla şablon dönüştürme, 8 dışa aktarma biçimi ve işlem sonrası otomatik ses temizleme (diskte 0 B kalır) sunan %100 ücretsiz MIT masaüstü toplantı stüdyosu.</strong>
+    <strong>Doğrudan Obsidian Vault otomatik algılama ve tek tıkla eşitleme, 21 bulut ve yerel AI sağlayıcısında bağımsız ayrık Chat/STT yönlendirmesi, donanım algılayan tek tıkla Yerel Whisper kurulumu, CORS ayarı gerektirmeyen Ollama/Whisper keşfi, canlı model seçici, tek tıkla şablon dönüştürme, 8 dışa aktarma biçimi ve işlem sonrası otomatik ses temizleme (diskte 0 B kalır) sunan %100 ücretsiz MIT masaüstü toplantı stüdyosu.</strong>
   </p>
 
   <p>
@@ -69,7 +69,7 @@
 ## Neden MeetBrief?
 
 - **Doğrudan Obsidian Vault otomatik algılama ve tek tıkla eşitleme:** Windows, macOS ve Linux'taki yerel Obsidian vault klasörlerinizi (`obsidian.json`) otomatik algılar; temiz YAML frontmatter, Obsidian vurgu kutuları (`> [!abstract]`, `> [!todo]`, `> [!success]`) ve tıklanabilir `- [ ]` görevleriyle doğrudan `.md` dosyası yazar — geçici WAV parçaları not kaydedildiği anda otomatik silinir (`0 B` kalır).
-- **CORS ayarı gerektirmeyen yerel keşif ve canlı model seçici:** İstediğiniz konuşma tanıma motorunu (Yerel Whisper, Groq, OpenAI, Gemini, Together, Azure) **17 hazır sağlayıcı** arasından dilediğiniz LLM ile eşleştirin. Yerel Ollama, Windows'ta `OLLAMA_ORIGINS=*` ayarı olmadan çalışır. Ayarlar, seçili sağlayıcıdaki güncel model listesini çeker; yerel sunucularda kurulu olan model neyse onu kullanırsınız. Akıl yürütme modellerinin `<think>` etiketleri çıktıdan temizlenir.
+- **Donanım algılayan tek tıkla Yerel Whisper kurulumu ve CORS'suz keşif:** İstediğiniz konuşma tanıma motorunu (Yerel Whisper, ElevenLabs Scribe, Deepgram Nova-3, AssemblyAI Universal, Mistral Voxtral, Fireworks Whisper, Groq, OpenAI, Gemini, Together, Azure) **21 hazır sağlayıcı** arasından dilediğiniz LLM ile eşleştirin. Ayarlar ekranı işlemcinizi, belleğinizi (RAM) ve NVIDIA/Apple GPU donanımınızı tarar, en uygun Whisper modelini önerir ve terminal komutu gerektirmeden tek tıkla indirip başlatır. Yerel Ollama, Windows'ta `OLLAMA_ORIGINS=*` ayarı olmadan çalışır. Akıl yürütme modellerinin `<think>` etiketleri çıktıdan temizlenir.
 - **9 not analiz şablonu + 9 tek tık dönüştürme + 8 dışa aktarma:** **9 yerleşik analiz şablonundan** (`Genel`, `Detaylı Not`, `Ana noktalar`, `Standup`, `Planlama`, `Retrospektif`, `1:1`, `Müşteri`, `Teknik İnceleme`) birini seçin veya kendi şablonunuzu ekleyin. Bitmiş notu **9 tek tık dönüştürmeyle** (`Slack / Teams` mrkdwn, `Jira / Linear`, `Takip E-postası`, `Yönetici Özeti`, `Önemli Noktalar`, `Detaylı Analiz`, `Müşteri Özeti`, `İngilizceye Çevir`, `Türkçeye Çevir`) hedef biçime alın. Çıktı doğrudan işin kendisiyle başlar. Temizleyici, **İngilizceye Çevir** ve **Türkçeye Çevir** dahil her dönüştürmede sohbet havasındaki giriş ve kapanış cümlelerini alır; notun Markdown yapısına dokunmaz. **8 biçimde** dışa aktarın.
 - **%100 ücretsiz MIT, tam EN / TR masaüstü arayüzü:** Tüm toplantılardaki görevleri toplayan **Görevler Merkezi**, **9 formatta ses dosyası içe aktarma**, **yarım kalan kayıt kurtarma** ve anlık İngilizce/Türkçe arayüz geçişi içerir — Pro ödeme duvarı veya toplantıya katılan bot yoktur.
 
@@ -82,7 +82,7 @@
 | **Lisans ve Ücret** | **%100 Ücretsiz MIT (Pro duvarı yok)** | Kapalı kaynak ($18/ay+) | Açık kaynak + ücretli Pro | Açık kaynak (AGPL/Pro) |
 | **Toplantı Botu Yok** | ✅ Yerel masaüstü | ✅ Yerel masaüstü | ✅ Yerel masaüstü | ✅ Yerel masaüstü |
 | **Obsidian Vault Otomatik Algılama ve Tek Tıkla Eşitleme** | ✅ `obsidian.json` algılar + YAML + callout | ❌ Kapalı bulut | ❌ Yalnızca manuel kopya | ⚠️ Uygulama içi depolama |
-| **Bağımsız Ayrık Chat/STT (17 Sağlayıcı) + CORS'suz Yerel Keşif** | ✅ Her STT + her LLM + canlı model çekme | ❌ Yönetilen bulut | ⚠️ Sabit yerel Whisper + LLM | ⚠️ Sınırlı seçenek |
+| **Bağımsız Ayrık Chat/STT (21 Sağlayıcı) + Tek Tıkla Yerel Whisper** | ✅ Her STT + her LLM + donanım algılayan kurulum | ❌ Yönetilen bulut | ⚠️ Sabit yerel Whisper + LLM | ⚠️ Sınırlı seçenek |
 | **Diskte 0 B Geçici Ses** | ✅ Kayıtta otomatik silinir | ❌ Bulut işleme | ❌ Ses kaydını tutar | ⚠️ Yapılandırılabilir |
 | **Görevler Merkezi + 9 Format İçe Aktarma + Kayıt Kurtarma** | ✅ Tümü yerleşik | ❌ İçe aktarma / yerel merkez yok | ❌ Temel not listesi | ⚠️ Kısmi |
 | **9 Tek Tık Dönüştürme ve 8 Dışa Aktarma (Jira / Linear ve SRT dahil)** | ✅ 9 dönüştürme + 8 dışa aktarma | ⚠️ Yalnızca şablon | ❌ Temel dışa aktarma | ⚠️ Sınırlı dışa aktarma |
@@ -99,7 +99,7 @@ MeetBrief, toplantı kayıtlarını başka bir buluta yüklemeden veya diskte b�
 - **Dışarıdan eklenen dosyalara dokunulmaz:** Sürükleyip bıraktığınız veya dosya seçiciyle eklediğiniz kendi ses dosyalarınız olduğu yerde kalır.
 - **Sunucu, hesap veya izleme yok:** MeetBrief'e ait bir arka plan servisi yoktur. Notlar düz Markdown olarak `~/.meetbrief/notes/` klasöründe durur.
 - **Kendi API anahtarınız (BYOK):** Kendi bulut API anahtarlarınızı doğrudan kullanın; istekler yalnızca seçtiğiniz sağlayıcıya gider.
-- **%100 çevrimdışı kullanım:** Ollama, LM Studio, llama.cpp veya Jan'i Yerel Whisper (`faster-whisper` / Speaches) ile eşleştirerek ses ve metni cihaz dışına hiç çıkarmadan kullanabilirsiniz.
+- **%100 çevrimdışı kullanım (tek tıkla kurulum):** Ayarlar'daki **Donanım Algılayan Tek Tıkla Yerel Whisper Kurulumu** işlemcinizi, RAM'inizi ve NVIDIA/Apple GPU'nuzu tarar, cihazınız için en uygun Whisper modelini seçer, terminal komutu gerekmeden indirip başlatır ve MeetBrief'e otomatik bağlar. Ollama, LM Studio, llama.cpp veya Jan ile eşleştirerek ses ve metni cihaz dışına hiç çıkarmadan kullanabilirsiniz.
 - **Kayıt onayı:** Ses kaydı kuralları ülkeye ve mevzuata göre değişir (KVKK, GDPR ve yerel onay yasaları). Kayda başlamadan önce katılımcıları bilgilendirin ve gerekli onayı alın.
 
 ---
@@ -134,7 +134,7 @@ MeetBrief, toplantı kayıtlarını başka bir buluta yüklemeden veya diskte b�
 
 ## Kurulum
 
-Bu kaynak ağacı **v0.3.0**. En güncel yayımlanmış kurulum paketlerini [GitHub Releases](https://github.com/metsanchez/MeetBrief/releases) sayfasından indirin — **Apple Silicon (`aarch64.dmg`)**, **Intel (`x64.dmg`)**, **Windows (`.exe` / `.msi`)** ve **Linux (`.AppImage` / `.deb` / `.rpm`)** — veya kaynaktan derleyin. Şu an yayımlanmış en yeni sürüm **v0.2.2**; Apple Silicon, Intel Mac, Windows ve Linux paketleri o sürümde de var:
+Bu kaynak ağacı **v0.4.0**. En güncel yayımlanmış kurulum paketlerini [GitHub Releases](https://github.com/metsanchez/MeetBrief/releases) sayfasından indirin — **Apple Silicon (`aarch64.dmg`)**, **Intel (`x64.dmg`)**, **Windows (`.exe` / `.msi`)** ve **Linux (`.AppImage` / `.deb` / `.rpm`)** — veya kaynaktan derleyin. Şu an yayımlanmış en yeni sürüm **v0.2.2**; Apple Silicon, Intel Mac, Windows ve Linux paketleri o sürümde de var:
 
 ```bash
 git clone https://github.com/metsanchez/MeetBrief.git
@@ -148,7 +148,7 @@ Geliştirme modunda başlatın:
 npm run tauri dev
 ```
 
-Kurulum paketi oluşturun (imzasız v0.3.0):
+Kurulum paketi oluşturun (imzasız v0.4.0):
 
 ```bash
 npm run tauri build
@@ -158,7 +158,7 @@ Paketler `src-tauri/target/release/bundle/` altında oluşur.
 
 ### İlk Açılış Notu (İmzasız Beta)
 
-Yayımlanmış beta paketleri ve yerelde derlenen v0.3.0 paketleri imzasız olduğu için ilk açılışta işletim sistemi güvenlik uyarısı gösterebilir:
+Yayımlanmış beta paketleri ve yerelde derlenen v0.4.0 paketleri imzasız olduğu için ilk açılışta işletim sistemi güvenlik uyarısı gösterebilir:
 
 - **Windows (SmartScreen):** **Ek bilgi** -> **Yine de çalıştır** seçeneğine tıklayın.
 - **macOS (Gatekeeper — Apple Silicon ve Intel):** Uygulamayı `/Applications` klasörüne taşıdıktan sonra Terminal'de karantina işaretini kaldırın:
@@ -198,7 +198,7 @@ cargo test --manifest-path src-tauri/Cargo.toml --lib
 
 ## Yapay Zeka Sağlayıcıları
 
-MeetBrief **17 hazır sağlayıcı** içerir ve **model bağımsızdır**: Ayarlar ekranı seçtiğiniz her sağlayıcıdan güncel model listesini çeker, siz de hesabınızda veya cihazınızda duran listeden seçersiniz. Yerel sağlayıcılarda model alanı, liste gelene kadar boş durur. **Ayarlar -> Yapay Zeka (API)** ekranından yerel Rust loopback köprüsüyle çalışan yerel sunucuları (`Ollama`, `LM Studio`, `llama.cpp`, `Jan`, `Yerel Whisper`) Windows'ta `OLLAMA_ORIGINS=*` ayarı gerekmeden tarayabilirsiniz.
+MeetBrief **21 hazır sağlayıcı** içerir ve **model bağımsızdır**: Ayarlar ekranı seçtiğiniz her sağlayıcıdan güncel model listesini çeker, siz de hesabınızda veya cihazınızda duran listeden seçersiniz. Yerel sağlayıcılarda model alanı, liste gelene kadar boş durur. **Ayarlar -> Yapay Zeka (API)** ekranından **Donanım Algılayan Tek Tıkla Yerel Whisper Kurulumu**nu (CPU, RAM ve NVIDIA/Apple GPU tarar, en uygun modeli önerir, terminal komutu gerekmeden kurup başlatır) kullanabilir ve yerel Rust loopback köprüsüyle çalışan yerel sunucuları (`Ollama`, `LM Studio`, `llama.cpp`, `Jan`, `Yerel Whisper`) Windows'ta `OLLAMA_ORIGINS=*` ayarı gerekmeden tarayabilirsiniz.
 
 ### Bulut Sağlayıcıları
 
@@ -210,7 +210,11 @@ MeetBrief **17 hazır sağlayıcı** içerir ve **model bağımsızdır**: Ayarl
 | **OpenRouter** | ✅ | ✅* | OpenRouter hesabınızdaki herhangi bir model (otomatik çekilir) |
 | **Groq** | ✅ | ✅ | Hesaptaki herhangi bir sohbet ve Whisper modeli (otomatik çekilir) |
 | **DeepSeek** | ✅ | — | Hesaptaki herhangi bir model (otomatik çekilir, `<think>` temizlenir) |
-| **Mistral AI** | ✅ | — | Hesaptaki herhangi bir model (otomatik çekilir) |
+| **ElevenLabs** | — | ✅ | Scribe v2/v1 (canlı çekilir) |
+| **Deepgram** | — | ✅ | Nova-3 / hesaptaki herhangi bir model (canlı çekilir) |
+| **AssemblyAI** | — | ✅ | Universal / asenkron STT (canlı çekilir) |
+| **Fireworks AI** | ✅ | ✅ | Hesaptaki herhangi bir LLM ve Whisper v3 Turbo modeli (canlı çekilir) |
+| **Mistral AI** | ✅ | ✅ | Hesaptaki herhangi bir sohbet ve Voxtral STT modeli (canlı çekilir) |
 | **Together AI** | ✅ | ✅ | Hesaptaki herhangi bir sohbet ve Whisper modeli (otomatik çekilir) |
 | **xAI (Grok)** | ✅ | — | Hesaptaki herhangi bir Grok modeli (otomatik çekilir) |
 | **Azure OpenAI** | ✅ | ✅ | Herhangi bir deployment adresi ve `api-version` |
@@ -252,7 +256,7 @@ Windows'ta alt süreç çalıştırmadan doğrudan Win32 `ToolHelp` + `EnumWindo
 flowchart LR
     A["Ses Yakalama (Rust / cpal)"] --> B["Geçici WAV Parçaları (~/.meetbrief/recordings)"]
     B --> C["Transkripsiyon İstemcisi (Bulut veya Yerel Whisper)"]
-    C --> D["Chat İstemcisi (17 Bulut / Yerel LLM)"]
+    C --> D["Chat İstemcisi (21 Bulut / Yerel LLM)"]
     D --> E["Markdown Notları (~/.meetbrief/notes)"]
     E --> F["Geçici Ses Dosyaları Silinir (0 B)"]
     E --> G["Not Okuyucu, Dönüştürme ve AI Sohbet"]
