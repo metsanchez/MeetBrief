@@ -339,9 +339,13 @@ pub fn find_system_python_executable() -> Option<(PathBuf, String)> {
 
     #[cfg(target_os = "macos")]
     let candidates: &[(&str, &[&str])] = &[
-        ("python3", &[]),
         ("/opt/homebrew/bin/python3", &[]),
+        (
+            "/Library/Frameworks/Python.framework/Versions/Current/bin/python3",
+            &[],
+        ),
         ("/usr/local/bin/python3", &[]),
+        ("python3", &[]),
         ("python", &[]),
     ];
 

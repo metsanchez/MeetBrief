@@ -1,6 +1,7 @@
 import { describe, it, expect, vi } from "vitest";
 import {
   DEFAULT_CONFIG,
+  ensureSeparateTranscriptionConfig,
   getTmpFallbackPaths,
   loadConfigWithMigration,
   normalizeHomeBase,
@@ -342,5 +343,37 @@ describe("saveConfigToDisk", () => {
         fs,
       })
     ).rejects.toThrow(/Empty home directory/);
+  });
+
+  it("hydrates legacy configs via ensureSeparateTranscriptionConfig for STT-capable and chat-only providers", () => {
+    const fromOpenAi = ensureSeparateTranscriptionConfig({
+      ...DEFAULT_CONFIG,
+      providerId: "openai",
+      apiKey: "sk-legacy",
+      apiBaseUrl: "https://api.openai.com/v1",
+      useSeparateTranscriptionProvider: false,
+      transcriptionProviderId: undefined,
+      transcriptionApiKey: undefined,
+      transcriptionApiBaseUrl: undefined,
+    });
+    expect(fromOpenAi.useSeparateTranscriptionProvider).toBe(true);
+    expect(fromOpenAi.transcriptionProviderId).toBe("openai");
+    expect(fromOpenAi.transcriptionApiKey).toBe("sk-legacy");
+
+    const fromAnthropic = ensureSeparateTranscriptionConfig({
+      ...DEFAULT_CONFIG,
+      providerId: "anthropic",
+      apiKey: "sk-ant-legacy",
+      apiBaseUrl: "https://api.anthropic.com",
+      useSeparateTranscriptionProvider: false,
+      transcriptionProviderId: undefined,
+      transcriptionApiKey: undefined,
+      transcriptionApiBaseUrl: undefined,
+      transcriptionModel: undefined,
+    });
+    expect(fromAnthropic.useSeparateTranscriptionProvider).toBe(true);
+    expect(fromAnthropic.transcriptionProviderId).toBe("local-whisper");
+    expect(fromAnthropic.transcriptionApiKey).toBe("");
+    expect(fromAnthropic.transcriptionModel).toBe("");
   });
 });

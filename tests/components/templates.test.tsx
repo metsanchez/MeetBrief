@@ -170,8 +170,10 @@ describe("Live model discovery wording", () => {
     const input = screen.getByLabelText("Sohbet modeli");
     expect(input.getAttribute("placeholder") || "").not.toMatch(/qwen|gpt-|claude/i);
     expect(
-      screen.getByText(/yüklü modeller otomatik|kurulu modeller otomatik|herhangi bir model/i)
-    ).toBeInTheDocument();
+      screen.getAllByText(
+        /yüklü modeller otomatik|kurulu modeller otomatik|herhangi bir model/i
+      ).length
+    ).toBeGreaterThanOrEqual(1);
   });
 });
 

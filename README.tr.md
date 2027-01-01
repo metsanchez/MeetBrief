@@ -134,7 +134,7 @@ MeetBrief, toplantı kayıtlarını başka bir buluta yüklemeden veya diskte b�
 
 ## Kurulum
 
-Bu kaynak ağacı **v0.4.0**. En güncel yayımlanmış kurulum paketlerini [GitHub Releases](https://github.com/metsanchez/MeetBrief/releases) sayfasından indirin — **Apple Silicon (`aarch64.dmg`)**, **Intel (`x64.dmg`)**, **Windows (`.exe` / `.msi`)** ve **Linux (`.AppImage` / `.deb` / `.rpm`)** — veya kaynaktan derleyin. Şu an yayımlanmış en yeni sürüm **v0.2.2**; Apple Silicon, Intel Mac, Windows ve Linux paketleri o sürümde de var:
+Bu kaynak ağacı **v0.4.1**. En güncel yayımlanmış kurulum paketlerini [GitHub Releases](https://github.com/metsanchez/MeetBrief/releases) sayfasından indirin — **Apple Silicon (`aarch64.dmg`)**, **Intel (`x64.dmg`)**, **Windows (`.exe` / `.msi`)** ve **Linux (`.AppImage` / `.deb` / `.rpm`)** — veya kaynaktan derleyin. Şu an yayımlanmış en yeni sürüm **v0.2.2**; Apple Silicon, Intel Mac, Windows ve Linux paketleri o sürümde de var:
 
 ```bash
 git clone https://github.com/metsanchez/MeetBrief.git
@@ -148,7 +148,7 @@ Geliştirme modunda başlatın:
 npm run tauri dev
 ```
 
-Kurulum paketi oluşturun (imzasız v0.4.0):
+Kurulum paketi oluşturun (imzasız v0.4.1):
 
 ```bash
 npm run tauri build
@@ -158,7 +158,7 @@ Paketler `src-tauri/target/release/bundle/` altında oluşur.
 
 ### İlk Açılış Notu (İmzasız Beta)
 
-Yayımlanmış beta paketleri ve yerelde derlenen v0.4.0 paketleri imzasız olduğu için ilk açılışta işletim sistemi güvenlik uyarısı gösterebilir:
+Yayımlanmış beta paketleri ve yerelde derlenen v0.4.1 paketleri imzasız olduğu için ilk açılışta işletim sistemi güvenlik uyarısı gösterebilir:
 
 - **Windows (SmartScreen):** **Ek bilgi** -> **Yine de çalıştır** seçeneğine tıklayın.
 - **macOS (Gatekeeper — Apple Silicon ve Intel):** Uygulamayı `/Applications` klasörüne taşıdıktan sonra Terminal'de karantina işaretini kaldırın:

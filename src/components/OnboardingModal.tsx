@@ -32,6 +32,8 @@ import {
   applyProviderSelection,
   applyTranscriptionProviderSelection,
   getProviderPreset,
+  listTranscriptionProviders,
+  normalizeProviderId,
   testSettingsConnection,
   testTranscriptionConnection,
 } from "../services/settingsApi";
@@ -109,11 +111,14 @@ export function OnboardingModal({ open, config, onSave, onClose }: Props) {
   const [customModelMode, setCustomModelMode] = useState(false);
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
+  const [txCustomized, setTxCustomized] = useState(false);
   const modelsReqRef = useRef(0);
   const draftRef = useRef(draft);
   draftRef.current = draft;
 
   const { lang, t } = useI18n(draft.uiLanguage ?? config.uiLanguage);
+
+  const txPresets = listTranscriptionProviders();
 
   const localProviders = LOCAL_PROVIDER_IDS.map((item) => ({
     ...item,
@@ -150,6 +155,7 @@ export function OnboardingModal({ open, config, onSave, onClose }: Props) {
     setCustomModelMode(false);
     setSaving(false);
     setSaveError(null);
+    setTxCustomized(false);
   }, [open, config]);
 
   useEffect(() => {
@@ -164,22 +170,44 @@ export function OnboardingModal({ open, config, onSave, onClose }: Props) {
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [open, onClose]);
 
-  const handleSelectCloudChip = useCallback((chip: CloudChip) => {
-    setSelectedChip(chip.key);
-    setSelectedLocalServerId(null);
-    setTestOk(null);
-    setTestMessage("");
-    setDraft((prev) => {
-      const next = applyProviderSelection(prev, chip.providerId);
-      if (chip.baseUrlOverride) {
-        next.apiBaseUrl = chip.baseUrlOverride;
-      }
-      if (chip.modelOverride) {
-        next.chatModel = chip.modelOverride;
-      }
-      return next;
-    });
-  }, []);
+  const handleSelectCloudChip = useCallback(
+    (chip: CloudChip) => {
+      setSelectedChip(chip.key);
+      setSelectedLocalServerId(null);
+      setTestOk(null);
+      setTestMessage("");
+      setDraft((prev) => {
+        const next = applyProviderSelection(prev, chip.providerId);
+        if (chip.baseUrlOverride) {
+          next.apiBaseUrl = chip.baseUrlOverride;
+        }
+        if (chip.modelOverride) {
+          next.chatModel = chip.modelOverride;
+        }
+        next.useSeparateTranscriptionProvider = true;
+        if (!txCustomized) {
+          const chosenPreset = getProviderPreset(chip.providerId);
+          if (chosenPreset?.capabilities.transcription) {
+            next.transcriptionProviderId = chosenPreset.id;
+            next.transcriptionApiKey = next.apiKey ?? "";
+            next.transcriptionApiBaseUrl =
+              next.apiBaseUrl || chosenPreset.baseUrl;
+            next.transcriptionModel =
+              chosenPreset.defaultModels.transcription ?? "";
+          } else {
+            next.transcriptionProviderId = "local-whisper";
+            next.transcriptionApiKey = "";
+            next.transcriptionApiBaseUrl =
+              getProviderPreset("local-whisper")?.baseUrl ||
+              "http://localhost:8000/v1";
+            next.transcriptionModel = "";
+          }
+        }
+        return next;
+      });
+    },
+    [txCustomized]
+  );
 
   const handleSelectLocalChip = useCallback(
     (item: { key: string; providerId: string }) => {
@@ -194,10 +222,20 @@ export function OnboardingModal({ open, config, onSave, onClose }: Props) {
             "local-whisper"
           );
         }
-        return applyProviderSelection(prev, item.providerId);
+        const next = applyProviderSelection(prev, item.providerId);
+        next.useSeparateTranscriptionProvider = true;
+        if (!txCustomized) {
+          next.transcriptionProviderId = "local-whisper";
+          next.transcriptionApiKey = "";
+          next.transcriptionApiBaseUrl =
+            getProviderPreset("local-whisper")?.baseUrl ||
+            "http://localhost:8000/v1";
+          next.transcriptionModel = "";
+        }
+        return next;
       });
     },
-    []
+    [txCustomized]
   );
 
   const handleModeChange = useCallback(
@@ -377,8 +415,25 @@ export function OnboardingModal({ open, config, onSave, onClose }: Props) {
     setSaveError(null);
     setSaving(true);
     try {
+      const chatId = normalizeProviderId(draft.providerId);
+      const txId = normalizeProviderId(
+        draft.transcriptionProviderId ?? "local-whisper"
+      );
+      const sameAsChat = txId === chatId;
       const nextConfig: AppConfig = {
         ...draft,
+        useSeparateTranscriptionProvider: true,
+        transcriptionProviderId: txId,
+        transcriptionApiKey:
+          sameAsChat && !draft.transcriptionApiKey?.trim()
+            ? draft.apiKey
+            : draft.transcriptionApiKey ?? "",
+        transcriptionApiBaseUrl:
+          sameAsChat && !draft.transcriptionApiBaseUrl?.trim()
+            ? draft.apiBaseUrl
+            : draft.transcriptionApiBaseUrl ||
+              getProviderPreset(txId)?.baseUrl ||
+              "",
         onboardingDismissed: true,
       };
       const result = await onSave(nextConfig);
@@ -599,7 +654,19 @@ export function OnboardingModal({ open, config, onSave, onClose }: Props) {
                   className="settings-input mono"
                   value={draft.apiKey}
                   onChange={(e) => {
-                    setDraft({ ...draft, apiKey: e.target.value });
+                    const nextKey = e.target.value;
+                    setDraft((prev) => {
+                      const sameAsChat =
+                        normalizeProviderId(prev.transcriptionProviderId) ===
+                        normalizeProviderId(prev.providerId);
+                      return {
+                        ...prev,
+                        apiKey: nextKey,
+                        ...(sameAsChat
+                          ? { transcriptionApiKey: nextKey }
+                          : {}),
+                      };
+                    });
                     setTestOk(null);
                     setTestMessage("");
                   }}
@@ -705,6 +772,90 @@ export function OnboardingModal({ open, config, onSave, onClose }: Props) {
                 {t.onboarding.textOnlyProviderNote(activeProviderDisplayName)}
               </p>
             )}
+
+            {!isLocalWhisperOnly && (() => {
+              const selectedTxId = normalizeProviderId(
+                draft.transcriptionProviderId ?? "local-whisper"
+              );
+              const selectedTxPreset = getProviderPreset(selectedTxId);
+              const txSameAsChat =
+                selectedTxId === normalizeProviderId(draft.providerId);
+              const txNeedsOwnKey =
+                !txSameAsChat &&
+                selectedTxPreset &&
+                selectedTxPreset.auth.style !== "none";
+              return (
+                <>
+                  <div className="settings-group">
+                    <label htmlFor="onboarding-tx-provider">
+                      {t.onboarding.txProviderLabel}
+                    </label>
+                    <select
+                      id="onboarding-tx-provider"
+                      className="settings-select"
+                      value={selectedTxId}
+                      onChange={(e) => {
+                        const nextTxId = e.target.value;
+                        setTxCustomized(true);
+                        setDraft((prev) => {
+                          const next = applyTranscriptionProviderSelection(
+                            { ...prev, useSeparateTranscriptionProvider: true },
+                            nextTxId
+                          );
+                          if (
+                            normalizeProviderId(nextTxId) ===
+                            normalizeProviderId(prev.providerId)
+                          ) {
+                            next.transcriptionApiKey = prev.apiKey ?? "";
+                            next.transcriptionApiBaseUrl =
+                              prev.apiBaseUrl ||
+                              getProviderPreset(nextTxId)?.baseUrl ||
+                              "";
+                          }
+                          return next;
+                        });
+                      }}
+                    >
+                      {txPresets.map((p) => (
+                        <option key={p.id} value={p.id}>
+                          {getLocalizedProviderDisplayName(
+                            p.id,
+                            p.displayName,
+                            lang
+                          )}
+                        </option>
+                      ))}
+                    </select>
+                    <p className="settings-hint">
+                      {txSameAsChat
+                        ? t.onboarding.txSameAsChatHint
+                        : t.onboarding.txProviderHint}
+                    </p>
+                  </div>
+
+                  {txNeedsOwnKey && (
+                    <div className="settings-group">
+                      <label htmlFor="onboarding-tx-api-key">
+                        {t.onboarding.txApiKeyLabel}
+                      </label>
+                      <input
+                        id="onboarding-tx-api-key"
+                        type="password"
+                        className="settings-input mono"
+                        value={draft.transcriptionApiKey ?? ""}
+                        onChange={(e) =>
+                          setDraft((prev) => ({
+                            ...prev,
+                            transcriptionApiKey: e.target.value,
+                          }))
+                        }
+                        placeholder={t.onboarding.apiKeyPlaceholder}
+                      />
+                    </div>
+                  )}
+                </>
+              );
+            })()}
 
             <div className="settings-test-row">
               <button

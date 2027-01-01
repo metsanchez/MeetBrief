@@ -134,7 +134,7 @@ MeetBrief is built so you do not have to trust a third-party meeting cloud or ke
 
 ## Installation
 
-This source tree is **v0.4.0**. Download the latest published installers from [GitHub Releases](https://github.com/metsanchez/MeetBrief/releases) — **Apple Silicon (`aarch64.dmg`)**, **Intel (`x64.dmg`)**, **Windows (`.exe` / `.msi`)**, and **Linux (`.AppImage` / `.deb` / `.rpm`)** — or build from source. The newest published release at the time of writing is **v0.2.2**, which already ships all of those installers:
+This source tree is **v0.4.1**. Download the latest published installers from [GitHub Releases](https://github.com/metsanchez/MeetBrief/releases) — **Apple Silicon (`aarch64.dmg`)**, **Intel (`x64.dmg`)**, **Windows (`.exe` / `.msi`)**, and **Linux (`.AppImage` / `.deb` / `.rpm`)** — or build from source. The newest published release at the time of writing is **v0.2.2**, which already ships all of those installers:
 
 ```bash
 git clone https://github.com/metsanchez/MeetBrief.git
@@ -148,7 +148,7 @@ Run in development mode:
 npm run tauri dev
 ```
 
-Build the desktop installer (unsigned v0.4.0):
+Build the desktop installer (unsigned v0.4.1):
 
 ```bash
 npm run tauri build
@@ -158,7 +158,7 @@ Installers are generated under `src-tauri/target/release/bundle/`.
 
 ### First-Launch Note (Unsigned Beta)
 
-Because published beta builds and local v0.4.0 builds are unsigned, your OS may show a security prompt on first launch:
+Because published beta builds and local v0.4.1 builds are unsigned, your OS may show a security prompt on first launch:
 
 - **Windows (SmartScreen):** Click **More info** -> **Run anyway**.
 - **macOS (Gatekeeper — Apple Silicon & Intel):** After moving MeetBrief to `/Applications`, clear the quarantine attribute in Terminal:

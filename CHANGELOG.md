@@ -5,6 +5,19 @@ This project follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) an
 
 ## [Unreleased]
 
+## [0.4.1] — 2027-01-01
+
+### Changed
+
+- **Always-visible separate Transcription (STT) provider setup:** Removed the hidden "Use a separate transcription provider" checkbox in Settings so **ElevenLabs**, **Deepgram**, **AssemblyAI**, **Mistral Voxtral**, **Fireworks AI**, **Groq**, **OpenAI**, **Gemini**, and **Local Whisper** are immediately visible under their own card alongside Notes & AI Chat, with a 1-click **Copy from chat provider** shortcut
+- Added automatic config hydration (`ensureSeparateTranscriptionConfig`) so existing users keep working without re-entering credentials
+- Added an independent **Transcription (STT) Provider** selector directly in Step 2 of the Onboarding Wizard
+
+### Fixed
+
+- Updated GitHub Pages (`site/app.js`) release asset resolution to pick the newest release containing each platform's installer individually and display that asset's real version tag (instead of silently falling back to an older static link when one OS job is missing)
+- Re-triggered cross-platform GitHub Release CI for Apple Silicon (`aarch64.dmg`) after the `v0.4.0` macOS runner queue cancellation
+
 ## [0.4.0] — 2026-12-31
 
 ### Added

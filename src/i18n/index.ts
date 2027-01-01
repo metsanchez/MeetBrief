@@ -135,7 +135,7 @@ export function getLocalizedProviderNote(
 
 const PROVIDER_NOTES_TR: Record<string, string> = {
   anthropic:
-    "Sohbet için Messages API kullanılır. Yazıya döküm için aşağıdan ayrı bir transkripsiyon sağlayıcısı açın.",
+    "Sohbet için Messages API kullanılır. Yazıya döküm için aşağıdan bir transkripsiyon sağlayıcısı seçin.",
   gemini: "Gemini'nin OpenAI uyumlu uç noktası.",
   openrouter:
     "Tek API anahtarıyla birçok model. Yazıya döküm için aşağıdan ayrı bir STT sağlayıcısı (Groq, OpenAI veya Yerel Whisper) seçin.",
@@ -578,6 +578,15 @@ const tr = {
     testing: "Test ediliyor…",
     invalidConnectionSettings: "Bağlantı ayarları geçersiz.",
     invalidTxSettings: "Transkripsiyon ayarları geçersiz.",
+    chatProviderSectionTitle: "Notlar ve AI Sohbet Sağlayıcısı",
+    chatProviderSectionDesc:
+      "Toplantı özeti, aksiyon maddeleri, dönüştürmeler ve not sohbeti için kullanılır.",
+    txProviderSectionTitle: "Transkripsiyon (Ses -> Metin) Sağlayıcısı",
+    txProviderSectionDesc:
+      "Sesi metne çevirmek için her zaman ayrı seçilir: ElevenLabs, Deepgram, AssemblyAI, Groq, OpenAI, Gemini, Mistral Voxtral, Fireworks AI veya Yerel Whisper.",
+    copyFromChatProviderBtn: "Sohbet sağlayıcısından kopyala",
+    copiedFromChatToast: (name: string) =>
+      `Transkripsiyon ayarları ${name} sağlayıcısından kopyalandı`,
     separateTxToggle:
       "Transkripsiyon için ayrı sağlayıcı kullan (örn. Anthropic + Groq / Ollama + Yerel Whisper)",
     txProviderLabel: "Transkripsiyon Sağlayıcısı",
@@ -768,6 +777,12 @@ const tr = {
     apiKeyPlaceholder: "API anahtarınızı yapıştırın",
     baseUrlLabel: "Sunucu adresi",
     txModelLabel: "Transkripsiyon Modeli",
+    txProviderLabel: "Transkripsiyon (Ses -> Metin) Sağlayıcısı",
+    txProviderHint:
+      "Sesi metne çevirecek sağlayıcıyı seçin (ElevenLabs, Deepgram, AssemblyAI, Groq, OpenAI, Gemini, Mistral Voxtral, Fireworks veya Yerel Whisper).",
+    txSameAsChatHint:
+      "Sohbet sağlayıcısıyla aynı API anahtarı ve adres otomatik kullanılır.",
+    txApiKeyLabel: "Transkripsiyon API anahtarı",
     modelLabel: "Model",
     loadingModels: "Kullanılabilir modeller yükleniyor…",
     modelAutoReplaced: (oldModel: string, best: string) =>
@@ -1223,6 +1238,15 @@ const en: I18nDictionary = {
     testing: "Testing…",
     invalidConnectionSettings: "Connection settings are invalid.",
     invalidTxSettings: "Transcription settings are invalid.",
+    chatProviderSectionTitle: "Notes & AI Chat Provider",
+    chatProviderSectionDesc:
+      "Used for meeting summaries, action items, one-click transforms, and note chat.",
+    txProviderSectionTitle: "Transcription (Speech-to-Text) Provider",
+    txProviderSectionDesc:
+      "Always configured independently: ElevenLabs, Deepgram, AssemblyAI, Groq, OpenAI, Gemini, Mistral Voxtral, Fireworks AI, or Local Whisper.",
+    copyFromChatProviderBtn: "Copy from chat provider",
+    copiedFromChatToast: (name: string) =>
+      `Transcription settings copied from ${name}`,
     separateTxToggle:
       "Use a separate transcription provider (e.g. Anthropic + Groq or Ollama + Local Whisper)",
     txProviderLabel: "Transcription Provider",
@@ -1411,6 +1435,12 @@ const en: I18nDictionary = {
     apiKeyPlaceholder: "Paste your API key",
     baseUrlLabel: "Base URL",
     txModelLabel: "Transcription Model",
+    txProviderLabel: "Transcription (Speech-to-Text) Provider",
+    txProviderHint:
+      "Pick which provider transcribes audio (ElevenLabs, Deepgram, AssemblyAI, Groq, OpenAI, Gemini, Mistral Voxtral, Fireworks, or Local Whisper).",
+    txSameAsChatHint:
+      "Automatically reuses the chat provider API key and base URL.",
+    txApiKeyLabel: "Transcription API Key",
     modelLabel: "Model",
     loadingModels: "Loading available models…",
     modelAutoReplaced: (oldModel: string, best: string) =>

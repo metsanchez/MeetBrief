@@ -16,6 +16,10 @@ export const DEFAULT_CONFIG: AppConfig = {
   apiBaseUrl: defaultPreset.baseUrl,
   chatModel: defaultPreset.defaultModels.chat,
   transcriptionModel: defaultPreset.defaultModels.transcription,
+  useSeparateTranscriptionProvider: true,
+  transcriptionProviderId: DEFAULT_PROVIDER_ID,
+  transcriptionApiKey: "",
+  transcriptionApiBaseUrl: defaultPreset.baseUrl,
   notesDir: "",
   recordingsDir: "",
   useLoopback: true,
@@ -86,6 +90,97 @@ function parseConfigJson(raw: string): Partial<AppConfig> {
   return parsed as Partial<AppConfig>;
 }
 
+/**
+ * Ensures transcription (STT) provider fields are always independently populated.
+ * Legacy configs with `useSeparateTranscriptionProvider: false/undefined` are
+ * hydrated seamlessly:
+ * - if `transcriptionProviderId` was already set, keep those STT fields;
+ * - else if the main chat provider supports transcription, copy it over so
+ *   existing users keep working with zero re-entry;
+ * - otherwise fall back to `local-whisper`.
+ */
+export function ensureSeparateTranscriptionConfig(
+  config: AppConfig
+): AppConfig {
+  const mainPreset = getProviderPreset(normalizeProviderId(config.providerId));
+
+  if (
+    config.useSeparateTranscriptionProvider === true &&
+    config.transcriptionProviderId?.trim()
+  ) {
+    const txPreset = getProviderPreset(
+      normalizeProviderId(config.transcriptionProviderId)
+    );
+    return {
+      ...config,
+      useSeparateTranscriptionProvider: true,
+      transcriptionProviderId: txPreset?.id ?? normalizeProviderId(config.transcriptionProviderId),
+      transcriptionApiKey: config.transcriptionApiKey ?? "",
+      transcriptionApiBaseUrl:
+        config.transcriptionApiBaseUrl !== undefined &&
+        config.transcriptionApiBaseUrl !== ""
+          ? config.transcriptionApiBaseUrl
+          : txPreset?.baseUrl ?? "",
+    };
+  }
+
+  if (config.transcriptionProviderId?.trim()) {
+    const txId = normalizeProviderId(config.transcriptionProviderId);
+    const txPreset = getProviderPreset(txId);
+    return {
+      ...config,
+      useSeparateTranscriptionProvider: true,
+      transcriptionProviderId: txPreset?.id ?? txId,
+      transcriptionApiKey: config.transcriptionApiKey ?? "",
+      transcriptionApiBaseUrl:
+        config.transcriptionApiBaseUrl?.trim()
+          ? config.transcriptionApiBaseUrl
+          : txPreset?.baseUrl ?? "",
+      transcriptionModel:
+        config.transcriptionModel !== undefined
+          ? config.transcriptionModel
+          : txPreset?.defaultModels.transcription ?? "",
+      transcriptionAzureApiVersion:
+        config.transcriptionAzureApiVersion ??
+        (txPreset?.requiresApiVersion
+          ? config.azureApiVersion ?? "2024-06-01"
+          : undefined),
+    };
+  }
+
+  if (mainPreset?.capabilities.transcription === true) {
+    return {
+      ...config,
+      useSeparateTranscriptionProvider: true,
+      transcriptionProviderId: mainPreset.id,
+      transcriptionApiKey: config.transcriptionApiKey ?? config.apiKey ?? "",
+      transcriptionApiBaseUrl:
+        config.transcriptionApiBaseUrl?.trim()
+          ? config.transcriptionApiBaseUrl
+          : config.apiBaseUrl?.trim() || mainPreset.baseUrl,
+      transcriptionModel:
+        config.transcriptionModel !== undefined
+          ? config.transcriptionModel
+          : mainPreset.defaultModels.transcription ?? "",
+      transcriptionAzureApiVersion:
+        config.transcriptionAzureApiVersion ?? config.azureApiVersion,
+    };
+  }
+
+  const fallbackPreset = getProviderPreset("local-whisper");
+  return {
+    ...config,
+    useSeparateTranscriptionProvider: true,
+    transcriptionProviderId: "local-whisper",
+    transcriptionApiKey: config.transcriptionApiKey ?? "",
+    transcriptionApiBaseUrl:
+      config.transcriptionApiBaseUrl?.trim() ||
+      fallbackPreset?.baseUrl ||
+      "http://localhost:8000/v1",
+    transcriptionModel: config.transcriptionModel ?? "",
+  };
+}
+
 function withResolvedDirs(
   baseConfig: AppConfig,
   parsed: Partial<AppConfig>,
@@ -98,14 +193,14 @@ function withResolvedDirs(
         )
       : baseConfig.providerId;
 
-  const transcriptionProviderId =
-    parsed.transcriptionProviderId !== undefined
-      ? normalizeProviderId(
-          typeof parsed.transcriptionProviderId === "string"
-            ? parsed.transcriptionProviderId
-            : undefined
-        )
-      : baseConfig.transcriptionProviderId;
+  const hasExplicitTxProvider = parsed.transcriptionProviderId !== undefined;
+  const transcriptionProviderId = hasExplicitTxProvider
+    ? normalizeProviderId(
+        typeof parsed.transcriptionProviderId === "string"
+          ? parsed.transcriptionProviderId
+          : undefined
+      )
+    : undefined;
 
   const notesDir =
     typeof parsed.notesDir === "string" && parsed.notesDir.trim()
@@ -124,13 +219,11 @@ function withResolvedDirs(
 
   const { uiLanguage: _rawUiLanguage, ...restParsed } = parsed;
 
-  return {
+  const merged: AppConfig = {
     ...baseConfig,
     ...restParsed,
     providerId,
-    ...(transcriptionProviderId !== undefined
-      ? { transcriptionProviderId }
-      : {}),
+    transcriptionProviderId,
     ...(uiLanguage !== undefined ? { uiLanguage } : {}),
     apiKey: typeof parsed.apiKey === "string" ? parsed.apiKey : baseConfig.apiKey,
     apiBaseUrl:
@@ -147,6 +240,26 @@ function withResolvedDirs(
     notesDir,
     recordingsDir,
   };
+
+  // Preserve explicit invalid/legacy transcriptionProviderId normalization while
+  // ensuring STT config is always hydrated and independent.
+  if (!hasExplicitTxProvider && !parsed.useSeparateTranscriptionProvider) {
+    return ensureSeparateTranscriptionConfig({
+      ...merged,
+      useSeparateTranscriptionProvider: false,
+      transcriptionProviderId: undefined,
+      transcriptionApiKey:
+        typeof parsed.transcriptionApiKey === "string"
+          ? parsed.transcriptionApiKey
+          : undefined,
+      transcriptionApiBaseUrl:
+        typeof parsed.transcriptionApiBaseUrl === "string"
+          ? parsed.transcriptionApiBaseUrl
+          : undefined,
+    });
+  }
+
+  return ensureSeparateTranscriptionConfig(merged);
 }
 
 function resolveSavedChatModel(
@@ -173,14 +286,15 @@ function resolveSavedTranscriptionModel(
   if (typeof parsed.transcriptionModel === "string") {
     return parsed.transcriptionModel;
   }
-  const txId = parsed.useSeparateTranscriptionProvider
-    ? transcriptionProviderId
-    : providerId;
+  const txId = transcriptionProviderId ?? providerId;
   const preset = getProviderPreset(normalizeProviderId(txId));
   if (
     preset?.isLocal &&
     !(preset.defaultModels.transcription ?? "").trim()
   ) {
+    return "";
+  }
+  if (!preset?.capabilities.transcription) {
     return "";
   }
   return baseConfig.transcriptionModel;

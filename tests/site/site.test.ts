@@ -494,6 +494,62 @@ describe("MeetBrief GitHub Pages site", () => {
     expect(arm.getAttribute("href")).toContain("MeetBrief_0.2.2_aarch64.dmg");
   });
 
+  it("picks the newest release per platform when the latest release is missing macOS Apple Silicon DMG", async () => {
+    const partialReleases = [
+      {
+        tag_name: "v0.4.0",
+        name: "MeetBrief v0.4.0",
+        html_url: "https://github.com/metsanchez/MeetBrief/releases/tag/v0.4.0",
+        draft: false,
+        assets: [
+          {
+            name: "MeetBrief_0.4.0_x64-setup.exe",
+            size: 5242880,
+            browser_download_url: "https://example.com/MeetBrief_0.4.0_x64-setup.exe",
+          },
+          {
+            name: "MeetBrief_0.4.0_amd64.AppImage",
+            size: 83886080,
+            browser_download_url: "https://example.com/MeetBrief_0.4.0_amd64.AppImage",
+          },
+        ],
+      },
+      {
+        tag_name: "v0.3.0",
+        name: "MeetBrief v0.3.0",
+        html_url: "https://github.com/metsanchez/MeetBrief/releases/tag/v0.3.0",
+        draft: false,
+        assets: [
+          {
+            name: "MeetBrief_0.3.0_aarch64.dmg",
+            size: 7500000,
+            browser_download_url: "https://example.com/MeetBrief_0.3.0_aarch64.dmg",
+          },
+          {
+            name: "MeetBrief_0.3.0_x64.dmg",
+            size: 7864320,
+            browser_download_url: "https://example.com/MeetBrief_0.3.0_x64.dmg",
+          },
+        ],
+      },
+    ];
+
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => partialReleases,
+    });
+    mountSite(fetchMock as unknown as typeof fetch);
+    for (let i = 0; i < 10; i++) {
+      await Promise.resolve();
+    }
+
+    expect(document.getElementById("release-pill-text")?.textContent).toBe("v0.4.0 beta");
+    expect((document.getElementById("dl-win") as HTMLAnchorElement).href).toBe("https://example.com/MeetBrief_0.4.0_x64-setup.exe");
+    expect(document.getElementById("dl-win-meta")?.textContent).toContain("0.4.0");
+    expect((document.getElementById("dl-mac-arm") as HTMLAnchorElement).href).toBe("https://example.com/MeetBrief_0.3.0_aarch64.dmg");
+    expect(document.getElementById("dl-mac-meta")?.textContent).toContain("v0.3.0");
+  });
+
   it("points the hero CTA at the showcase, auto-plays privacy steps, and toggles mobile nav drawer", () => {
     mountSite();
 

@@ -2,7 +2,7 @@
 
 🌐 [English](./install-first-run.md) · **Türkçe**
 
-Bu kontrol listesi, Windows, macOS (Apple Silicon ve Intel) ve Linux için imzasız GitHub Release paketleri içindir. Bu kaynak ağacı **v0.4.0**. Şu an yayımlanmış en yeni sürüm **v0.2.2**; Apple Silicon, Intel Mac, Windows ve Linux paketleri o sürümde de var.
+Bu kontrol listesi, Windows, macOS (Apple Silicon ve Intel) ve Linux için imzasız GitHub Release paketleri içindir. Bu kaynak ağacı **v0.4.1**. Şu an yayımlanmış en yeni sürüm **v0.2.2**; Apple Silicon, Intel Mac, Windows ve Linux paketleri o sürümde de var.
 
 ## 1. İndirme
 
@@ -15,7 +15,7 @@ Bu kontrol listesi, Windows, macOS (Apple Silicon ve Intel) ve Linux için imzas
 
 ## 2. İlk Açılış Güvenlik Uyarısı (İmzasız Beta)
 
-Yayımlanmış beta paketleri ve yerelde derlenen v0.4.0 paketleri imzasız olduğu için işletim sistemi ilk açılışta onay isteyebilir; bu beklenen davranıştır:
+Yayımlanmış beta paketleri ve yerelde derlenen v0.4.1 paketleri imzasız olduğu için işletim sistemi ilk açılışta onay isteyebilir; bu beklenen davranıştır:
 
 ### Windows (SmartScreen)
 
@@ -75,8 +75,8 @@ Yayımlanmış beta paketleri ve yerelde derlenen v0.4.0 paketleri imzasız oldu
 ## 7. Sürüm Tetikleme (Geliştiriciler)
 
 ```bash
-git tag v0.4.0
-git push origin v0.4.0
+git tag v0.4.1
+git push origin v0.4.1
 ```
 
 Veya **Actions -> release -> Run workflow** (`workflow_dispatch`). Matrix hedefleri: `windows-latest`, `macos-latest` (sırayla `aarch64-apple-darwin` ve `x86_64-apple-darwin`) ve `ubuntu-22.04`.

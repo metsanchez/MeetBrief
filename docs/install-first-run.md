@@ -2,7 +2,7 @@
 
 🌐 **English** · [Türkçe](./install-first-run.tr.md)
 
-This checklist covers unsigned GitHub Release installers for Windows, macOS (Apple Silicon & Intel), and Linux. This source tree is **v0.4.0**. The newest published release at the time of writing is **v0.2.2**, which already ships Apple Silicon, Intel, Windows, and Linux installers.
+This checklist covers unsigned GitHub Release installers for Windows, macOS (Apple Silicon & Intel), and Linux. This source tree is **v0.4.1**. The newest published release at the time of writing is **v0.2.2**, which already ships Apple Silicon, Intel, Windows, and Linux installers.
 
 ## 1. Download
 
@@ -15,7 +15,7 @@ This checklist covers unsigned GitHub Release installers for Windows, macOS (App
 
 ## 2. First-Launch Security Prompt (Unsigned Beta)
 
-Published beta installers and local v0.4.0 builds are unsigned, so your operating system may ask for confirmation on first launch:
+Published beta installers and local v0.4.1 builds are unsigned, so your operating system may ask for confirmation on first launch:
 
 ### Windows (SmartScreen)
 
@@ -75,8 +75,8 @@ Under **Settings -> AI & Providers (API)**:
 ## 7. Triggering a Release (Maintainers)
 
 ```bash
-git tag v0.4.0
-git push origin v0.4.0
+git tag v0.4.1
+git push origin v0.4.1
 ```
 
 Or run **Actions -> release -> Run workflow** (`workflow_dispatch`). Matrix targets: `windows-latest`, `macos-latest` (sequential `aarch64-apple-darwin` and `x86_64-apple-darwin`), and `ubuntu-22.04`.

@@ -283,11 +283,20 @@ describe("UI components", () => {
         />
       );
 
-      // Enable split transcription
-      fireEvent.click(
-        screen.getByLabelText(/Transkripsiyon için ayrı sağlayıcı kullan/i)
+      // Transcription provider selector is always visible (no hidden toggle)
+      const txProviderSelect = screen.getByLabelText(
+        "Transkripsiyon Sağlayıcısı"
+      ) as HTMLSelectElement;
+      expect(txProviderSelect).toBeInTheDocument();
+      const txOptionValues = Array.from(txProviderSelect.options).map(
+        (o) => o.value
       );
-      expect(screen.getByLabelText("Transkripsiyon Sağlayıcısı")).toBeInTheDocument();
+      expect(txOptionValues).toContain("elevenlabs");
+      expect(txOptionValues).toContain("deepgram");
+      expect(txOptionValues).toContain("assemblyai");
+      expect(txOptionValues).toContain("mistral");
+      expect(txOptionValues).toContain("fireworks");
+      expect(txOptionValues).toContain("local-whisper");
       fireEvent.change(screen.getByLabelText("Transkripsiyon modeli"), {
         target: { value: "whisper-small" },
       });
@@ -615,7 +624,9 @@ describe("UI components", () => {
         expect(optionValues).not.toContain("text-embedding-004");
         expect(optionValues.some((v) => v.startsWith("models/"))).toBe(false);
         expect(select.value).toBe("gemini-3.8-flash");
-        expect(screen.getByText(/otomatik olarak gemini-3.8-flash seçildi/i)).toBeInTheDocument();
+        expect(
+          screen.getAllByText(/otomatik olarak gemini-3.8-flash seçildi/i).length
+        ).toBeGreaterThanOrEqual(1);
 
         // Switch to custom free-text model input
         fireEvent.change(select, { target: { value: "__custom__" } });
@@ -627,6 +638,54 @@ describe("UI components", () => {
       } finally {
         vi.unstubAllGlobals();
       }
+    });
+
+    it("hydrates legacy config into independent STT fields, copies from chat provider, and has no hidden STT checkbox", async () => {
+      const onSave = vi.fn().mockResolvedValue(true);
+      const onNotify = vi.fn();
+      render(
+        <SettingsScreen
+          config={{
+            ...baseConfig,
+            providerId: "openai",
+            apiKey: "sk-legacy-123",
+            useSeparateTranscriptionProvider: false,
+          }}
+          onSave={onSave}
+          onNotify={onNotify}
+        />
+      );
+
+      expect(document.getElementById("settings-separate-tx")).toBeNull();
+      const txSelect = document.getElementById(
+        "settings-tx-provider"
+      ) as HTMLSelectElement;
+      expect(txSelect).toBeInTheDocument();
+      expect(txSelect.value).toBe("openai");
+      expect(document.getElementById("settings-tx-api-key")).toHaveValue(
+        "sk-legacy-123"
+      );
+
+      // Change STT to ElevenLabs, then copy back from Chat provider
+      fireEvent.change(txSelect, { target: { value: "elevenlabs" } });
+      expect(txSelect.value).toBe("elevenlabs");
+      fireEvent.click(
+        screen.getByRole("button", { name: "Sohbet sağlayıcısından kopyala" })
+      );
+      expect(txSelect.value).toBe("openai");
+      expect(document.getElementById("settings-tx-api-key")).toHaveValue(
+        "sk-legacy-123"
+      );
+      expect(onNotify).toHaveBeenCalledWith(
+        expect.stringContaining("OpenAI"),
+        "info"
+      );
+
+      fireEvent.click(screen.getByRole("button", { name: "Ayarları kaydet" }));
+      await waitFor(() => {
+        expect(onSave).toHaveBeenCalledTimes(1);
+      });
+      expect((onSave.mock.calls[0][0] as AppConfig).useSeparateTranscriptionProvider).toBe(true);
     });
   });
 

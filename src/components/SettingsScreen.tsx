@@ -45,6 +45,7 @@ import {
   getProviderPreset,
   listChatProviders,
   listTranscriptionProviders,
+  normalizeProviderId,
   testSettingsConnection,
   testTranscriptionConnection,
   validateProviderSettings,
@@ -55,7 +56,10 @@ import {
   fetchProviderModelsDetailed,
 } from "../services/localDiscovery";
 import { pickDirectory } from "../services/dialog";
-import { normalizeHomeBase } from "../services/config";
+import {
+  ensureSeparateTranscriptionConfig,
+  normalizeHomeBase,
+} from "../services/config";
 import { getBasename, isMacPlatform } from "../utils/path";
 import "../styles/settings.css";
 
@@ -165,7 +169,11 @@ export function SettingsScreen({
   onOpenOnboarding,
   onNotify,
 }: Props) {
-  const [draft, setDraft] = useState<AppConfig>({ ...config });
+  const normalizedConfig = useMemo(
+    () => ensureSeparateTranscriptionConfig(config),
+    [config]
+  );
+  const [draft, setDraft] = useState<AppConfig>(normalizedConfig);
   const [saved, setSaved] = useState(false);
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
@@ -218,8 +226,8 @@ export function SettingsScreen({
   const activeTheme: ThemeMode = draft.theme === "light" ? "light" : "dark";
   const activeUiLang: UiLanguage = lang;
   const isDirty = useMemo(
-    () => JSON.stringify(draft) !== JSON.stringify(config),
-    [draft, config]
+    () => JSON.stringify(draft) !== JSON.stringify(normalizedConfig),
+    [draft, normalizedConfig]
   );
 
   latestConfigThemeRef.current = config.theme === "light" ? "light" : "dark";
@@ -299,8 +307,8 @@ export function SettingsScreen({
   ];
 
   useEffect(() => {
-    setDraft({ ...config });
-  }, [config]);
+    setDraft(normalizedConfig);
+  }, [normalizedConfig]);
 
   useEffect(() => {
     if (isDirty) {
@@ -425,19 +433,45 @@ export function SettingsScreen({
     });
   }
 
-  function handleToggleSeparateTx(enabled: boolean) {
-    setDraft((prev) => {
-      if (!enabled) {
-        return { ...prev, useSeparateTranscriptionProvider: false };
-      }
-      const nextProvider = prev.transcriptionProviderId ?? "local-whisper";
-      return applyTranscriptionProviderSelection(
-        { ...prev, useSeparateTranscriptionProvider: true },
-        nextProvider
-      );
-    });
+  function handleCopyChatToTx() {
+    const mainId = draft.providerId ?? "openai";
+    const mainPreset = getProviderPreset(mainId);
+    if (!mainPreset || !mainPreset.capabilities.transcription) return;
+
+    txModelsReqRef.current += 1;
+    setDraft((prev) => ({
+      ...prev,
+      useSeparateTranscriptionProvider: true,
+      transcriptionProviderId: mainPreset.id,
+      transcriptionApiKey: prev.apiKey ?? "",
+      transcriptionApiBaseUrl: prev.apiBaseUrl?.trim() || mainPreset.baseUrl,
+      transcriptionModel: mainPreset.defaultModels.transcription ?? "",
+      transcriptionAzureApiVersion: mainPreset.requiresApiVersion
+        ? prev.azureApiVersion || "2024-06-01"
+        : undefined,
+    }));
+    setTxModels([]);
+    setTxModelsMsg("");
+    setCustomTxModelMode(false);
     setTxConnectionMsg("");
     setTxConnectionOk(null);
+    setErrors((p) => {
+      const next = { ...p };
+      delete next.transcriptionApiKey;
+      delete next.transcriptionApiBaseUrl;
+      delete next.transcriptionModel;
+      return next;
+    });
+    onNotify?.(
+      t.settings.copiedFromChatToast(
+        getLocalizedProviderDisplayName(
+          mainPreset.id,
+          mainPreset.displayName,
+          lang
+        )
+      ),
+      "info"
+    );
   }
 
   async function handleLocalWhisperConfigured(payload: {
@@ -563,7 +597,8 @@ export function SettingsScreen({
       if (
         server.kind === "both" &&
         preferredModel &&
-        !next.useSeparateTranscriptionProvider
+        normalizeProviderId(next.transcriptionProviderId) ===
+          normalizeProviderId(server.providerId)
       ) {
         next.transcriptionModel = preferredModel;
       }
@@ -767,9 +802,8 @@ export function SettingsScreen({
     draft.azureApiVersion,
   ]);
 
-  // Auto-fetch available Transcription models when split STT provider is enabled.
+  // Auto-fetch available Transcription models whenever STT provider / credentials / URL change.
   useEffect(() => {
-    if (!draft.useSeparateTranscriptionProvider) return;
     const preset = getProviderPreset(
       draft.transcriptionProviderId ?? "local-whisper"
     );
@@ -791,7 +825,6 @@ export function SettingsScreen({
       clearTimeout(timer);
     };
   }, [
-    draft.useSeparateTranscriptionProvider,
     draft.transcriptionProviderId,
     draft.transcriptionApiBaseUrl,
     draft.transcriptionApiKey,
@@ -799,34 +832,32 @@ export function SettingsScreen({
   ]);
 
   function validateForSave(): Record<string, string> {
-    const main = validateProviderSettings(draft, lang);
-    const tx = validateTranscriptionSettings(draft, lang);
+    const normalizedDraft = ensureSeparateTranscriptionConfig(draft);
+    const main = validateProviderSettings(normalizedDraft, lang);
+    const tx = validateTranscriptionSettings(normalizedDraft, lang);
     const nextErrors: Record<string, string> = { ...main.errors, ...tx.errors };
 
     // Allow saving general preferences before an API key is configured.
-    if (!draft.apiKey?.trim()) {
+    if (!normalizedDraft.apiKey?.trim()) {
       delete nextErrors.apiKey;
       const needsUrl =
         !activePreset?.baseUrl ||
         activePreset.id === "custom-openai" ||
         activePreset.id === "azure-openai" ||
         activePreset.id === "legacy-openai";
-      if (needsUrl && !draft.apiBaseUrl?.trim()) {
+      if (needsUrl && !normalizedDraft.apiBaseUrl?.trim()) {
         delete nextErrors.apiBaseUrl;
       }
     }
 
-    if (
-      draft.useSeparateTranscriptionProvider &&
-      !draft.transcriptionApiKey?.trim()
-    ) {
+    if (!normalizedDraft.transcriptionApiKey?.trim()) {
       delete nextErrors.transcriptionApiKey;
       const needsTxUrl =
         !activeTxPreset?.baseUrl ||
         activeTxPreset.id === "custom-openai" ||
         activeTxPreset.id === "azure-openai" ||
         activeTxPreset.id === "legacy-openai";
-      if (needsTxUrl && !draft.transcriptionApiBaseUrl?.trim()) {
+      if (needsTxUrl && !normalizedDraft.transcriptionApiBaseUrl?.trim()) {
         delete nextErrors.transcriptionApiBaseUrl;
       }
     }
@@ -942,7 +973,7 @@ export function SettingsScreen({
   }
 
   function handleRevert() {
-    setDraft({ ...config });
+    setDraft(normalizedConfig);
     setErrors({});
     setSaveError(null);
     setSaved(false);
@@ -973,7 +1004,11 @@ export function SettingsScreen({
     setSaveError(null);
     setSaving(true);
     try {
-      const result = await onSave(draft);
+      const payloadToSave: AppConfig = {
+        ...draft,
+        useSeparateTranscriptionProvider: true,
+      };
+      const result = await onSave(payloadToSave);
       if (result === false) {
         setSaved(false);
         setSaveError(t.settings.saveFailedGeneric);
@@ -1464,6 +1499,21 @@ export function SettingsScreen({
               )}
             </div>
 
+            <div className="settings-provider-block">
+              <div className="settings-provider-card-head">
+                <div className="settings-provider-card-title">
+                  <Cpu size={16} strokeWidth={1.75} aria-hidden="true" />
+                  <div>
+                    <strong className="settings-subsection-title">
+                      {t.settings.chatProviderSectionTitle}
+                    </strong>
+                    <p className="settings-hint">
+                      {t.settings.chatProviderSectionDesc}
+                    </p>
+                  </div>
+                </div>
+              </div>
+
             <div className="settings-group">
               <label htmlFor="settings-provider">
                 {t.settings.providerLabel}
@@ -1554,8 +1604,7 @@ export function SettingsScreen({
               )}
             </div>
 
-            <div className="settings-row-2">
-              <div className="settings-group">
+            <div className="settings-group">
                 <label htmlFor="settings-chat-model">
                   {t.settings.chatModelLabel}
                 </label>
@@ -1654,70 +1703,6 @@ export function SettingsScreen({
                 )}
               </div>
 
-              {!draft.useSeparateTranscriptionProvider &&
-                activePreset?.capabilities.transcription !== false && (
-                  <div className="settings-group">
-                    <label htmlFor="settings-transcription-model">
-                      {t.settings.txModelLabel}
-                    </label>
-                    {chatModels.length > 0 &&
-                    draft.providerId === "gemini" &&
-                    !customChatModelMode ? (
-                      <select
-                        id="settings-transcription-model"
-                        className="settings-select mono"
-                        value={
-                          draft.transcriptionModel &&
-                          chatModels.includes(draft.transcriptionModel)
-                            ? draft.transcriptionModel
-                            : draft.transcriptionModel || chatModels[0]
-                        }
-                        onChange={(e) => {
-                          if (e.target.value === CUSTOM_MODEL_OPTION) {
-                            setCustomChatModelMode(true);
-                            return;
-                          }
-                          setDraft({
-                            ...draft,
-                            transcriptionModel: e.target.value || undefined,
-                          });
-                        }}
-                      >
-                        {draft.transcriptionModel &&
-                          !chatModels.includes(draft.transcriptionModel) && (
-                            <option value={draft.transcriptionModel}>
-                              {draft.transcriptionModel}
-                              {t.settings.currentModelSuffix}
-                            </option>
-                          )}
-                        {chatModels.map((model) => (
-                          <option key={model} value={model}>
-                            {model}
-                          </option>
-                        ))}
-                        <option value={CUSTOM_MODEL_OPTION}>
-                          {t.settings.customModelOption}
-                        </option>
-                      </select>
-                    ) : (
-                      <input
-                        id="settings-transcription-model"
-                        type="text"
-                        className="settings-input mono"
-                        value={draft.transcriptionModel ?? ""}
-                        onChange={(e) =>
-                          setDraft({
-                            ...draft,
-                            transcriptionModel: e.target.value || undefined,
-                          })
-                        }
-                        placeholder={t.settings.txModelPlaceholder}
-                      />
-                    )}
-                  </div>
-                )}
-            </div>
-
             {activePreset?.requiresApiVersion && (
               <div className="settings-group">
                 <label htmlFor="settings-azure-version">
@@ -1757,31 +1742,33 @@ export function SettingsScreen({
                 </p>
               )}
             </div>
+            </div>
 
             <div className="settings-split-box">
-              <label
-                className="settings-checkbox-row"
-                htmlFor="settings-separate-tx"
-              >
-                <input
-                  id="settings-separate-tx"
-                  type="checkbox"
-                  checked={Boolean(draft.useSeparateTranscriptionProvider)}
-                  onChange={(e) => handleToggleSeparateTx(e.target.checked)}
-                />
-                <span>{t.settings.separateTxToggle}</span>
-              </label>
+              <div className="settings-provider-card-head">
+                <div className="settings-provider-card-title">
+                  <Mic size={16} strokeWidth={1.75} aria-hidden="true" />
+                  <div>
+                    <strong className="settings-subsection-title">
+                      {t.settings.txProviderSectionTitle}
+                    </strong>
+                    <p className="settings-hint">
+                      {t.settings.txProviderSectionDesc}
+                    </p>
+                  </div>
+                </div>
+                {activePreset?.capabilities.transcription === true && (
+                  <button
+                    type="button"
+                    className="settings-btn-secondary"
+                    onClick={handleCopyChatToTx}
+                  >
+                    <span>{t.settings.copyFromChatProviderBtn}</span>
+                  </button>
+                )}
+              </div>
 
-              <LocalWhisperSetupCard
-                lang={lang}
-                activeTranscriptionProviderId={draft.transcriptionProviderId}
-                activeTranscriptionModel={draft.transcriptionModel}
-                onConfigured={handleLocalWhisperConfigured}
-                onNotify={onNotify}
-              />
-
-              {draft.useSeparateTranscriptionProvider && (
-                <div className="settings-split-fields">
+              <div className="settings-split-fields">
                   <div className="settings-group">
                     <label htmlFor="settings-tx-provider">
                       {t.settings.txProviderLabel}
@@ -2068,7 +2055,14 @@ export function SettingsScreen({
                     )}
                   </div>
                 </div>
-              )}
+
+              <LocalWhisperSetupCard
+                lang={lang}
+                activeTranscriptionProviderId={draft.transcriptionProviderId}
+                activeTranscriptionModel={draft.transcriptionModel}
+                onConfigured={handleLocalWhisperConfigured}
+                onNotify={onNotify}
+              />
             </div>
           </section>
 

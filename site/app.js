@@ -1506,14 +1506,31 @@
         if (pill) pill.textContent = formatBetaTag(tag);
         syncHeroDownloadLabel();
 
-        var assets = Array.isArray(release.assets) ? release.assets : [];
-        var winExe = assets.find(function (a) { return /setup\.exe$/i.test(a.name); });
-        var winMsi = assets.find(function (a) { return /\.msi$/i.test(a.name); });
-        var macArm = assets.find(function (a) { return /(aarch64|arm64).*\.dmg$/i.test(a.name); });
-        var macX64 = assets.find(function (a) { return /(x64|x86_64).*\.dmg$/i.test(a.name); });
-        var linuxAppImg = assets.find(function (a) { return /\.AppImage$/i.test(a.name); });
-        var linuxDeb = assets.find(function (a) { return /\.deb$/i.test(a.name); });
-        var linuxRpm = assets.find(function (a) { return /\.rpm$/i.test(a.name); });
+        function findAssetRelease(matcher) {
+          for (var i = 0; i < valid.length; i++) {
+            var r = valid[i];
+            var list = Array.isArray(r.assets) ? r.assets : [];
+            var found = list.find(matcher);
+            if (found) return { release: r, asset: found, tag: r.tag_name || tag };
+          }
+          return null;
+        }
+
+        var winExeMatch = findAssetRelease(function (a) { return /setup\.exe$/i.test(a.name); });
+        var winMsiMatch = findAssetRelease(function (a) { return /\.msi$/i.test(a.name); });
+        var macArmMatch = findAssetRelease(function (a) { return /(aarch64|arm64).*\.dmg$/i.test(a.name); });
+        var macX64Match = findAssetRelease(function (a) { return /(x64|x86_64).*\.dmg$/i.test(a.name); });
+        var linuxAppImgMatch = findAssetRelease(function (a) { return /\.AppImage$/i.test(a.name); });
+        var linuxDebMatch = findAssetRelease(function (a) { return /\.deb$/i.test(a.name); });
+        var linuxRpmMatch = findAssetRelease(function (a) { return /\.rpm$/i.test(a.name); });
+
+        var winExe = winExeMatch ? winExeMatch.asset : null;
+        var winMsi = winMsiMatch ? winMsiMatch.asset : null;
+        var macArm = macArmMatch ? macArmMatch.asset : null;
+        var macX64 = macX64Match ? macX64Match.asset : null;
+        var linuxAppImg = linuxAppImgMatch ? linuxAppImgMatch.asset : null;
+        var linuxDeb = linuxDebMatch ? linuxDebMatch.asset : null;
+        var linuxRpm = linuxRpmMatch ? linuxRpmMatch.asset : null;
 
         if (winExe) {
           var winLink = document.getElementById("dl-win");
@@ -1526,14 +1543,15 @@
           msiLink.dataset.directAsset = "1";
         } else if (winExe) {
           var msiFallback = document.getElementById("dl-win-msi");
-          if (msiFallback) msiFallback.href = releaseUrl;
+          if (msiFallback) msiFallback.href = (winExeMatch && winExeMatch.release.html_url) || releaseUrl;
         }
         if (winExe || winMsi) {
+          var winTag = (winExeMatch && winExeMatch.tag) || (winMsiMatch && winMsiMatch.tag) || tag;
           var winMeta = [
             winExe ? ".exe " + formatBytes(winExe.size) : "",
             winMsi ? ".msi " + formatBytes(winMsi.size) : ""
           ].filter(Boolean).join(" · ");
-          document.getElementById("dl-win-meta").textContent = (winExe ? winExe.name + " · " + formatBytes(winExe.size) : tag + " · " + winMeta);
+          document.getElementById("dl-win-meta").textContent = (winExe ? winExe.name + " · " + formatBytes(winExe.size) : winTag + " · " + winMeta);
           document.getElementById("dl-win-meta").dataset.fallback = "0";
         }
 
@@ -1555,14 +1573,15 @@
           x64Link.href = macX64.browser_download_url;
           x64Link.dataset.directAsset = "1";
         } else {
-          x64Link.href = releaseUrl;
+          x64Link.href = (macArmMatch && macArmMatch.release.html_url) || releaseUrl;
         }
         if (macArm || macX64) {
+          var macTag = (macArmMatch && macArmMatch.tag) || (macX64Match && macX64Match.tag) || tag;
           var macMeta = [
             macArm ? "ARM64 " + formatBytes(macArm.size) : "",
             macX64 ? "x64 " + formatBytes(macX64.size) : ""
           ].filter(Boolean).join(" · ");
-          document.getElementById("dl-mac-meta").textContent = tag + " · " + macMeta;
+          document.getElementById("dl-mac-meta").textContent = macTag + " · " + macMeta;
           document.getElementById("dl-mac-meta").dataset.fallback = "0";
         }
 
@@ -1577,7 +1596,7 @@
           debLink.dataset.directAsset = "1";
         } else {
           var debFb = document.getElementById("dl-linux-deb");
-          if (debFb) debFb.href = releaseUrl;
+          if (debFb) debFb.href = (linuxAppImgMatch && linuxAppImgMatch.release.html_url) || releaseUrl;
         }
         if (linuxRpm) {
           var rpmLink = document.getElementById("dl-linux-rpm");
@@ -1585,15 +1604,16 @@
           rpmLink.dataset.directAsset = "1";
         } else {
           var rpmFb = document.getElementById("dl-linux-rpm");
-          if (rpmFb) rpmFb.href = releaseUrl;
+          if (rpmFb) rpmFb.href = (linuxAppImgMatch && linuxAppImgMatch.release.html_url) || releaseUrl;
         }
         if (linuxAppImg || linuxDeb || linuxRpm) {
+          var linuxTag = (linuxAppImgMatch && linuxAppImgMatch.tag) || (linuxDebMatch && linuxDebMatch.tag) || (linuxRpmMatch && linuxRpmMatch.tag) || tag;
           var linuxMeta = [
             linuxAppImg ? "AppImage " + formatBytes(linuxAppImg.size) : "",
             linuxDeb ? ".deb " + formatBytes(linuxDeb.size) : "",
             linuxRpm ? ".rpm " + formatBytes(linuxRpm.size) : ""
           ].filter(Boolean).join(" · ");
-          document.getElementById("dl-linux-meta").textContent = tag + " · " + linuxMeta;
+          document.getElementById("dl-linux-meta").textContent = linuxTag + " · " + linuxMeta;
           document.getElementById("dl-linux-meta").dataset.fallback = "0";
         }
       })

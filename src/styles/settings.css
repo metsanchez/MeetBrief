@@ -518,7 +518,17 @@
   gap: var(--space-3);
 }
 
-/* ── Split Provider Box ── */
+/* ── Provider Cards (Chat & Always-Visible Transcription) ── */
+
+.settings-provider-block {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding: var(--space-4);
+  background: var(--bg-canvas);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-md);
+}
 
 .settings-split-box {
   display: flex;
@@ -526,8 +536,37 @@
   gap: var(--space-4);
   padding: var(--space-4);
   background: var(--bg-canvas);
-  border: 1px dashed var(--border-default);
+  border: 1px solid var(--border-default);
   border-radius: var(--radius-md);
+}
+
+.settings-provider-card-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+}
+
+.settings-provider-card-title {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  min-width: 0;
+  flex: 1 1 240px;
+}
+
+.settings-provider-card-title > svg {
+  margin-top: 2px;
+  color: var(--accent);
+  flex-shrink: 0;
+}
+
+.settings-provider-card-title > div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
 }
 
 .settings-split-box .settings-checkbox-row {
@@ -542,6 +581,17 @@
   gap: var(--space-4);
   padding-top: var(--space-4);
   border-top: 1px solid var(--border-subtle);
+}
+
+@media (max-width: 780px) {
+  .settings-provider-card-head {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .settings-provider-card-head .settings-btn-secondary {
+    align-self: flex-start;
+  }
 }
 
 /* ── Custom Templates ── */
